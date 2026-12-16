@@ -1,0 +1,20 @@
+{
+  "name": "@playwright-agentic-kit/tools",
+  "version": "1.0.0",
+  "description": "Spec check and mutation audit for spec-driven Playwright suites, configured by agentic.config.json.",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "agentic-spec-check": "bin/spec-check.mjs",
+    "agentic-mutation-audit": "bin/mutation-audit.mjs"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "schema"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}

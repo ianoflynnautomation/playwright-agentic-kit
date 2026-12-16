@@ -1,0 +1,1 @@
+../../exploratory-testing/references/report-template.md

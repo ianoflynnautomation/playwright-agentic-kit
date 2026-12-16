@@ -1,0 +1,149 @@
+// Loads agentic.config.json: the per-repo values the agentic testing kit reads instead of
+// hard-coding them. Used by the hooks in .claude/hooks/ and by scripts/ (spec-check,
+// mutation-audit). Missing keys fall back to DEFAULTS, which follow Playwright's own
+// conventions, so a repo only lists what differs. Arrays replace, objects merge.
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+export const CONFIG_FILE = 'agentic.config.json';
+
+export const DEFAULTS = Object.freeze({
+  paths: {
+    featureSpecs: 'specs/features',
+    specTemplates: 'specs/templates',
+    explorationReports: 'specs/exploration',
+    mutationReports: 'specs/mutation',
+    tests: 'tests',
+    featureTests: 'tests/features',
+    seedSpec: 'tests/seed.spec.ts',
+    exploreSpec: 'tests/agents/explore.spec.ts',
+    authState: 'playwright/.auth',
+    workflowLedger: '.claude/state/agentic-testing-state.md',
+  },
+  playwright: {
+    uiConfig: 'playwright.config.ts',
+    apiConfig: 'playwright.config.ts',
+    seedProject: 'chromium',
+  },
+  commands: {
+    specCheck: 'npm run spec:check',
+    typecheck: 'npm run typecheck',
+    lint: 'npm run lint',
+    mutationAudit: 'npm run mutation:audit',
+  },
+  specCheck: {
+    unclaimedTests: [],
+  },
+  mutationAudit: {
+    project: 'chromium',
+    allowedEnvs: ['local'],
+    specPattern: '{featureTests}/{feature}/{feature}.ui.acceptance.spec.ts',
+  },
+  protectedPaths: [],
+  integrations: [],
+  project: {
+    conventionsSkill: null,
+    environmentsSkill: null,
+    appRepository: null,
+    issueRepository: null,
+    appSpecs: null,
+    acceptanceTier: 'acceptance',
+    preflight: [],
+    repeatEach: 5,
+  },
+});
+
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+function merge(base, override) {
+  if (!isObject(base) || !isObject(override)) return override === undefined ? base : override;
+  const out = { ...base };
+  for (const [key, value] of Object.entries(override)) {
+    if (key === '$schema') continue;
+    out[key] = merge(base[key], value);
+  }
+  return out;
+}
+
+function assertRelative(label, value) {
+  if (typeof value !== 'string' || value === '') throw new Error(`${label} must be a non-empty string`);
+  const normalized = value.split('\\').join('/');
+  if (path.isAbsolute(value) || normalized.split('/').includes('..')) {
+    throw new Error(`${label} must be a path inside the repository: '${value}'`);
+  }
+}
+
+function validate(config) {
+  for (const [key, value] of Object.entries(config.paths)) assertRelative(`paths.${key}`, value);
+  for (const [key, value] of Object.entries(config.playwright)) assertRelative(`playwright.${key}`, value);
+  for (const [key, value] of Object.entries(config.commands)) {
+    if (typeof value !== 'string' || value.trim() === '') throw new Error(`commands.${key} must be a command`);
+  }
+  if (!Array.isArray(config.specCheck.unclaimedTests)) throw new Error('specCheck.unclaimedTests must be an array');
+  config.specCheck.unclaimedTests.forEach((p, i) => assertRelative(`specCheck.unclaimedTests[${i}]`, p));
+  if (!Array.isArray(config.protectedPaths)) throw new Error('protectedPaths must be an array');
+  config.protectedPaths.forEach((entry, i) => {
+    if (!isObject(entry) || typeof entry.glob !== 'string' || typeof entry.reason !== 'string') {
+      throw new Error(`protectedPaths[${i}] must be { "glob": "...", "reason": "..." }`);
+    }
+  });
+  if (!Array.isArray(config.mutationAudit.allowedEnvs)) throw new Error('mutationAudit.allowedEnvs must be an array');
+  if (!Array.isArray(config.integrations) || config.integrations.some(name => typeof name !== 'string' || !name)) {
+    throw new Error('integrations must be an array of skill names');
+  }
+  return config;
+}
+
+/** The kit defaults as a full config, for callers that must keep going without a file. */
+export const defaultConfig = () => validate(merge(DEFAULTS, {}));
+
+/**
+ * Returns { config, source }. source is the config file path, or 'defaults' when the repo
+ * has none. Throws when the file exists but is not valid JSON or breaks a rule above.
+ */
+export function loadConfig(root = process.cwd()) {
+  const file = path.join(root, CONFIG_FILE);
+  if (!existsSync(file)) return { config: defaultConfig(), source: 'defaults' };
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw new Error(`${CONFIG_FILE} is not valid JSON: ${error.message}`);
+  }
+  if (!isObject(parsed)) throw new Error(`${CONFIG_FILE} must hold a JSON object`);
+  try {
+    return { config: validate(merge(DEFAULTS, parsed)), source: file };
+  } catch (error) {
+    throw new Error(`${CONFIG_FILE}: ${error.message}`);
+  }
+}
+
+/** A directory path with exactly one trailing slash, for prefix checks. */
+export const asDir = p => `${p.replace(/\/+$/, '')}/`;
+
+/** Escapes a literal string for use inside a RegExp. */
+export const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A repo-relative glob (`**`, `*`, `?`) as an anchored RegExp over '/'-separated paths. */
+export function globToRegExp(glob) {
+  let source = '';
+  for (let i = 0; i < glob.length; i += 1) {
+    const char = glob[i];
+    if (char === '*' && glob[i + 1] === '*') {
+      const slash = glob[i + 2] === '/';
+      source += slash ? '(?:.*/)?' : '.*';
+      i += slash ? 2 : 1;
+    } else if (char === '*') {
+      source += '[^/]*';
+    } else if (char === '?') {
+      source += '[^/]';
+    } else {
+      source += escapeRegExp(char);
+    }
+  }
+  return new RegExp(`^${source}$`);
+}
+
+/** Fills {key} placeholders from the given values; unknown keys are left as they are. */
+export const fillPattern = (pattern, values) =>
+  pattern.replace(/\{(\w+)\}/g, (whole, key) => (key in values ? values[key] : whole));

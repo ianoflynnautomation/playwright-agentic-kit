@@ -1,0 +1,8 @@
+{
+  "name": "pw-agentic-squash",
+  "version": "0.1.0",
+  "description": "Optional Squash TM integration for pw-agentic-core: the squash-tm skill the agents consult when they write, rename or review a test tracked in Squash.",
+  "author": { "name": "QA platform team" },
+  "keywords": ["playwright", "squash-tm", "test-management", "integration"],
+  "license": "UNLICENSED"
+}

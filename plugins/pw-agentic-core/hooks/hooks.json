@@ -1,0 +1,59 @@
+{
+  "description": "Guardrails for the Playwright test agents. Each script reads the repository's agentic.config.json.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|run_terminal_command|Shell|Read|read_file|view_file|Edit|MultiEdit|Write|Delete|search_replace|write|delete_file|NotebookEdit|StrReplace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/pre-tool-guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|MultiEdit|Write|Delete|search_replace|write|delete_file|NotebookEdit|StrReplace",
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard-edit.mjs\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write|Delete|search_replace|write|delete_file|NotebookEdit|StrReplace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/format-after-write.mjs\"",
+            "timeout": 90
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "playwright-(api-tester|exploratory-tester|flake-hunter|mutation-auditor|test-generator|test-healer|test-planner|test-reviewer)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/subagent-stop.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "matcher": "manual|auto",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/precompact-workflow.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

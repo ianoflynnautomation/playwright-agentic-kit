@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Agentic testing kit configuration",
+  "description": "Per-repo values that the Playwright agents, hooks and scripts read instead of hard-coding. Omitted keys use the kit defaults in scripts/lib/agentic-config.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "$defs": {
+    "relPath": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "anyOf": [
+          {
+            "pattern": "^/"
+          },
+          {
+            "pattern": "(^|/)\\.\\.(/|$)"
+          }
+        ]
+      }
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "featureSpecs": {
+          "$ref": "#/$defs/relPath",
+          "description": "Living feature specs, one <feature>.md each. The planner writes only here."
+        },
+        "specTemplates": {
+          "$ref": "#/$defs/relPath",
+          "description": "Templates for feature specs and reports."
+        },
+        "explorationReports": {
+          "$ref": "#/$defs/relPath",
+          "description": "The exploratory tester writes only here."
+        },
+        "mutationReports": {
+          "$ref": "#/$defs/relPath",
+          "description": "The mutation auditor writes only here."
+        },
+        "tests": {
+          "$ref": "#/$defs/relPath",
+          "description": "Root that spec-check scans for *.spec.ts files."
+        },
+        "featureTests": {
+          "$ref": "#/$defs/relPath",
+          "description": "One folder per feature slice."
+        },
+        "seedSpec": {
+          "$ref": "#/$defs/relPath",
+          "description": "Seed test the planner and generator start from."
+        },
+        "exploreSpec": {
+          "$ref": "#/$defs/relPath",
+          "description": "Test that opens a browser for CLI exploration."
+        },
+        "authState": {
+          "$ref": "#/$defs/relPath",
+          "description": "Playwright storage-state folder; never read or written by agents."
+        },
+        "workflowLedger": {
+          "$ref": "#/$defs/relPath",
+          "description": "Orchestrator state kept across context compaction."
+        }
+      }
+    },
+    "playwright": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "uiConfig": {
+          "$ref": "#/$defs/relPath"
+        },
+        "apiConfig": {
+          "$ref": "#/$defs/relPath"
+        },
+        "seedProject": {
+          "type": "string",
+          "description": "Playwright project the planner, generator and explorer start from (signed in, flags pinned)."
+        }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
+      "properties": {
+        "specCheck": {
+          "type": "string"
+        },
+        "typecheck": {
+          "type": "string"
+        },
+        "lint": {
+          "type": "string"
+        },
+        "mutationAudit": {
+          "type": "string"
+        }
+      }
+    },
+    "specCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "unclaimedTests": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/relPath"
+          },
+          "description": "Test path prefixes that no feature spec has to claim."
+        }
+      }
+    },
+    "mutationAudit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "project": {
+          "type": "string",
+          "description": "Playwright project the audit runs."
+        },
+        "allowedEnvs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "APP_ENV values the audit may run against."
+        },
+        "specPattern": {
+          "type": "string",
+          "description": "Default spec for --feature; {featureTests} and {feature} are filled in."
+        }
+      }
+    },
+    "protectedPaths": {
+      "type": "array",
+      "description": "Repo-relative globs no agent may edit, on top of the kit's built-in list.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["glob", "reason"],
+        "properties": {
+          "glob": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Values the agents' instructions refer to by role.",
+      "properties": {
+        "conventionsSkill": {
+          "type": ["string", "null"],
+          "description": "Skill holding the suite's test conventions."
+        },
+        "environmentsSkill": {
+          "type": ["string", "null"],
+          "description": "Skill describing environments, projects and CI."
+        },
+        "appRepository": {
+          "type": ["string", "null"],
+          "description": "Where lower-tier recommendations go."
+        },
+        "issueRepository": {
+          "type": ["string", "null"],
+          "description": "owner/repo where agents file confirmed application defects."
+        },
+        "appSpecs": {
+          "type": ["string", "null"],
+          "description": "The application's own specs folder, relative to this repo (may be outside it)."
+        },
+        "acceptanceTier": {
+          "type": "string",
+          "description": "Name of the only tier this suite adds tests at."
+        },
+        "preflight": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Commands that must pass before the orchestrator starts the planner."
+        },
+        "repeatEach": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Repeat count a new test must pass."
+        }
+      }
+    },
+    "integrations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true,
+      "description": "Names of enabled optional integration skills (for example a test-management or a tracing integration). Agents consult each at the points it names. Remove a name, and disable its plugin, to turn the integration off."
+    }
+  }
+}

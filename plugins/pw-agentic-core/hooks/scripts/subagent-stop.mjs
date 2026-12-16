@@ -1,0 +1,103 @@
+#!/usr/bin/env node
+// SubagentStop: require a concise, evidence-oriented handoff from named Playwright agents.
+import { readFileSync } from 'node:fs';
+
+const REQUIRED_SECTIONS = [
+  'Status',
+  'Task',
+  'Scope',
+  'Findings',
+  'Changed files',
+  'Verification',
+  'Outstanding issues',
+  'Recommended next action',
+];
+const VALID_AGENTS = new Set([
+  'playwright-api-tester',
+  'playwright-exploratory-tester',
+  'playwright-flake-hunter',
+  'playwright-mutation-auditor',
+  'playwright-test-generator',
+  'playwright-test-healer',
+  'playwright-test-planner',
+  'playwright-test-reviewer',
+]);
+
+function readInput() {
+  try {
+    return JSON.parse(readFileSync(0, 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
+function sectionBody(message, heading) {
+  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = message.match(new RegExp(`^###\\s+${escaped}\\s*\\n([\\s\\S]*?)(?=^###\\s+|^##\\s+|$)`, 'm'));
+  return match?.[1]?.trim() ?? '';
+}
+
+function emit(payload) {
+  process.stdout.write(`${JSON.stringify(payload)}\n`);
+}
+
+const input = readInput();
+// Claude sends agent_type. Grok sends subagentType on SubagentStop.
+// An agent loaded from a plugin may arrive as `<plugin>:<agent>`.
+const agentType = String(input?.agent_type ?? input?.subagent_type ?? input?.subagentType ?? '')
+  .split(':')
+  .pop();
+if (!input || !VALID_AGENTS.has(agentType)) process.exit(0);
+
+const message =
+  typeof input.last_assistant_message === 'string'
+    ? input.last_assistant_message
+    : typeof input.lastAssistantMessage === 'string'
+      ? input.lastAssistantMessage
+      : '';
+const missing = [];
+if (!/^##\s+Agent Handoff\s*$/m.test(message)) missing.push('## Agent Handoff');
+for (const heading of REQUIRED_SECTIONS) {
+  if (!sectionBody(message, heading)) missing.push(`### ${heading}`);
+}
+
+const status = sectionBody(message, 'Status')
+  .replace(/[`*_\s]/g, '')
+  .toUpperCase();
+if (status && !['COMPLETED', 'PARTIAL', 'BLOCKED', 'FAILED'].includes(status)) {
+  missing.push('Status must be COMPLETED, PARTIAL, BLOCKED, or FAILED');
+}
+const verification = sectionBody(message, 'Verification');
+if (verification && !/\[(PASS|FAIL|NOT RUN|BLOCKED)\]/i.test(verification)) {
+  missing.push('Verification must include [PASS], [FAIL], [NOT RUN], or [BLOCKED]');
+}
+
+if (missing.length === 0) process.exit(0);
+
+const reason = [
+  `The ${agentType} handoff does not satisfy the shared contract.`,
+  `Missing or invalid: ${missing.join(', ')}.`,
+  "Return the complete '## Agent Handoff' structure from the hand-off contract (references/handoff-contract.md in the agentic-testing skill).",
+  'Be truthful: use [NOT RUN] when tests were not executed. Do not invent passing evidence.',
+].join(' ');
+
+// Permit one repair cycle. stop_hook_active prevents an endless block loop.
+if (input.stop_hook_active === true || input.stopHookActive === true) {
+  emit({
+    hookSpecificOutput: {
+      hookEventName: 'SubagentStop',
+      additionalContext: `${reason} This is the final handoff attempt; make the remaining gaps explicit rather than claiming completion.`,
+    },
+  });
+  process.exit(0);
+}
+
+emit({
+  decision: 'block',
+  reason,
+  hookSpecificOutput: {
+    hookEventName: 'SubagentStop',
+    additionalContext:
+      'Use the shared agent handoff contract. A blocked handoff is not a failed task; report the actual status and evidence.',
+  },
+});

@@ -1,0 +1,1 @@
+../../../../plugins/pw-agentic-core/skills/agentic-testing/templates/feature-spec.md

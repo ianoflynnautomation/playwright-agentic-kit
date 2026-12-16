@@ -1,0 +1,283 @@
+#!/usr/bin/env node
+/**
+ * Build the kit's generated files from their single sources.
+ *
+ *   node scripts/build.mjs           write the generated files
+ *   node scripts/build.mjs --check   report drift and exit 1, write nothing (CI)
+ *
+ * Generated:
+ * - packages/agentic-tools/lib/agentic-config.mjs   from the core plugin's lib/
+ * - packages/agentic-tools/schema/*.json             from the core plugin's schema/
+ * - adapters/grok/agents/<agent>.md front matter     name and description from the
+ *   core plugin's agents/. The adapter body (tool names, harness notes) is written
+ *   by hand and kept as it is.
+ */
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CORE = path.join(KIT, 'plugins', 'pw-agentic-core');
+const TOOLS = path.join(KIT, 'packages', 'agentic-tools');
+const GROK = path.join(KIT, 'adapters', 'grok', 'agents');
+const check = process.argv.includes('--check');
+
+const drift = [];
+
+function put(target, content) {
+  const current = existsSync(target) ? readFileSync(target, 'utf8') : null;
+  if (current === content) return;
+  const rel = path.relative(KIT, target);
+  if (check) {
+    drift.push(rel);
+    return;
+  }
+  mkdirSync(path.dirname(target), { recursive: true });
+  writeFileSync(target, content);
+  if (target.endsWith('.sh')) chmodSync(target, 0o755);
+  console.log(`wrote ${rel}`);
+}
+
+// 1. The tools package ships its own copy of the config loader and schema.
+put(path.join(TOOLS, 'lib', 'agentic-config.mjs'), readFileSync(path.join(CORE, 'lib', 'agentic-config.mjs'), 'utf8'));
+for (const file of readdirSync(path.join(CORE, 'schema'))) {
+  put(path.join(TOOLS, 'schema', file), readFileSync(path.join(CORE, 'schema', file), 'utf8'));
+}
+
+// 2. Grok adapters take their name and description from the Claude agent.
+const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n/;
+const DESCRIPTION = /^description:[^\n]*(?:\n[ \t]+[^\n]*)*/m;
+
+for (const file of readdirSync(path.join(CORE, 'agents')).filter(f => f.endsWith('.md'))) {
+  const source = readFileSync(path.join(CORE, 'agents', file), 'utf8');
+  const sourceMatter = FRONT_MATTER.exec(source)?.[1];
+  const description = sourceMatter && DESCRIPTION.exec(sourceMatter)?.[0];
+  if (!description) {
+    drift.push(`agents/${file}: no description in front matter`);
+    continue;
+  }
+  const adapterPath = path.join(GROK, file);
+  if (!existsSync(adapterPath)) {
+    drift.push(`adapters/grok/agents/${file}: missing; write its harness body by hand, then rebuild`);
+    continue;
+  }
+  const adapter = readFileSync(adapterPath, 'utf8');
+  const adapterMatter = FRONT_MATTER.exec(adapter)?.[1];
+  if (!adapterMatter || !DESCRIPTION.test(adapterMatter)) {
+    drift.push(`adapters/grok/agents/${file}: no description in front matter`);
+    continue;
+  }
+  const name = path.basename(file, '.md');
+  const matter = adapterMatter.replace(/^name:.*$/m, `name: ${name}`).replace(DESCRIPTION, description);
+  put(adapterPath, adapter.replace(FRONT_MATTER, `---\n${matter}\n---\n`));
+}
+
+// 3. Copilot and Codex adapters are generated whole from the Claude agents.
+const COPILOT = path.join(KIT, 'adapters', 'copilot', 'agents');
+const CODEX = path.join(KIT, 'adapters', 'codex', 'agents');
+// Skill has no Copilot alias: Copilot reads .agents/skills itself, so the tool is dropped.
+const COPILOT_TOOL = {
+  Glob: 'search',
+  Grep: 'search',
+  Read: 'read',
+  Edit: 'edit',
+  Write: 'edit',
+  Bash: 'execute',
+  Skill: null,
+};
+
+function parseAgent(source) {
+  const match = FRONT_MATTER.exec(source);
+  const matter = match?.[1] ?? '';
+  const name = /^name:\s*(.+)$/m.exec(matter)?.[1].trim();
+  const rawDescription = DESCRIPTION.exec(matter)?.[0] ?? '';
+  const description = rawDescription
+    .replace(/^description:\s*(>-?|\|-?)?\s*/, '')
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .join(' ');
+  const list = key => {
+    const block = new RegExp(`^${key}:\\s*\\n((?:\\s+-\\s+.+\\n?)+)`, 'm').exec(matter)?.[1] ?? '';
+    return block
+      .split('\n')
+      .map(line => line.replace(/^\s+-\s+/, '').trim())
+      .filter(Boolean);
+  };
+  return {
+    name,
+    description,
+    tools: list('tools'),
+    disallowed: list('disallowedTools'),
+    body: source.slice(match?.[0].length ?? 0),
+  };
+}
+
+const yamlString = text => JSON.stringify(text);
+const GENERATED = 'Generated from plugins/pw-agentic-core/agents by scripts/build.mjs. Do not edit.';
+
+function harnessNotes(agent, toolWords) {
+  const writes = agent.tools.some(t => t === 'Edit' || t === 'Write');
+  const shell = agent.tools.includes('Bash');
+  return [
+    '## Harness notes',
+    '',
+    `This procedure was written for Claude Code. In this harness, use only: ${toolWords}.`,
+    writes ? 'Write only the files this procedure assigns to you.' : 'Do not create, edit or delete files.',
+    shell ? '' : 'Do not run shell commands.',
+    'The Claude Code guardrail hooks do not run here. Follow the shared agent policy and its',
+    'prohibited actions yourself: never commit or push, never target production, never read',
+    'local secret files or saved auth state, and never edit protected or generated paths.',
+    'Where the procedure says to load the `agentic-testing` skill with the Skill tool, read',
+    '`.agents/skills/agentic-testing/` instead (SKILL.md, then its references/ files).',
+    '',
+  ]
+    .filter((line, i, all) => line !== '' || all[i - 1] !== '')
+    .join('\n');
+}
+
+for (const file of readdirSync(path.join(CORE, 'agents')).filter(f => f.endsWith('.md'))) {
+  const agent = parseAgent(readFileSync(path.join(CORE, 'agents', file), 'utf8'));
+  if (!agent.name || !agent.description) {
+    drift.push(`agents/${file}: name or description missing`);
+    continue;
+  }
+
+  const copilotTools = [
+    ...new Set(
+      agent.tools
+        .filter(tool => COPILOT_TOOL[tool] !== null)
+        .map(tool => COPILOT_TOOL[tool] ?? tool.replace(/^mcp__([^_]+(?:-[^_]+)*)__(.+)$/, '$1/$2'))
+        .filter(t => !/^[A-Z]/.test(t)),
+    ),
+  ];
+  const copilot = [
+    '---',
+    `name: ${agent.name}`,
+    `description: ${yamlString(agent.description)}`,
+    `tools: [${copilotTools.map(t => `'${t}'`).join(', ')}]`,
+    '---',
+    '',
+    `<!-- ${GENERATED} -->`,
+    '',
+    harnessNotes(agent, copilotTools.join(', ')),
+    agent.body.replace(/^\n+/, ''),
+  ].join('\n');
+  put(path.join(COPILOT, `${agent.name}.agent.md`), copilot.endsWith('\n') ? copilot : `${copilot}\n`);
+
+  if (agent.body.includes("'''")) {
+    drift.push(`agents/${file}: body contains ''' and cannot be a TOML literal string`);
+    continue;
+  }
+  const codexTools =
+    agent.tools.filter(t => !t.startsWith('mcp__')).join(', ') +
+    (agent.tools.some(t => t.startsWith('mcp__')) ? ', and the playwright-test MCP tools if configured' : '');
+  const instructions = `${harnessNotes(agent, codexTools)}\n${agent.body.replace(/^\n+/, '')}`;
+  const codex = [
+    `# ${GENERATED}`,
+    `name = ${JSON.stringify(agent.name)}`,
+    `description = ${JSON.stringify(agent.description)}`,
+    `developer_instructions = '''`,
+    instructions.endsWith('\n') ? instructions : `${instructions}\n`,
+    `'''`,
+    '',
+  ].join('\n');
+  put(path.join(CODEX, `${agent.name}.toml`), codex);
+}
+
+// 4. Eval scaffolds: each case gets a script that writes the reference shop (plus the
+//    case's overlay/) into the empty eval workspace and commits it as a baseline. A
+//    scaffold cannot read its case folder, so the files travel inside the script.
+const SHOP = path.join(KIT, 'evals', 'reference-shop');
+const EVALS = path.join(CORE, 'evals');
+const SKIP = new Set(['node_modules', 'test-results', 'playwright-report', '.kit-tools']);
+
+function filesUnder(root, rel = '') {
+  const out = [];
+  for (const entry of readdirSync(path.join(root, rel), { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name),
+  )) {
+    if (SKIP.has(entry.name)) continue;
+    const child = path.posix.join(rel, entry.name);
+    if (entry.isDirectory()) out.push(...filesUnder(root, child));
+    else out.push(child);
+  }
+  return out;
+}
+
+function heredoc(dest, content) {
+  let tag = 'KIT_EOF';
+  while (content.includes(tag)) tag += '_';
+  const body = content.endsWith('\n') ? content : `${content}\n`;
+  return `mkdir -p '${path.posix.dirname(dest)}'\ncat > '${dest}' <<'${tag}'\n${body}${tag}\n`;
+}
+
+if (existsSync(EVALS)) {
+  const shopFiles = filesUnder(SHOP).map(rel => [rel, readFileSync(path.join(SHOP, rel), 'utf8')]);
+  const tools = path.join(KIT, 'packages', 'agentic-tools');
+  const toolFiles = ['bin', 'lib', 'schema'].flatMap(dir =>
+    filesUnder(tools, dir).map(rel => [
+      path.posix.join('.kit-tools', rel),
+      readFileSync(path.join(tools, rel), 'utf8'),
+    ]),
+  );
+  for (const entry of readdirSync(EVALS, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const caseDir = path.join(EVALS, entry.name);
+    if (!existsSync(path.join(caseDir, 'case.yaml'))) continue;
+    const overlay = path.join(caseDir, 'overlay');
+    const overlayFiles = existsSync(overlay)
+      ? filesUnder(overlay).map(rel => [rel, readFileSync(path.join(overlay, rel), 'utf8')])
+      : [];
+    const files = new Map([...shopFiles, ...toolFiles, ...overlayFiles]);
+    const script = [
+      '#!/usr/bin/env bash',
+      `# ${GENERATED.replace('plugins/pw-agentic-core/agents', 'evals/reference-shop and overlay/')}`,
+      '# Writes the reference shop into the eval workspace and commits it as the baseline.',
+      'set -euo pipefail',
+      '',
+      ...[...files].map(([dest, content]) => heredoc(dest, content)),
+      'git init -q',
+      'git add -A',
+      'git -c user.name=eval -c user.email=eval@example.invalid commit -qm "reference shop baseline"',
+      '',
+    ].join('\n');
+    put(path.join(caseDir, 'scaffold.sh'), script);
+  }
+}
+
+// 5. The agentic-testing skill carries the policy and the hand-off contract in its body,
+//    so an agent gets both from one Skill call. Reading references/ needs file access
+//    outside the repository (the plugin cache), which headless runs deny.
+const SKILL = path.join(CORE, 'skills', 'agentic-testing');
+const MARK =
+  '<!-- generated: policy and hand-off contract below; edit references/, then run node scripts/build.mjs -->';
+
+function demote(markdown) {
+  let fenced = false;
+  return markdown
+    .split('\n')
+    .map(line => {
+      if (/^(```|~~~)/.test(line)) fenced = !fenced;
+      return !fenced && /^#{1,5} /.test(line) ? `#${line}` : line;
+    })
+    .join('\n');
+}
+
+{
+  const skillFile = path.join(SKILL, 'SKILL.md');
+  const current = readFileSync(skillFile, 'utf8');
+  const head = current.includes(MARK) ? current.slice(0, current.indexOf(MARK)).trimEnd() : current.trimEnd();
+  const part = file => demote(readFileSync(path.join(SKILL, 'references', file), 'utf8').trim());
+  put(skillFile, `${head}\n\n${MARK}\n\n${part('policy.md')}\n\n${part('handoff-contract.md')}\n`);
+}
+
+if (drift.length) {
+  console.error(
+    check
+      ? `Generated files are out of date. Run \`node scripts/build.mjs\`:\n${drift.map(d => `  - ${d}`).join('\n')}`
+      : `Build problems:\n${drift.map(d => `  - ${d}`).join('\n')}`,
+  );
+  process.exit(1);
+}
+console.log(check ? 'Generated files are up to date.' : 'Build complete.');

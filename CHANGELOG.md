@@ -1,0 +1,37 @@
+# Changelog
+
+## 1.0.0 (2026-12-15)
+
+Release gate: `npm run eval`, 6 cases × 3 runs, every case 1.00 with the plugin
+(baseline without it: guard 0.50, planner 0.20, reviewer 0.40, pyramid routing 0.50;
+both healer cases 1.00 with and without, kept as regression checks).
+
+- `pw-agentic-core` 1.0.0 and `@playwright-agentic-kit/tools` 1.0.0.
+- `pw-agentic-squash` and `pw-agentic-tracing` stay 0.1.0: they have no evals yet.
+- Agents load the `agentic-testing` skill with the Skill tool. Its body now carries the
+  policy and the hand-off contract (built from `references/`), because headless runs deny
+  reads of the plugin's own folder.
+- Evals against a reference shop with planted defects; scaffolds are generated.
+
+## 0.1.0
+
+First extraction from a working Playwright suite.
+
+- Core plugin `pw-agentic-core`: eight agents, the `cover-feature` orchestrator, five hooks,
+  the `agentic-testing` skill (policy, hand-off contract, templates) and six generic
+  Playwright skills.
+- Every repository value is read from `agentic.config.json`; agent text uses
+  `{placeholders}` defined in the policy.
+- Hooks accept plugin-namespaced agent names (`<plugin>:<agent>`).
+- The production guard denies `prod` or `production` before or after `--project`, `ENV`,
+  `BASE_URL` or a `test:` script.
+- Tools package `@playwright-agentic-kit/tools`: spec check and mutation audit.
+- Grok adapter front matter is generated from the agents.
+- Optional plugins `pw-agentic-squash` and `pw-agentic-tracing`. Core names neither: agents
+  consult the skills listed in the new `integrations` config key.
+- Copilot (`.agent.md`) and Codex (`.toml`) adapters, generated whole from the agents.
+- gh-aw workflow templates `spec-review` and `playwright-fix`.
+- Evals: six `claude plugin eval` cases (healer, reviewer, planner, pyramid routing,
+  guardrails) against a reference shop with planted defects; scaffolds are generated.
+- Checks: generated-file drift, team terms (and integrations named in core), broken links
+  and symlinks, hook decision tests.

@@ -1,0 +1,36 @@
+{
+  "name": "playwright-agentic-kit",
+  "owner": {
+    "name": "QA platform team"
+  },
+  "metadata": {
+    "description": "Spec-driven Playwright testing agents with an orchestrator, guardrail hooks and shared skills.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "pw-agentic-core",
+      "source": "./plugins/pw-agentic-core",
+      "description": "Eight Playwright test agents, the cover-feature orchestrator, the shared agent policy and hand-off contract, guardrail hooks and six generic Playwright skills.",
+      "version": "1.0.0",
+      "category": "testing",
+      "keywords": ["playwright", "testing", "agents", "spec-driven"]
+    },
+    {
+      "name": "pw-agentic-squash",
+      "source": "./plugins/pw-agentic-squash",
+      "description": "Optional Squash TM integration for pw-agentic-core.",
+      "version": "0.1.0",
+      "category": "testing",
+      "keywords": ["playwright", "squash-tm", "integration"]
+    },
+    {
+      "name": "pw-agentic-tracing",
+      "source": "./plugins/pw-agentic-tracing",
+      "description": "Optional tracing integration for pw-agentic-core: join failed Playwright attempts to backend traces or logs.",
+      "version": "0.1.0",
+      "category": "testing",
+      "keywords": ["playwright", "opentelemetry", "tracing", "integration"]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+# pw-agentic-core
+
+Spec-driven Playwright acceptance testing for Claude Code: eight specialist agents, an
+orchestrator command, guardrail hooks and shared skills. Each repository describes
+itself in one `agentic.config.json`, so the same plugin works in any Playwright suite.
+
+## Install
+
+```text
+/plugin install pw-agentic-core --marketplace <org>/playwright-agentic-kit
+```
+
+Or declare it for the whole repository in `.claude/settings.json`; see the kit
+[README](../../README.md#use-it-in-a-repository).
+
+## What it contains
+
+| Part                                 | Contents                                                                                                                                                                                                                          |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`agents/`](agents/)                 | `playwright-test-planner`, `-test-generator`, `-test-healer`, `-api-tester`, `-exploratory-tester`, `-mutation-auditor`, `-flake-hunter`, `-test-reviewer`                                                                        |
+| [`commands/`](commands/)             | `cover-feature`: plan, approve, implement and independently review coverage for one feature                                                                                                                                       |
+| [`hooks/`](hooks/)                   | Guardrails: no commit or push, no production runs, no secret reads, protected paths, per-agent write scopes, formatting after edits, hand-off checks, workflow ledger across compaction                                           |
+| [`skills/`](skills/)                 | `agentic-testing` (policy, hand-off contract, templates) and six generic Playwright skills: `playwright-bdd`, `playwright-spec-practices`, `playwright-typescript-standards`, `playwright-cli`, `exploratory-testing`, `devtools` |
+| [`lib/`](lib/), [`schema/`](schema/) | The config loader the hooks use, and the JSON Schema for `agentic.config.json`                                                                                                                                                    |
+
+## What a repository provides
+
+- `agentic.config.json` at its root, valid against
+  [`schema/agentic.config.schema.json`](schema/agentic.config.schema.json). Every key has a
+  default; set the ones that differ.
+- `AGENTS.md` with the repository's own rules.
+- A conventions skill and an environments skill, named in `project.conventionsSkill` and
+  `project.environmentsSkill`. They hold what the kit cannot know: the test pyramid, data
+  policy, navigation helpers, environments, rate limits and health checks.
+- Its spec templates at `paths.specTemplates`, starting from
+  [`skills/agentic-testing/templates/`](skills/agentic-testing/templates/).
+- A seed test (`paths.seedSpec`) and an explore test (`paths.exploreSpec`) in a
+  Playwright project named by `playwright.seedProject`.
+- The spec check and mutation audit from the `@playwright-agentic-kit/tools` package,
+  wired to `commands.specCheck` and `commands.mutationAudit`.
+
+## Optional integrations
+
+Test-management and tracing integrations ship as separate plugins in the same marketplace. Core works
+without them: agents consult the skills listed in `integrations` in
+`agentic.config.json` and say what they could not check when none applies.
+
+## Hooks
+
+[`hooks/hooks.json`](hooks/hooks.json) registers the scripts with `${CLAUDE_PLUGIN_ROOT}`.
+Do not also register them in the repository's `.claude/settings.json`, or each hook runs
+twice. Agent names may arrive as `pw-agentic-core:<agent>`; the hooks scope by the part
+after the colon. Details: [`hooks/README.md`](hooks/README.md).
+
+## Versioning
+
+The plugin version is in [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) and
+follows the kit's semver rules in the kit [README](../../README.md#versioning).

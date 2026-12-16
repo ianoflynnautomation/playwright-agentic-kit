@@ -1,0 +1,18 @@
+{
+  "name": "playwright-agentic-kit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Central repo for the shared Playwright agentic testing kit: Claude Code marketplace, core plugin, tools package and adapters.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check && node scripts/check-terms.mjs && node scripts/check-links.mjs && node --test tests/",
+    "test": "node --test tests/",
+    "eval": "claude plugin eval plugins/pw-agentic-core --scaffold --trust-plugin --allow-tools Edit Write Agent \"Bash(git *)\" \"Bash(npm run spec:check)\"",
+    "eval:one": "npm run eval -- --runs 1 --case"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED"
+}

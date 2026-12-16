@@ -1,0 +1,8 @@
+{
+  "name": "pw-agentic-tracing",
+  "version": "0.1.0",
+  "description": "Optional tracing integration for pw-agentic-core: the trace-correlation skill and script that join a failed Playwright attempt to backend traces (Tempo) or API logs (Docker).",
+  "author": { "name": "QA platform team" },
+  "keywords": ["playwright", "opentelemetry", "tempo", "tracing", "integration"],
+  "license": "UNLICENSED"
+}
