@@ -1,5 +1,5 @@
 // Hook decisions for sample repositories: default config, a custom config and a broken one.
-// Run: node --test tests/
+// Run: npm test
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';

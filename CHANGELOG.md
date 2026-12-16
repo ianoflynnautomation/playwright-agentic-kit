@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- CI: the hook tests run on Node.js 22 (`node --test` takes a file pattern, not a folder).
+
 ## 1.0.1 (2026-12-16)
 
 - Released under the MIT License.

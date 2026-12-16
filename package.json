@@ -6,8 +6,8 @@
   "description": "Spec-driven Playwright testing agents for Claude Code: marketplace, plugins, tools and adapters.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node scripts/build.mjs --check && node scripts/check-terms.mjs && node scripts/check-links.mjs && node --test tests/",
-    "test": "node --test tests/",
+    "check": "node scripts/build.mjs --check && node scripts/check-terms.mjs && node scripts/check-links.mjs && node --test \"tests/**/*.test.mjs\"",
+    "test": "node --test \"tests/**/*.test.mjs\"",
     "eval": "claude plugin eval plugins/pw-agentic-core --scaffold --trust-plugin --allow-tools Edit Write Agent \"Bash(git *)\" \"Bash(npm run spec:check)\"",
     "eval:one": "npm run eval -- --runs 1 --case"
   },
