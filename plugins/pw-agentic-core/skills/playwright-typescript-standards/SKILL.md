@@ -2,7 +2,7 @@
 name: playwright-typescript-standards
 description: Project-agnostic TypeScript coding standards for Playwright test suites. Covers strict typing, choosing the right collection (array, tuple, Record, Map, Set, as const objects), typed records and factories for test data, unique UI input data with faker, object parameters instead of positional strings, page objects, fixtures, locators, web-first assertions, and parametrised tests. Use when writing, reviewing, or refactoring any Playwright TypeScript code - specs, page objects, fixtures, data builders, or helpers. Project-specific skills and AGENTS.md rules take precedence where they are more specific.
 metadata:
-  author: Ian O Flynn
+  author: ianoflynnautomation
 ---
 
 # Playwright + TypeScript Coding Standards

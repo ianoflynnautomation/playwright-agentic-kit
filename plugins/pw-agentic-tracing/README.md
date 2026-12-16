@@ -8,15 +8,10 @@ They never require it.
 
 ## Turn it on
 
-1. Enable the plugin next to the core plugin:
+1. Install the plugin next to the core plugin:
 
-   ```json
-   {
-     "enabledPlugins": {
-       "pw-agentic-core@playwright-agentic-kit": true,
-       "pw-agentic-tracing@playwright-agentic-kit": true
-     }
-   }
+   ```sh
+   claude plugin install pw-agentic-tracing@playwright-agentic-kit --scope project
    ```
 
 2. List the skill in `agentic.config.json`: `"integrations": ["trace-correlation"]`.

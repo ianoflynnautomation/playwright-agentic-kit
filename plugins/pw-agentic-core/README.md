@@ -6,12 +6,12 @@ itself in one `agentic.config.json`, so the same plugin works in any Playwright 
 
 ## Install
 
-```text
-/plugin install pw-agentic-core --marketplace <org>/playwright-agentic-kit
+```sh
+claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.0.1" --scope project
+claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
 ```
 
-Or declare it for the whole repository in `.claude/settings.json`; see the kit
-[README](../../README.md#use-it-in-a-repository).
+See the kit [README](../../README.md#quick-start) for the rest of the setup.
 
 ## What it contains
 
@@ -55,4 +55,4 @@ after the colon. Details: [`hooks/README.md`](hooks/README.md).
 ## Versioning
 
 The plugin version is in [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) and
-follows the kit's semver rules in the kit [README](../../README.md#versioning).
+follows the kit's versioning rules in [CONTRIBUTING.md](../../CONTRIBUTING.md#versioning-and-releases).

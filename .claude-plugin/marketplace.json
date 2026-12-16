@@ -1,18 +1,19 @@
 {
   "name": "playwright-agentic-kit",
   "owner": {
-    "name": "QA platform team"
+    "name": "ianoflynnautomation",
+    "url": "https://github.com/ianoflynnautomation"
   },
   "metadata": {
     "description": "Spec-driven Playwright testing agents with an orchestrator, guardrail hooks and shared skills.",
-    "version": "1.0.0"
+    "version": "1.0.1"
   },
   "plugins": [
     {
       "name": "pw-agentic-core",
       "source": "./plugins/pw-agentic-core",
       "description": "Eight Playwright test agents, the cover-feature orchestrator, the shared agent policy and hand-off contract, guardrail hooks and six generic Playwright skills.",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "testing",
       "keywords": ["playwright", "testing", "agents", "spec-driven"]
     },

@@ -1,6 +1,6 @@
 {
   "name": "@playwright-agentic-kit/tools",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Spec check and mutation audit for spec-driven Playwright suites, configured by agentic.config.json.",
   "type": "module",
   "private": true,
@@ -16,5 +16,10 @@
   "engines": {
     "node": ">=22"
   },
-  "license": "UNLICENSED"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ianoflynnautomation/playwright-agentic-kit.git",
+    "directory": "packages/agentic-tools"
+  }
 }

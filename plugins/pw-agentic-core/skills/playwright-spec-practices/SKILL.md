@@ -2,7 +2,7 @@
 name: playwright-spec-practices
 description: Project-agnostic best practices for Playwright spec files, drawn from large-scale engineering test cultures and from how coding agents are run at frontier labs. Covers the living spec as the contract between spec, test and agent (titles, oracle, AC coverage, lifecycle, drift checks), what belongs in a spec and what moves out (helpers, data, selectors, mocks), DAMP over DRY, no logic in tests, hermetic and isolated tests, API-driven setup, determinism (clock, timezone, network), parallelism, tagging and tiers, flaky-test policy, failure diagnostics, how to write and review agent-authored tests (red-before-green, independent oracle, tooling-enforced rules, separate reviewer), ownership, and a spec review checklist. Use when creating, splitting, restructuring, or reviewing a *.spec.ts file, when deciding where a helper, constant, or piece of setup should live, or when an agent is about to write or verify tests. For TypeScript coding rules see playwright-typescript-standards; for scenario wording see playwright-bdd.
 metadata:
-  author: Ian O Flynn
+  author: ianoflynnautomation
 ---
 
 # Playwright spec file best practices

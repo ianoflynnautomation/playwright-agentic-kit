@@ -1,9 +1,9 @@
 {
   "name": "playwright-agentic-kit",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "module",
-  "description": "Central repo for the shared Playwright agentic testing kit: Claude Code marketplace, core plugin, tools package and adapters.",
+  "description": "Spec-driven Playwright testing agents for Claude Code: marketplace, plugins, tools and adapters.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check && node scripts/check-terms.mjs && node scripts/check-links.mjs && node --test tests/",
@@ -14,5 +14,9 @@
   "engines": {
     "node": ">=22"
   },
-  "license": "UNLICENSED"
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ianoflynnautomation/playwright-agentic-kit.git"
+  }
 }

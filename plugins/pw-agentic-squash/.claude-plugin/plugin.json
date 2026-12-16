@@ -2,7 +2,12 @@
   "name": "pw-agentic-squash",
   "version": "0.1.0",
   "description": "Optional Squash TM integration for pw-agentic-core: the squash-tm skill the agents consult when they write, rename or review a test tracked in Squash.",
-  "author": { "name": "QA platform team" },
+  "author": {
+    "name": "ianoflynnautomation",
+    "url": "https://github.com/ianoflynnautomation"
+  },
   "keywords": ["playwright", "squash-tm", "test-management", "integration"],
-  "license": "UNLICENSED"
+  "license": "MIT",
+  "homepage": "https://github.com/ianoflynnautomation/playwright-agentic-kit",
+  "repository": "https://github.com/ianoflynnautomation/playwright-agentic-kit"
 }

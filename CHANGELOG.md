@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1 (2026-12-16)
+
+- Released under the MIT License.
+- README rewritten for public use, with install commands that pin a release; added
+  CONTRIBUTING.md, SECURITY.md and a CI check workflow.
+- Plugin manifests and packages name the author, repository and license.
+
 ## 1.0.0 (2026-12-15)
 
 Release gate: `npm run eval`, 6 cases × 3 runs, every case 1.00 with the plugin

@@ -2,7 +2,12 @@
   "name": "pw-agentic-tracing",
   "version": "0.1.0",
   "description": "Optional tracing integration for pw-agentic-core: the trace-correlation skill and script that join a failed Playwright attempt to backend traces (Tempo) or API logs (Docker).",
-  "author": { "name": "QA platform team" },
+  "author": {
+    "name": "ianoflynnautomation",
+    "url": "https://github.com/ianoflynnautomation"
+  },
   "keywords": ["playwright", "opentelemetry", "tempo", "tracing", "integration"],
-  "license": "UNLICENSED"
+  "license": "MIT",
+  "homepage": "https://github.com/ianoflynnautomation/playwright-agentic-kit",
+  "repository": "https://github.com/ianoflynnautomation/playwright-agentic-kit"
 }

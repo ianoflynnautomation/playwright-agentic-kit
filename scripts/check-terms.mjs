@@ -19,10 +19,9 @@ const SKIP_DIRS = new Set(['node_modules', '.git']);
 
 /** [label, pattern]. Patterns are case-insensitive unless the label says otherwise. */
 const TERMS = [
-  ['first consumer product name', /\bbjj|bjjeire|\béire\b/i],
-  ['first consumer domain', /\bgyms?\b|\bcompetitions?\b|\bmerch\b|\bopen mats?\b|\bcount(y|ies)\b/i],
-  ['first consumer seed data', /blackwater|liffey|SEEDED_(GYM|COMPETITION)_|SEEDED_PRODUCT_FOUNDERS/i],
-  ['owner or repository name', /ianoflynn/i],
+  ['downstream product name', /\bbjj|bjjeire|\béire\b/i],
+  ['downstream domain', /\bgyms?\b|\bcompetitions?\b|\bmerch\b|\bopen mats?\b|\bcount(y|ies)\b/i],
+  ['downstream seed data', /blackwater|liffey|SEEDED_(GYM|COMPETITION)_|SEEDED_PRODUCT_FOUNDERS/i],
   ['team overlay skill name', /\bsuite-(conventions|environments)\b/i],
   ['team helper or file', /\bgotoRoute\b|\bgotoAppShell\b|\bseeded\.ts\b|invalid-values\.ts/],
   ['team endpoint', /\/featureflag\b/i],
