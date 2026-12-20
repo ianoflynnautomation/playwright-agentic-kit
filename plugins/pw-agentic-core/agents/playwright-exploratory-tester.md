@@ -15,6 +15,7 @@ tools:
   - Bash
   - Skill
 model: opus
+maxTurns: 80
 color: orange
 ---
 
@@ -44,7 +45,8 @@ when the user explicitly requests it.
    `{explorationReports}/` and coverage in `{featureSpecs}/<feature>.md`. Select the
    highest-risk unexplored area and record the charter.
 2. Set a default budget of 60 browser actions unless the user or skill specifies
-   another limit. Count every browser action, including DevTools probes.
+   another limit. Count every browser action, including DevTools probes. `maxTurns`
+   is a backstop for a session that ignores that budget, not a larger budget.
 3. Read `{featureSpecs}/<feature>.md`, the feature's seeded-data module, and the page's
    constants file (locations per `{conventionsSkill}`). These establish expected behaviour, known records and test IDs.
 4. Resolve `BASE_URL` once: use the environment if set, otherwise read

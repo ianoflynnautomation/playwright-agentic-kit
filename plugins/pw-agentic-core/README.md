@@ -7,7 +7,7 @@ itself in one `agentic.config.json`, so the same plugin works in any Playwright 
 ## Install
 
 ```sh
-claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.0.1" --scope project
+claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.1.0" --scope project
 claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
 ```
 
@@ -18,7 +18,7 @@ See the kit [README](../../README.md#quick-start) for the rest of the setup.
 | Part                                 | Contents                                                                                                                                                                                                                          |
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`agents/`](agents/)                 | `playwright-test-planner`, `-test-generator`, `-test-healer`, `-api-tester`, `-exploratory-tester`, `-mutation-auditor`, `-flake-hunter`, `-test-reviewer`                                                                        |
-| [`commands/`](commands/)             | `cover-feature`: plan, approve, implement and independently review coverage for one feature                                                                                                                                       |
+| [`commands/`](commands/)             | `cover-spec`: plan, approve, implement and independently review coverage for one feature                                                                                                                                          |
 | [`hooks/`](hooks/)                   | Guardrails: no commit or push, no production runs, no secret reads, protected paths, per-agent write scopes, formatting after edits, hand-off checks, workflow ledger across compaction                                           |
 | [`skills/`](skills/)                 | `agentic-testing` (policy, hand-off contract, templates) and six generic Playwright skills: `playwright-bdd`, `playwright-spec-practices`, `playwright-typescript-standards`, `playwright-cli`, `exploratory-testing`, `devtools` |
 | [`lib/`](lib/), [`schema/`](schema/) | The config loader the hooks use, and the JSON Schema for `agentic.config.json`                                                                                                                                                    |

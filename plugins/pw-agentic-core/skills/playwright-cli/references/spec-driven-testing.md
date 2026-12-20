@@ -1,12 +1,12 @@
 # Spec-driven testing (plan → generate → heal)
 
-End-to-end workflow for authoring and maintaining Playwright tests using `playwright-cli`. The three sections below can be used independently:
+End-to-end workflow for authoring and maintaining Playwright tests using `npx playwright cli`. The three sections below can be used independently:
 
 - **Planning** — explore the app, produce a spec file describing what to test.
 - **Generate** — turn a spec into Playwright test files. Update the spec if it's vague or stale.
 - **Heal** — diagnose failing tests, fix the code, reconcile the spec with reality.
 
-All three lean on the same mechanic: run `npx playwright test --debug=cli` in the background, then `playwright-cli attach tw-XXXX` to drive the paused page interactively. See [playwright-tests.md](playwright-tests.md) for the debug/attach mechanics and [test-generation.md](test-generation.md) for how every `playwright-cli` action emits Playwright TypeScript.
+All three lean on the same mechanic: run `npx playwright test --debug=cli` in the background, then `npx playwright cli attach tw-XXXX` to drive the paused page interactively. See [playwright-tests.md](playwright-tests.md) for the debug/attach mechanics and [test-generation.md](test-generation.md) for how every `npx playwright cli` action emits Playwright TypeScript.
 
 ---
 
@@ -78,17 +78,17 @@ Launch the app via the seed in the background and attach:
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/seed.spec.ts --debug=cli
 # wait for "Debugging Instructions" and the session name tw-XXXX
-playwright-cli attach tw-XXXX
+npx playwright cli attach tw-XXXX
 ```
 
 Resume so the seed runs, then probe the app:
 
 ```bash
-playwright-cli resume                   # resume so that seed test runs fully
-playwright-cli snapshot                 # inventory of interactive elements
-playwright-cli click e5                 # follow a flow
-playwright-cli eval "location.href"     # read URL / state
-playwright-cli show --annotate          # ask the user to point at something
+npx playwright cli resume                   # resume so that seed test runs fully
+npx playwright cli snapshot                 # inventory of interactive elements
+npx playwright cli click e5                 # follow a flow
+npx playwright cli eval "location.href"     # read URL / state
+npx playwright cli show --annotate          # ask the user to point at something
 ```
 
 Map out:
@@ -99,7 +99,7 @@ Map out:
 - Persistence: reload, local/session storage, URL fragments.
 - Navigation: which controls change the URL, back/forward behaviour.
 
-**Important**: Do not just open the app url with playwright-cli, always go through the test to capture any custom setup done there.
+**Important**: Do not just open the app url with npx playwright cli, always go through the test to capture any custom setup done there.
 **Important**: Stop the background test when done exploring.
 
 ### 1.4 Write the spec file
@@ -168,21 +168,21 @@ For each target scenario, in sequence (never in parallel — scenarios share the
 
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test <seed-file> --debug=cli   # background
-playwright-cli attach tw-XXXX
+npx playwright cli attach tw-XXXX
 # resume
 ```
 
-**Do not** just open the app url with playwright-cli, always go through the test to capture any custom setup done there.
+**Do not** just open the app url with npx playwright cli, always go through the test to capture any custom setup done there.
 
-Walk the scenario's `Steps:` one by one with `playwright-cli`, treating the spec as the plan and the live app as the source of truth. If a step is vague ("click the button" — which button?), references an element that no longer exists, or contradicts the app's actual behaviour, use your judgement: update the spec to match what the app really does, then keep going. Editing the spec mid-generation is expected.
+Walk the scenario's `Steps:` one by one with `npx playwright cli`, treating the spec as the plan and the live app as the source of truth. If a step is vague ("click the button" — which button?), references an element that no longer exists, or contradicts the app's actual behaviour, use your judgement: update the spec to match what the app really does, then keep going. Editing the spec mid-generation is expected.
 
 Every action prints the equivalent Playwright TypeScript (see [test-generation.md](test-generation.md)):
 
 ```bash
-playwright-cli snapshot                         # find refs
-playwright-cli fill e3 "John Doe"               # -> page.getByRole('textbox', {...}).fill(...)
-playwright-cli press Enter
-playwright-cli click e7
+npx playwright cli snapshot                         # find refs
+npx playwright cli fill e3 "John Doe"               # -> page.getByRole('textbox', {...}).fill(...)
+npx playwright cli press Enter
+npx playwright cli click e7
 ```
 
 For each `- expect:` bullet, add an explicit assertion. See [test-generation.md](test-generation.md) for details.
@@ -256,21 +256,21 @@ Run the single failing test in debug mode in the background, then attach:
 ```bash
 PLAYWRIGHT_HTML_OPEN=never npx playwright test tests/<group>/<scenario>.spec.ts:<line> --debug=cli
 # wait for "Debugging Instructions" and the tw-XXXX session name
-playwright-cli attach tw-XXXX
+npx playwright cli attach tw-XXXX
 ```
 
 The test is paused at the start. Step forward or run to until just before the failing action or assertion, then diagnose:
 
 ```bash
-playwright-cli snapshot                # did the element change / move / rename?
-playwright-cli console                 # app-side errors?
-playwright-cli requests                # failed request? wrong payload?
-playwright-cli show --annotate         # ask the user to point somewhere
+npx playwright cli snapshot                # did the element change / move / rename?
+npx playwright cli console                 # app-side errors?
+npx playwright cli requests                # failed request? wrong payload?
+npx playwright cli show --annotate         # ask the user to point somewhere
 ```
 
 Common causes: selector drift, new wrapper element, label/ARIA rename, timing (transition, async load), assertion text updated in the app, test data leaking between runs.
 
-Rehearse the corrected interaction with `playwright-cli` — the generated code in the output is what you paste back into the test.
+Rehearse the corrected interaction with `npx playwright cli` — the generated code in the output is what you paste back into the test.
 
 ### 3.3 Apply the fix
 
@@ -303,6 +303,6 @@ Only after the user answers, either update the spec (intentional change) or file
 | For...                                         | See                                            |
 | ---------------------------------------------- | ---------------------------------------------- |
 | `--debug=cli` / attach mechanics               | [playwright-tests.md](playwright-tests.md)     |
-| How `playwright-cli` actions become TS         | [test-generation.md](test-generation.md)       |
+| How `npx playwright cli` actions become TS         | [test-generation.md](test-generation.md)       |
 | Mocking requests during exploration/generation | [request-mocking.md](request-mocking.md)       |
 | Managing the CLI browser session               | [session-management.md](session-management.md) |

@@ -119,11 +119,15 @@ const GENERATED = 'Generated from plugins/pw-agentic-core/agents by scripts/buil
 function harnessNotes(agent, toolWords) {
   const writes = agent.tools.some(t => t === 'Edit' || t === 'Write');
   const shell = agent.tools.includes('Bash');
+  const writeOnly = agent.disallowed.includes('Edit') && agent.tools.includes('Write') && !agent.tools.includes('Edit');
   return [
     '## Harness notes',
     '',
     `This procedure was written for Claude Code. In this harness, use only: ${toolWords}.`,
     writes ? 'Write only the files this procedure assigns to you.' : 'Do not create, edit or delete files.',
+    writeOnly
+      ? 'Edit is denied. Create only the files this procedure names. Do not modify tests, page objects, fixtures, mocks or feature specifications.'
+      : '',
     shell ? '' : 'Do not run shell commands.',
     'The Claude Code guardrail hooks do not run here. Follow the shared agent policy and its',
     'prohibited actions yourself: never commit or push, never target production, never read',
@@ -246,12 +250,13 @@ if (existsSync(EVALS)) {
   }
 }
 
-// 5. The agentic-testing skill carries the policy and the hand-off contract in its body,
-//    so an agent gets both from one Skill call. Reading references/ needs file access
-//    outside the repository (the plugin cache), which headless runs deny.
+// 5. The agentic-testing skill inlines the operative policy sections and the hand-off
+//    contract, so one Skill call delivers them. Reading references/ needs file access
+//    outside the repository (the plugin cache), which headless runs deny. The full
+//    policy stays in references/policy.md; only blocks marked runtime:on are inlined.
 const SKILL = path.join(CORE, 'skills', 'agentic-testing');
 const MARK =
-  '<!-- generated: policy and hand-off contract below; edit references/, then run node scripts/build.mjs -->';
+  '<!-- generated: operative policy sections and hand-off contract below; edit references/, then run node scripts/build.mjs -->';
 
 function demote(markdown) {
   let fenced = false;
@@ -264,12 +269,25 @@ function demote(markdown) {
     .join('\n');
 }
 
+function runtimeExcerpt(markdown) {
+  const blocks = [...markdown.matchAll(/<!-- runtime:on -->\n([\s\S]*?)\n<!-- runtime:off -->/g)].map(match =>
+    match[1].trim(),
+  );
+  if (blocks.length === 0) {
+    drift.push('skills/agentic-testing/references/policy.md: no runtime blocks');
+  }
+  return demote(blocks.join('\n\n'));
+}
+
 {
   const skillFile = path.join(SKILL, 'SKILL.md');
   const current = readFileSync(skillFile, 'utf8');
-  const head = current.includes(MARK) ? current.slice(0, current.indexOf(MARK)).trimEnd() : current.trimEnd();
-  const part = file => demote(readFileSync(path.join(SKILL, 'references', file), 'utf8').trim());
-  put(skillFile, `${head}\n\n${MARK}\n\n${part('policy.md')}\n\n${part('handoff-contract.md')}\n`);
+  const head = current.includes(MARK)
+    ? current.slice(0, current.indexOf(MARK)).trimEnd()
+    : current.slice(0, current.indexOf('<!-- generated:')).trimEnd();
+  const policy = runtimeExcerpt(readFileSync(path.join(SKILL, 'references', 'policy.md'), 'utf8'));
+  const handoff = demote(readFileSync(path.join(SKILL, 'references', 'handoff-contract.md'), 'utf8').trim());
+  put(skillFile, `${head}\n\n${MARK}\n\n${policy}\n\n${handoff}\n`);
 }
 
 if (drift.length) {

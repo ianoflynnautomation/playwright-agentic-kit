@@ -508,7 +508,7 @@ risk the planner found          ──┘           │
 - **Held.** A product decision is required. Name the question and the owner. Do not implement it.
 - **Rejected.** Say why, so the next planner does not propose it again.
 
-That is the life of one block. The full loop (plan, approve, implement, review) is the `cover-feature` command.
+That is the life of one block. The full loop (plan, approve, implement, review) is the `cover-spec` command.
 
 ## What `spec:check` fails on
 

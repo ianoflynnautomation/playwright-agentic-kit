@@ -1,6 +1,6 @@
 ---
 name: squash-tm
-description: Squash TM test management for a Playwright suite (optional integration). Tests opt in with the @squash tag, set Squash fields with annotation squash({ weight, status, nature, type }) from @squash/annotations, and keep their Squash history with a @Squash_<id> pin. npm run squash:sync mirrors tests into Squash test cases; npm run squash:run runs a Squash folder or test suite and publishes results into a campaign iteration. Use when adding or renaming a test that is tracked in Squash, choosing Squash field values, syncing, publishing results, configuring squash-config.json or SQUASH_TM_* variables, or debugging a Squash error. Do not use for fixtures, selectors or API assertions (see those skills).
+description: Squash TM for a Playwright suite. Tests opt in with @squash and squash({ weight, status, nature, type }) from @squash/annotations. Use when adding or renaming a tracked test, choosing Squash field values, running squash:sync or squash:run, configuring squash-config.json or SQUASH_TM_* variables, or debugging a Squash error. Do not use for fixtures, selectors, or API assertions.
 ---
 
 # Squash TM

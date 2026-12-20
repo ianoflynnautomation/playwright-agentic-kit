@@ -1,6 +1,6 @@
 ---
 name: playwright-typescript-standards
-description: Project-agnostic TypeScript coding standards for Playwright test suites. Covers strict typing, choosing the right collection (array, tuple, Record, Map, Set, as const objects), typed records and factories for test data, unique UI input data with faker, object parameters instead of positional strings, page objects, fixtures, locators, web-first assertions, and parametrised tests. Use when writing, reviewing, or refactoring any Playwright TypeScript code - specs, page objects, fixtures, data builders, or helpers. Project-specific skills and AGENTS.md rules take precedence where they are more specific.
+description: TypeScript rules for Playwright suites, including strict types, collections, factories, page objects, fixtures, locators, and web-first assertions. Use when writing or refactoring specs, page objects, fixtures, or helpers. A repository's own conventions win where they are more specific. For scenario wording see playwright-bdd. For what belongs in a spec file see playwright-spec-practices.
 metadata:
   author: ianoflynnautomation
 ---

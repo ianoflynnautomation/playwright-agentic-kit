@@ -30,7 +30,6 @@ tools:
   - mcp__playwright-test__browser_close
   - Skill
 model: sonnet
-permissionMode: default
 maxTurns: 40
 effort: high
 color: green
@@ -73,10 +72,9 @@ Read the applicable sources before planning:
 
 - `AGENTS.md`
 - the `{conventionsSkill}` skill
-- the `playwright-bdd` skill
+- the `playwright-bdd` skill, when naming a scenario or a step
 - `{specTemplates}/feature-spec.md`
 - `{specTemplates}/README.md`
-- `references/spec-driven-testing.md` in the `playwright-cli` skill
 - `{featureSpecs}/<feature>.md`
 - `{featureTests}/<feature>/`
 - The feature's seeded-data module (location per `{conventionsSkill}`)

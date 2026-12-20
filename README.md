@@ -14,7 +14,7 @@ Copilot, OpenAI Codex and Grok are included.
 
 - **Eight specialist agents:** planner, UI test generator, API tester, healer, flake
   hunter, exploratory tester, mutation auditor and an independent read-only reviewer.
-- **One orchestrator command:** `/cover-feature <feature>` plans scenarios, waits for your
+- **One orchestrator command:** `/cover-spec <feature>` plans scenarios, waits for your
   approval, implements them and has them reviewed.
 - **Guardrail hooks:** no commits or pushes, no production runs, no secret reads, protected
   files and per-agent write scopes, enforced by the harness rather than by the prompt.
@@ -49,7 +49,7 @@ the build when the two drift apart.
 1. From your repository's root, add the marketplace and install the core plugin:
 
    ```sh
-   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.0.1" --scope project
+   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.1.0" --scope project
    claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
    ```
 
@@ -61,7 +61,7 @@ the build when the two drift apart.
 
    ```json
    {
-     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v1.0.1/plugins/pw-agentic-core/schema/agentic.config.schema.json",
+     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v1.1.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
      "paths": { "featureSpecs": "specs/features", "featureTests": "tests/features" },
      "playwright": { "uiConfig": "playwright.config.ts", "seedProject": "chromium" },
      "commands": { "specCheck": "npm run spec:check", "lint": "npm run lint" },
@@ -78,7 +78,7 @@ the build when the two drift apart.
 4. Run the orchestrator:
 
    ```text
-   /cover-feature checkout
+   /cover-spec checkout
    ```
 
 The agents do better with an `AGENTS.md` and two skills of your own, named in
@@ -103,7 +103,7 @@ your environments run. See
 
 | Path                                                                 | Contents                                                       |
 | -------------------------------------------------------------------- | -------------------------------------------------------------- |
-| [`plugins/pw-agentic-core`](plugins/pw-agentic-core/README.md)       | Agents, `/cover-feature`, hooks, policy and skills             |
+| [`plugins/pw-agentic-core`](plugins/pw-agentic-core/README.md)       | Agents, `/cover-spec`, hooks, policy and skills                |
 | [`plugins/pw-agentic-squash`](plugins/pw-agentic-squash/README.md)   | Optional: Squash TM test-management integration                |
 | [`plugins/pw-agentic-tracing`](plugins/pw-agentic-tracing/README.md) | Optional: join failed attempts to backend traces or logs       |
 | [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic-spec-check` and `agentic-mutation-audit` CLIs     |

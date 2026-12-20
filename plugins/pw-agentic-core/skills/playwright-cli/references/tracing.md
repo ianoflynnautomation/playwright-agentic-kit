@@ -6,15 +6,15 @@ Capture detailed execution traces for debugging and analysis. Traces include DOM
 
 ```bash
 # Start trace recording
-playwright-cli tracing-start
+npx playwright cli tracing-start
 
 # Perform actions
-playwright-cli open https://example.com
-playwright-cli click e1
-playwright-cli fill e2 "test"
+npx playwright cli open https://example.com
+npx playwright cli click e1
+npx playwright cli fill e2 "test"
 
 # Stop trace recording
-playwright-cli tracing-stop
+npx playwright cli tracing-stop
 ```
 
 ## Trace Output Files
@@ -67,22 +67,22 @@ When you start tracing, Playwright creates a `traces/` directory with several fi
 ### Debugging Failed Actions
 
 ```bash
-playwright-cli tracing-start
-playwright-cli open https://app.example.com
+npx playwright cli tracing-start
+npx playwright cli open https://app.example.com
 
 # This click fails - why?
-playwright-cli click e5
+npx playwright cli click e5
 
-playwright-cli tracing-stop
+npx playwright cli tracing-stop
 # Open trace to see DOM state when click was attempted
 ```
 
 ### Analyzing Performance
 
 ```bash
-playwright-cli tracing-start
-playwright-cli open https://slow-site.com
-playwright-cli tracing-stop
+npx playwright cli tracing-start
+npx playwright cli open https://slow-site.com
+npx playwright cli tracing-stop
 
 # View network waterfall to identify slow resources
 ```
@@ -91,15 +91,15 @@ playwright-cli tracing-stop
 
 ```bash
 # Record a complete user flow for documentation
-playwright-cli tracing-start
+npx playwright cli tracing-start
 
-playwright-cli open https://app.example.com/checkout
-playwright-cli fill e1 "4111111111111111"
-playwright-cli fill e2 "12/25"
-playwright-cli fill e3 "123"
-playwright-cli click e4
+npx playwright cli open https://app.example.com/checkout
+npx playwright cli fill e1 "4111111111111111"
+npx playwright cli fill e2 "12/25"
+npx playwright cli fill e3 "123"
+npx playwright cli click e4
 
-playwright-cli tracing-stop
+npx playwright cli tracing-stop
 # Trace shows exact sequence of events
 ```
 
@@ -120,10 +120,10 @@ playwright-cli tracing-stop
 
 ```bash
 # Trace the entire flow, not just the failing step
-playwright-cli tracing-start
-playwright-cli open https://example.com
+npx playwright cli tracing-start
+npx playwright cli open https://example.com
 # ... all steps leading to the issue ...
-playwright-cli tracing-stop
+npx playwright cli tracing-stop
 ```
 
 ### 2. Clean Up Old Traces

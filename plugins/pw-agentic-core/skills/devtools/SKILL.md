@@ -1,6 +1,6 @@
 ---
 name: devtools
-description: Chrome DevTools-level diagnosis of the application under test through the pinned Playwright CLI and CDP. Covers boot-path performance (document → feature flags → route chunk → list API), Web Vitals (LCP, CLS, TBT), network and CPU throttling, JS weight, runtime metrics, memory and listener leaks across client-side navigation, and request, console and coverage inspection. Use when a test is slow or times out on a cold or throttled environment, a charter is about performance or mobile networks, someone asks why a page is slow or janky, or a heal hinges on what the page did over time. Chromium only. Do not use for locators (selectors skill) or backend spans (a tracing integration, if the repository enables one).
+description: Diagnose a slow, janky, or timing-out page through the pinned Playwright CLI and CDP, including the boot path, Web Vitals, throttling, JS weight, and listener leaks. Use when a test times out on a cold or throttled environment, a charter is about performance or mobile networks, or a heal depends on what the page did over time. Chromium only. Do not use for locators or for backend spans.
 metadata:
   author: ianoflynnautomation
 ---

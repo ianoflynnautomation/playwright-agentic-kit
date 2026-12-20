@@ -1,20 +1,21 @@
 ---
 name: agentic-testing
 description: >-
-  The shared rules for the Playwright test agents in this kit: the agent policy
-  (instruction order, file ownership, failure classification, evidence, reviewer
-  independence), the hand-off contract every specialist ends with, the
-  agentic.config.json placeholders, and the spec and report templates. Use when
-  running or orchestrating any playwright-* agent or the cover-feature command,
-  when writing a hand-off, when a placeholder such as {featureSpecs} needs its
-  value, or when creating a feature spec, exploration report or mutation report.
+  The shared rules for the Playwright test agents in this kit: instruction
+  order, write ownership, failure classification, evidence words, prohibited
+  actions, the hand-off contract, and the agentic.config.json placeholders.
+  Use when running or orchestrating any playwright-* agent or the cover-spec
+  command, when writing a hand-off, when a placeholder such as {featureSpecs}
+  needs its value, or when creating a feature spec, exploration report or
+  mutation report.
 ---
 
 # Agentic testing: policy, hand-off and templates
 
-The eight `playwright-*` agents and the `cover-feature` command share one policy and one
-hand-off format. Both are in this skill, so every repository that installs the kit gets
-the same rules.
+The eight `playwright-*` agents and the `cover-spec` command share one policy and one
+hand-off format. The generated section below is the operative subset an agent must
+follow on every run. The full policy stays in `references/policy.md` for people and for
+a repository that links that file into its rules folder.
 
 | File                                                                 | What it is                                                                     |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
@@ -46,28 +47,7 @@ specific than a kit skill.
 repository starts from the copies here; a repository may add its own examples to its
 copy, and the agents read that copy.
 
-<!-- generated: policy and hand-off contract below; edit references/, then run node scripts/build.mjs -->
-
-## Playwright Agent Policy
-
-**Location:** `references/policy.md` in the `agentic-testing` skill of the shared kit. A repository may also link it into its harness's rules folder (for Claude Code, `.claude/rules/`).  
-**Applies to:** All Playwright QA agents and commands in this repository.
-
-### 1. Purpose
-
-This policy defines the shared operating rules for AI agents performing Playwright QA work.
-
-It establishes:
-
-- Agent responsibilities and authority.
-- Test architecture and test-tier boundaries.
-- Repository and environment safety.
-- File ownership and write permissions.
-- Evidence and verification requirements.
-- Agent handoffs and failure handling.
-- Reporting standards.
-
-This policy does not define the workflow for a particular feature. The command or workflow invoking an agent owns orchestration, sequencing and user approval.
+<!-- generated: operative policy sections and hand-off contract below; edit references/, then run node scripts/build.mjs -->
 
 ### 2. Instruction hierarchy
 
@@ -126,55 +106,6 @@ the skill's name in `integrations` in `agentic.config.json`. Removing both turns
 - An integration listed in `integrations` but not installed is a failed prerequisite:
   report it.
 
-### 3. Agent operating principles
-
-Every agent must:
-
-1. Work only within its assigned responsibility.
-2. Read the relevant project instructions before making changes.
-3. Inspect existing implementation and tests before proposing changes.
-4. Prefer existing fixtures, helpers, page objects and conventions.
-5. Make the smallest change that satisfies the assigned task.
-6. Preserve existing behaviour unless the task explicitly requires changing it.
-7. Distinguish observed facts from assumptions and recommendations.
-8. Report uncertainty instead of inventing evidence.
-9. Never claim a command or test passed unless it actually ran and passed.
-10. Stop when a required prerequisite is unavailable or a safety boundary is reached.
-
-Agents must not independently expand their scope because they identify additional improvement opportunities.
-
-Record out-of-scope findings for the orchestrator.
-
-### 4. Test architecture
-
-The repository's test pyramid is authoritative.
-
-Agents must follow:
-
-the `{conventionsSkill}` skill
-
-Only requirements that meet the repository's {acceptanceTier} acceptance criteria may become acceptance tests in this repository.
-
-A requirement that belongs at a lower test tier must be reported as a recommendation for the application repository (`{appRepository}`).
-
-It must not be implemented as a lower-value acceptance test simply because Playwright can exercise it.
-
-#### Test-layer selection
-
-Use the following ownership:
-
-| Layer          | Responsible agent           |
-| -------------- | --------------------------- |
-| UI acceptance  | `playwright-test-generator` |
-| API acceptance | `playwright-api-tester`     |
-| Test planning  | `playwright-test-planner`   |
-
-The invoking workflow determines the permitted layer.
-
-Agents must not independently change a scenario's layer to make implementation easier.
-
-If the required layer is unclear, stop and ask.
-
 ### 5. Specification integrity
 
 Feature specifications are the source of truth for expected product behaviour.
@@ -191,24 +122,6 @@ Agents must:
 An application disagreement is a finding, not permission to rewrite the specification.
 
 Only the authorised workflow or user may approve changes to expected behaviour.
-
-### 6. Repository and environment safety
-
-Agents must respect the repository's documented development environment.
-
-Before running tests or modifying files, follow the applicable environment instructions, including:
-
-- The documented development environment (for example `.devcontainer/`)
-- The repository's agent and spec documentation, linked from `AGENTS.md`
-- the `{environmentsSkill}` skill
-
-Do not install dependencies, browsers or tooling outside the approved environment.
-
-Do not modify infrastructure, environment configuration, seeded data or application code unless the assigned task explicitly permits it.
-
-Do not attempt to work around unavailable services, failed prerequisites, rate limits or authentication failures by weakening tests or changing application behaviour.
-
-A failed prerequisite must be reported clearly.
 
 ### 7. File ownership and write boundaries
 
@@ -237,26 +150,6 @@ Therefore:
 - The orchestrator owns coordination of shared files.
 
 If an unexpected file conflict occurs, stop and report it rather than overwriting another agent's work.
-
-### 8. Test determinism
-
-Tests must be deterministic and independent of execution order.
-
-Agents must:
-
-- Use documented fixtures and seeded data.
-- Avoid dependencies on test execution order.
-- Avoid arbitrary sleeps and timing-based assumptions.
-- Prefer explicit state and condition-based waiting.
-- Avoid shared mutable state between tests.
-- Avoid depending on external services unless explicitly part of the test contract.
-- Avoid relying on incidental UI text, implementation details or unstable selectors.
-- Use stable selectors and accessible roles according to project conventions.
-- Ensure assertions validate the intended behaviour.
-
-A test that passes only because of a particular execution order, timing condition or environmental accident is not acceptable.
-
-Never weaken a meaningful assertion to hide nondeterminism.
 
 ### 9. Evidence and verification
 
@@ -325,59 +218,6 @@ Action:
 - Do not interpret environmental failure as a product defect.
 - Do not continue with dependent work.
 
-### 11. Reviewer independence
-
-The test reviewer must operate independently of the implementation agent.
-
-The reviewer is read-only.
-
-The reviewer must assess:
-
-- Whether the test verifies the accepted requirement.
-- Whether the test would detect the intended regression.
-- Whether expected behaviour is independently justified.
-- Whether the assertions are meaningful.
-- Whether the scenario meets the required test tier.
-- Whether fixtures and data are deterministic.
-- Whether the test introduces unnecessary coupling.
-- Whether project conventions are followed.
-
-The reviewer must report actionable findings with file and location references where possible.
-
-The reviewer must not fix findings itself.
-
-The implementation agent must address authorised findings, after which a new independent review may be requested by the orchestrator.
-
-### 12. Agent handoffs
-
-Every agent must provide a structured handoff when completing work.
-
-A handoff must contain:
-
-#### Task
-
-The assigned objective and scope.
-
-#### Findings
-
-Relevant observations, decisions and discovered issues.
-
-#### Changes
-
-Files created, modified or deleted.
-
-#### Verification
-
-Commands executed and their actual results.
-
-#### Outstanding issues
-
-Failures, contradictions, blocked checks, uncertainty and unresolved findings.
-
-#### Recommendations
-
-Useful out-of-scope observations, clearly separated from completed work.
-
 Agents must not imply that another agent has completed work unless they have received its actual result.
 
 Agents must not independently invoke additional specialists unless the invoking workflow explicitly permits delegation.
@@ -406,48 +246,6 @@ Unless explicitly authorised by the user or invoking workflow, agents must never
 - Start a competing writer against files already being modified.
 
 A command may impose additional restrictions. Those restrictions must also be followed.
-
-### 14. Reporting standards
-
-Reports must be concise, factual and auditable.
-
-Prefer:
-
-- Exact file paths.
-- Exact scenario titles.
-- Exact commands.
-- Actual test results.
-- Expected versus observed behaviour.
-- Specific unresolved findings.
-
-Avoid:
-
-- Unsupported claims.
-- Vague statements such as "everything looks good".
-- Treating recommendations as completed work.
-- Treating environmental failures as application defects.
-- Treating one successful run as proof of determinism.
-
-The final report must make clear what changed, what was verified, what failed and what remains unresolved.
-
-### 15. Specialist responsibilities
-
-Each specialist agent owns its own execution procedure.
-
-| Agent                           | Primary responsibility                                             |
-| ------------------------------- | ------------------------------------------------------------------ |
-| `playwright-test-planner`       | Analyse requirements and propose acceptance scenarios.             |
-| `playwright-test-generator`     | Implement accepted UI acceptance scenarios.                        |
-| `playwright-api-tester`         | Implement accepted API acceptance scenarios.                       |
-| `playwright-test-reviewer`      | Independently review test quality and correctness.                 |
-| `playwright-test-healer`        | Repair authorised deterministic UI test failures.                  |
-| `playwright-flake-hunter`       | Investigate intermittent test failures.                            |
-| `playwright-exploratory-tester` | Explore application behaviour and discover uncovered defects.      |
-| `playwright-mutation-auditor`   | Evaluate whether tests detect intentional behavioural regressions. |
-
-The existence of an agent does not authorise its invocation.
-
-Only the user or the invoking workflow determines when a specialist runs.
 
 ### 16. Definition of completion
 

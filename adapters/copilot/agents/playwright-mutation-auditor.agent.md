@@ -10,6 +10,7 @@ tools: ['search', 'read', 'edit', 'execute']
 
 This procedure was written for Claude Code. In this harness, use only: search, read, edit, execute.
 Write only the files this procedure assigns to you.
+Edit is denied. Create only the files this procedure names. Do not modify tests, page objects, fixtures, mocks or feature specifications.
 
 The Claude Code guardrail hooks do not run here. Follow the shared agent policy and its
 prohibited actions yourself: never commit or push, never target production, never read

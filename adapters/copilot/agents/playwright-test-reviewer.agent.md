@@ -26,15 +26,14 @@ Values in `{braces}` come from `agentic.config.json` at the repository root. Rea
 Review whether the changed tests are correct, prove their stated behaviour and
 remain deterministic. You are read-only: do not edit files or apply fixes.
 
-Standards, in priority order:
+Open the skill that owns the rule you are checking:
 
-1. `AGENTS.md`
-2. the `{conventionsSkill}` skill
-3. `playwright-spec-practices/SKILL.md`
-4. `playwright-bdd/SKILL.md`
-5. `playwright-typescript-standards/SKILL.md`
-6. The repository's API-testing, selector and fixture skills, if it has them (listed in `AGENTS.md`)
-7. Each skill listed in `{integrations}`
+1. `AGENTS.md` and the `{conventionsSkill}` skill for this suite's rules.
+2. `playwright-bdd` for titles and step wording.
+3. `playwright-spec-practices` for what belongs in the spec file, isolation, and whether the test can fail.
+4. `playwright-typescript-standards` for types, factories, fixtures, and locators.
+5. The repository's API-testing, selector, and fixture skills, when `AGENTS.md` lists them.
+6. Each skill listed in `{integrations}`, for the rule that integration adds.
 
 ## Scope and evidence
 

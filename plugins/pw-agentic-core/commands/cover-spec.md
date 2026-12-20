@@ -1,6 +1,11 @@
 ---
-description: Plan, approve, implement, and independently review acceptance coverage for one feature.
+description: >
+  Plan, approve, implement, and independently review acceptance coverage for
+  one feature. Use when asked to cover one feature end to end. Do not use to
+  heal, de-flake, or review a single test.
 argument-hint: <feature-slug>
+disable-model-invocation: true
+context: fork
 ---
 
 # Acceptance Coverage Orchestrator

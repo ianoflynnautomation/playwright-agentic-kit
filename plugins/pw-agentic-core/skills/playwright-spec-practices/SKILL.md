@@ -1,6 +1,6 @@
 ---
 name: playwright-spec-practices
-description: Project-agnostic best practices for Playwright spec files, drawn from large-scale engineering test cultures and from how coding agents are run at frontier labs. Covers the living spec as the contract between spec, test and agent (titles, oracle, AC coverage, lifecycle, drift checks), what belongs in a spec and what moves out (helpers, data, selectors, mocks), DAMP over DRY, no logic in tests, hermetic and isolated tests, API-driven setup, determinism (clock, timezone, network), parallelism, tagging and tiers, flaky-test policy, failure diagnostics, how to write and review agent-authored tests (red-before-green, independent oracle, tooling-enforced rules, separate reviewer), ownership, and a spec review checklist. Use when creating, splitting, restructuring, or reviewing a *.spec.ts file, when deciding where a helper, constant, or piece of setup should live, or when an agent is about to write or verify tests. For TypeScript coding rules see playwright-typescript-standards; for scenario wording see playwright-bdd.
+description: How a Playwright spec file should be structured, what stays in the file, and how to tell an agent-written test would fail for real. Use when creating, splitting, or reviewing a *.spec.ts file, or when deciding where a helper, constant, or setup belongs. For scenario wording see playwright-bdd. For TypeScript types, factories, and locators see playwright-typescript-standards.
 metadata:
   author: ianoflynnautomation
 ---
@@ -60,13 +60,10 @@ consults before deciding whether the app or the test is wrong.
   (`Covers: AC-…`, or `none` with the risk), the data it uses, whether it mocks and
   why, and its **oracle**. Writing the oracle down is what exposes a test that would
   re-derive the expected value from the app.
-- **Steps and expected results, separately.** Follow the shape of Playwright's
-  test-agent plans (a seed, numbered steps, bulleted expected results): each expected
-  result is one observable outcome and becomes exactly one assertion, so a reviewer
-  can count assertions against outcomes. Steps are declarative, Given/When/Then in
-  domain language with no selectors, URLs, status codes or field names; a product
-  owner approves the block and the generator turns each step into a `test.step` with
-  the same wording.
+- **Steps and expected results, separately.** Each expected result is one observable
+  outcome and becomes exactly one assertion. Step wording is the `playwright-bdd`
+  skill: declarative Given/When/Then, with no selectors, URLs, status codes, or field
+  names. The generator turns each step into a `test.step` with the same wording.
 - **Tests point back.** A generated test starts with `// spec:` and `// seed:`
   comments naming the plan and the seed it was built from, and the drift check
   verifies the reference.

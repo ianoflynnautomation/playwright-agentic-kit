@@ -1,7 +1,7 @@
 {
   "name": "pw-agentic-core",
-  "version": "1.0.1",
-  "description": "Spec-driven Playwright acceptance testing: planner, generator, healer, API tester, exploratory tester, mutation auditor, flake hunter and reviewer agents, the cover-feature orchestrator, guardrail hooks and shared skills. Each repository configures it with agentic.config.json.",
+  "version": "1.1.0",
+  "description": "Spec-driven Playwright acceptance testing: planner, generator, healer, API tester, exploratory tester, mutation auditor, flake hunter and reviewer agents, the cover-spec orchestrator, guardrail hooks and shared skills. Each repository configures it with agentic.config.json.",
   "author": {
     "name": "ianoflynnautomation",
     "url": "https://github.com/ianoflynnautomation"

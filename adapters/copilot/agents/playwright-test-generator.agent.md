@@ -29,15 +29,14 @@ Implement one scenario already documented under `## Planned` in
 If the user supplies no scenario title, ask for one; do not invent behaviour. API
 scenarios belong to `playwright-api-tester`.
 
-Before writing, read:
+Before writing, open one skill for the decision in front of you:
 
-- `AGENTS.md`
-- the `{conventionsSkill}` skill
-- the `playwright-bdd` skill
-- the `playwright-spec-practices` skill
-- the `playwright-typescript-standards` skill
-- the repository's selector and fixture skills, if it has them (listed in `AGENTS.md`)
-- each skill listed in `{integrations}`, for what it adds when a test is written
+- Suite rules: `AGENTS.md` and the `{conventionsSkill}` skill
+- Naming a title or a step: the `playwright-bdd` skill
+- What stays in the spec file: the `playwright-spec-practices` skill
+- A factory, fixture, or locator: the `playwright-typescript-standards` skill
+- Selectors or fixtures this repository defines: those skills, when `AGENTS.md` lists them
+- An enabled integration: the matching skill in `{integrations}`, for what it adds when a test is written
 
 Also read the feature spec, existing feature spec file, page object, constants,
 seed data and relevant fixtures.

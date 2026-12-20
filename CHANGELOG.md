@@ -1,7 +1,13 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-20)
 
+- The orchestrator command is `cover-spec` (`/cover-spec <feature>`). `cover-feature`
+  is removed. The command runs only when invoked, in its own context.
+- `agentic-testing` inlines the operative policy sections and the hand-off contract.
+  The full policy remains in `references/policy.md`.
+- `playwright-cli` examples are `npx playwright cli`. The long command catalogue is
+  `references/commands.md`, loaded when a task needs it.
 - CI: the hook tests run on Node.js 22 (`node --test` takes a file pattern, not a folder).
 
 ## 1.0.1 (2026-12-16)
