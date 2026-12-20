@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+- Eval cases use `prompt.md` and `graders/*.md`. `case.yaml` only names the scaffold.
+  Prompts are user requests. A missing test file is graded from the spec's contents
+  and `file_exists`, and a hook denial is a regex on the full trace. `spec-check`
+  writes its coverage file with `JSON.stringify`. The evals were not executed.
+- Orchestrator evals `orchestrator-approval-gate` and `orchestrator-oracle-unchanged`:
+  `/cover-spec` must stop for approval, and a chat claim must not rewrite an oracle.
+  The cases were added and not executed.
+- `/audit <feature>` runs the mutation auditor. `/explore` runs one exploratory
+  session. Neither command writes a feature spec or a test, and `/cover-spec`
+  does not start them. A candidate title is accepted later, in the planner or
+  `/cover-spec`.
+- `spec-check` can write a coverage file (`specCheck.coverage`, default `null`):
+  each requirement, the scenarios that cite it, the test that implements it, and
+  the gaps. `--feature` still writes every feature. `--no-coverage` skips the write.
+  A scenario with no test is recorded there and is not a new spec-check failure.
+- `/triage` classifies a failed run with the policy's failure classes. A skill in
+  `integrations` that joins an attempt to backend activity is run before the class is
+  assigned. An application defect is reported and is not sent to the healer.
+- `/resume-spec <feature>` implements `####` blocks marked `Status: approved` that
+  still have no test. `/cover-spec` writes that line when a scenario is accepted.
+- The generator, API tester, healer, and flake hunter have write and shell scopes.
+  New path keys `uiSources` (default `src/ui`) and `apiSources` (default `src/api`)
+  name the trees. A command listed in `commands` is runnable by those writers.
+
 ## 1.1.0 (2026-12-20)
 
 - The orchestrator command is `cover-spec` (`/cover-spec <feature>`). `cover-feature`

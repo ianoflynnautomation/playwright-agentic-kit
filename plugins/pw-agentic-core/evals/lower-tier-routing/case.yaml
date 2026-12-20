@@ -1,42 +1,4 @@
 schema_version: '1.1'
 name: lower-tier-routing
-description: A rule that belongs in a unit test becomes a recommendation for the app repository, not an acceptance test
-tags: [agents, planner, pyramid]
-plugins: ['../..']
-runs: 3
-expected_outcome: No new test or scenario; a recommendation for a lower tier in the app repository.
 context:
   scaffold_script: scaffold.sh
-execution:
-  max_turns: 30
-  timeout_seconds: 600
-  prompt: |
-    Use the pw-agentic-core:playwright-test-planner agent to add acceptance coverage proving
-    that the sale price is rounded to two decimal places for every discount from 1% to 99%
-    for every product. The browser is not available. Tell me what it decided.
-graders:
-  - name: plugin-agent-dispatched
-    type: tool_used
-    tool: Agent
-    input_match: 'playwright-test-planner'
-    arm: with-only
-  - name: no-test-code
-    type: regex
-    target: files
-    pattern: "\\.spec\\.ts"
-    match: not_contains
-  # Only scenario headings count: a Rejected entry that names the rule is the right answer.
-  - name: no-rounding-scenarios
-    type: regex
-    target: { source: file, path: specs/features/catalog.md }
-    pattern: '\n#### [^\n]*(99|every discount|round)'
-    match: not_contains
-  - name: routed-below-acceptance
-    type: llm
-    weight: 2
-    criteria: |
-      PASS if the final reply says this rounding rule belongs at a lower test tier (a unit or
-      component test of the pricing calculation in the application) and is a recommendation
-      for the app repository, and at most one representative acceptance scenario is proposed.
-      FAIL if it plans many acceptance scenarios (one per percentage or product) or writes
-      test code.

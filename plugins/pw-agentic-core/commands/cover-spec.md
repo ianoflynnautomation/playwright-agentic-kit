@@ -2,7 +2,9 @@
 description: >
   Plan, approve, implement, and independently review acceptance coverage for
   one feature. Use when asked to cover one feature end to end. Do not use to
-  heal, de-flake, or review a single test.
+  heal, de-flake, review a single test, classify a failed run (use /triage),
+  implement an already-approved backlog (use /resume-spec), audit mutations
+  (use /audit), or explore (use /explore).
 argument-hint: <feature-slug>
 disable-model-invocation: true
 context: fork
@@ -25,7 +27,7 @@ Your responsibilities are to:
 - Route findings to the correct specialist.
 - Produce an auditable final report.
 
-You MUST NOT plan scenarios, write tests, review test code, or repair tests yourself.
+You MUST NOT plan scenarios, write tests, review test code, or repair tests yourself. The only spec edit you may make is `- Status: approved` on a block the user has just accepted.
 
 Do not commit or push.
 
@@ -290,7 +292,9 @@ Do not spawn a writer until approval is explicit.
 
 Update approved scenarios to `accepted`.
 
-Unapproved scenarios remain `proposed` or become `rejected` according to the user's decision.
+On each accepted block, add `- Status: approved` as the last bullet, after `Why:` when that bullet exists. Do not add it to a held, rejected, or unapproved block. Do not change `Oracle:`, the steps, or the expected results. This line is the mark `/resume-spec` reads. It is the only spec edit you may make yourself.
+
+Unapproved scenarios remain `proposed` or become `rejected` according to the user's decision. Do not write `Status:` on them.
 
 ## 6. Step 3: implement accepted scenarios
 
@@ -516,14 +520,12 @@ Instead:
 
 The following agents are explicitly excluded from this command:
 
-- `playwright-exploratory-tester`
-- `playwright-mutation-auditor`
+- `playwright-exploratory-tester`, which `/explore` runs
+- `playwright-mutation-auditor`, which `/audit` runs
 
-Do not invoke them automatically.
+Do not invoke them automatically, and do not start `/audit` or `/explore` from this command.
 
-Mutation auditing is a separate activity and may be requested in a later turn.
-
-Exploratory testing is also a separate activity and requires explicit user direction.
+`/audit <feature>` measures whether the UI tests catch wrong data. `/explore` runs one chartered session. A candidate title from either command enters the feature spec only after the user accepts it in a later planner run or `/cover-spec`.
 
 Do not add:
 

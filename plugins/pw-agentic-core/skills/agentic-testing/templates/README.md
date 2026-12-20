@@ -52,11 +52,12 @@ risk the planner found          ──┘           │
 ```
 
 - **Planned.** The block exists. The title is not in the numbered list. The planner writes this and stops.
+- **Approved.** The block has `- Status: approved` as its last bullet. `/cover-spec` writes that line when the user accepts the scenario. `/resume-spec` implements approved blocks that still have no numbered title and no test. A block with no `Status:` line is still only proposed.
 - **Implemented.** The generator, the API tester, or you add the test and the numbered title together. The block stays.
 - **Held.** A product decision is required. Name the question and the owner. Do not implement it.
 - **Rejected.** Say why, so the next planner does not propose it again.
 
-That is the life of one block. The full loop (plan, approve, implement, review) is the `cover-spec` command.
+That is the life of one block. The full loop (plan, approve, implement, review) is the `cover-spec` command. `resume-spec` is the same implementation and review for blocks already marked approved.
 
 ## What `spec:check` fails on
 
@@ -70,6 +71,20 @@ That is the life of one block. The full loop (plan, approve, implement, review) 
 A numbered scenario with no block is grandfathered. New scenarios get a block first. The reviewer rejects a changed test that has no block.
 
 The reviewer, not the script, judges oracle quality, declarative wording, and whether the scenario belongs in `{acceptanceTier}`. A lower-tier rule is a recommendation for `{appRepository}`.
+
+## The coverage file
+
+When `specCheck.coverage` is a repo-relative path, `{specCheck}` writes that JSON file on every run, including a run that exits 1. The default is `null`, which writes nothing. `--coverage <path>` overrides the config. `--no-coverage` skips the write. `--feature` filters the problem report only: the file still lists every feature, so one feature does not replace the map. The file is `JSON.stringify` output. Ignore that path in the repository's formatter so a later format run does not rewrite it.
+
+Version 1. Each feature lists the rows of its `## Coverage` table, the scenarios that cite each requirement (a numbered `· #id` note, or a block `Covers:`), and the test file when a `test()` uses that title. A row whose "Owned by" cell names the app repository (`App repo` or `application repository`) is recorded and is not a gap. A block with `Covers: none` is recorded under `none` and is not a requirement with no scenario.
+
+Gaps in the file:
+
+- `requirement-without-scenario`: this spec lists a requirement it owns, and no scenario cites it.
+- `scenario-without-test`: a scenario has no `test()` yet. The state is `planned`, `approved`, or `numbered-without-test`.
+- `test-without-scenario`: a `test()` title is not a scenario.
+
+A scenario with no test is a gap in the file. It does not, by itself, make `{specCheck}` fail. A numbered title with no test still fails the check, as before.
 
 ## Rules that keep a spec honest
 

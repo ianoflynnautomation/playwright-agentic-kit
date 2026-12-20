@@ -19,6 +19,8 @@ export const DEFAULTS = Object.freeze({
     exploreSpec: 'tests/agents/explore.spec.ts',
     authState: 'playwright/.auth',
     workflowLedger: '.claude/state/agentic-testing-state.md',
+    uiSources: 'src/ui',
+    apiSources: 'src/api',
   },
   playwright: {
     uiConfig: 'playwright.config.ts',
@@ -33,6 +35,8 @@ export const DEFAULTS = Object.freeze({
   },
   specCheck: {
     unclaimedTests: [],
+    // Null writes no file. A repository sets a repo-relative path to opt in.
+    coverage: null,
   },
   mutationAudit: {
     project: 'chromium',
@@ -81,6 +85,7 @@ function validate(config) {
   }
   if (!Array.isArray(config.specCheck.unclaimedTests)) throw new Error('specCheck.unclaimedTests must be an array');
   config.specCheck.unclaimedTests.forEach((p, i) => assertRelative(`specCheck.unclaimedTests[${i}]`, p));
+  if (config.specCheck.coverage !== null) assertRelative('specCheck.coverage', config.specCheck.coverage);
   if (!Array.isArray(config.protectedPaths)) throw new Error('protectedPaths must be an array');
   config.protectedPaths.forEach((entry, i) => {
     if (!isObject(entry) || typeof entry.glob !== 'string' || typeof entry.reason !== 'string') {

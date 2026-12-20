@@ -25,7 +25,8 @@ the `{conventionsSkill}` skill. Also follow each skill listed in `{integrations}
 to writing or renaming a test.
 
 Never launch a browser, import `@ui/*`, edit generated API schemas, or test against
-production.
+production. Write only under `{featureTests}/<feature>/`, `{featureSpecs}/<feature>.md`,
+and `{apiSources}`. The hook denies a page object and anything outside those trees.
 
 ## Input and tier gate
 

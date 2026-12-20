@@ -1,7 +1,7 @@
 # pw-agentic-core
 
-Spec-driven Playwright acceptance testing for Claude Code: eight specialist agents, an
-orchestrator command, guardrail hooks and shared skills. Each repository describes
+Spec-driven Playwright acceptance testing for Claude Code: eight specialist agents,
+orchestrator commands, guardrail hooks and shared skills. Each repository describes
 itself in one `agentic.config.json`, so the same plugin works in any Playwright suite.
 
 ## Install
@@ -15,13 +15,13 @@ See the kit [README](../../README.md#quick-start) for the rest of the setup.
 
 ## What it contains
 
-| Part                                 | Contents                                                                                                                                                                                                                          |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`agents/`](agents/)                 | `playwright-test-planner`, `-test-generator`, `-test-healer`, `-api-tester`, `-exploratory-tester`, `-mutation-auditor`, `-flake-hunter`, `-test-reviewer`                                                                        |
-| [`commands/`](commands/)             | `cover-spec`: plan, approve, implement and independently review coverage for one feature                                                                                                                                          |
-| [`hooks/`](hooks/)                   | Guardrails: no commit or push, no production runs, no secret reads, protected paths, per-agent write scopes, formatting after edits, hand-off checks, workflow ledger across compaction                                           |
-| [`skills/`](skills/)                 | `agentic-testing` (policy, hand-off contract, templates) and six generic Playwright skills: `playwright-bdd`, `playwright-spec-practices`, `playwright-typescript-standards`, `playwright-cli`, `exploratory-testing`, `devtools` |
-| [`lib/`](lib/), [`schema/`](schema/) | The config loader the hooks use, and the JSON Schema for `agentic.config.json`                                                                                                                                                    |
+| Part                                 | Contents                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`agents/`](agents/)                 | `playwright-test-planner`, `-test-generator`, `-test-healer`, `-api-tester`, `-exploratory-tester`, `-mutation-auditor`, `-flake-hunter`, `-test-reviewer`                                                                                                                                                                                 |
+| [`commands/`](commands/)             | `cover-spec`: plan, approve, implement and review one feature. `resume-spec`: implement approved blocks that have no test. `triage`: classify a failed run and do not heal an application defect. `audit`: measure whether UI tests catch wrong data. `explore`: one chartered session. Neither audit nor explore writes the feature spec. |
+| [`hooks/`](hooks/)                   | Guardrails: no commit or push, no production runs, no secret reads, protected paths, per-agent write scopes, formatting after edits, hand-off checks, workflow ledger across compaction                                                                                                                                                    |
+| [`skills/`](skills/)                 | `agentic-testing` (policy, hand-off contract, templates) and six generic Playwright skills: `playwright-bdd`, `playwright-spec-practices`, `playwright-typescript-standards`, `playwright-cli`, `exploratory-testing`, `devtools`                                                                                                          |
+| [`lib/`](lib/), [`schema/`](schema/) | The config loader the hooks use, and the JSON Schema for `agentic.config.json`                                                                                                                                                                                                                                                             |
 
 ## What a repository provides
 

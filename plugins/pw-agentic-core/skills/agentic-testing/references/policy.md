@@ -20,6 +20,7 @@ It establishes:
 This policy does not define the workflow for a particular feature. The command or workflow invoking an agent owns orchestration, sequencing and user approval.
 
 <!-- runtime:on -->
+
 ## 2. Instruction hierarchy
 
 Agents must follow instructions in this order:
@@ -46,6 +47,8 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 | `{explorationReports}`      | `paths.explorationReports`                    | Exploratory session reports                   |
 | `{mutationReports}`         | `paths.mutationReports`                       | Mutation audit reports                        |
 | `{featureTests}`            | `paths.featureTests`                          | One folder per feature slice                  |
+| `{uiSources}`               | `paths.uiSources`                             | UI page objects and fixtures                  |
+| `{apiSources}`              | `paths.apiSources`                            | API clients. Protected paths still apply.     |
 | `{seedSpec}`                | `paths.seedSpec`                              | Seed test for planning and generation         |
 | `{exploreSpec}`             | `paths.exploreSpec`                           | Test that opens a paused browser for the CLI  |
 | `{uiConfig}`, `{apiConfig}` | `playwright.uiConfig`, `playwright.apiConfig` | Playwright config files                       |
@@ -76,6 +79,7 @@ the skill's name in `integrations` in `agentic.config.json`. Removing both turns
   check instead of guessing.
 - An integration listed in `integrations` but not installed is a failed prerequisite:
   report it.
+
 <!-- runtime:off -->
 
 ## 3. Agent operating principles
@@ -128,6 +132,7 @@ Agents must not independently change a scenario's layer to make implementation e
 If the required layer is unclear, stop and ask.
 
 <!-- runtime:on -->
+
 ## 5. Specification integrity
 
 Feature specifications are the source of truth for expected product behaviour.
@@ -165,6 +170,7 @@ Do not attempt to work around unavailable services, failed prerequisites, rate l
 A failed prerequisite must be reported clearly.
 
 <!-- runtime:on -->
+
 ## 7. File ownership and write boundaries
 
 Every agent must respect its assigned file ownership.
@@ -215,6 +221,7 @@ A test that passes only because of a particular execution order, timing conditio
 Never weaken a meaningful assertion to hide nondeterminism.
 
 <!-- runtime:on -->
+
 ## 9. Evidence and verification
 
 Agents must distinguish between:
@@ -238,6 +245,7 @@ A test that passes once must not be described as repeatedly verified.
 <!-- runtime:off -->
 
 <!-- runtime:on -->
+
 ## 10. Failure classification
 
 Agents must classify failures before proposing repairs.
@@ -283,6 +291,7 @@ Action:
 - Report the failed prerequisite.
 - Do not interpret environmental failure as a product defect.
 - Do not continue with dependent work.
+
 <!-- runtime:off -->
 
 ## 11. Reviewer independence
@@ -339,6 +348,7 @@ Failures, contradictions, blocked checks, uncertainty and unresolved findings.
 Useful out-of-scope observations, clearly separated from completed work.
 
 <!-- runtime:on -->
+
 Agents must not imply that another agent has completed work unless they have received its actual result.
 
 Agents must not independently invoke additional specialists unless the invoking workflow explicitly permits delegation.
@@ -347,6 +357,7 @@ The orchestrator decides whether another agent should run.
 <!-- runtime:off -->
 
 <!-- runtime:on -->
+
 ## 13. Prohibited actions
 
 Unless explicitly authorised by the user or invoking workflow, agents must never:
@@ -414,6 +425,7 @@ The existence of an agent does not authorise its invocation.
 Only the user or the invoking workflow determines when a specialist runs.
 
 <!-- runtime:on -->
+
 ## 16. Definition of completion
 
 An agent's task is complete only when:
@@ -428,4 +440,3 @@ The orchestrator, not an individual specialist, determines whether the overall w
 
 **Core principle:** Agents perform bounded specialist work. Commands and workflows coordinate that work. The user retains authority over decisions that require approval.
 <!-- runtime:off -->
-

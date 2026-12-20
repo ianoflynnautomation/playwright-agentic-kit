@@ -2,9 +2,10 @@
 
 Tracing integration for [`pw-agentic-core`](../pw-agentic-core/README.md). It adds the
 [`trace-correlation`](skills/trace-correlation/SKILL.md) skill and its script,
-[`trace-correlate.mjs`](skills/trace-correlation/scripts/trace-correlate.mjs). The healer
-and the flake hunter consult it to tell an app or environment fault from a test fault.
-They never require it.
+[`trace-correlate.mjs`](skills/trace-correlation/scripts/trace-correlate.mjs). `/triage`
+runs it before classifying a failed run. The healer and the flake hunter consult it to
+tell an app or environment fault from a test fault. None of them require it, and a
+backend 5xx is not healed.
 
 ## Turn it on
 

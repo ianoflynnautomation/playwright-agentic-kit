@@ -64,14 +64,18 @@ The tool names in the matchers must match the actual tools exposed by your Claud
 
 ## Important scope note
 
-The four entries in `AGENT_POLICIES` intentionally preserve the scopes in the supplied scripts:
+`AGENT_POLICIES` scopes every specialist:
 
 - Reviewer: read-only.
 - Planner: writes only under `paths.featureSpecs`, no shell.
 - Exploratory tester: writes only under `paths.explorationReports`, restricted shell.
 - Mutation auditor: writes only under `paths.mutationReports`, restricted shell.
+- Generator: writes under `paths.featureTests`, `paths.featureSpecs`, and `paths.uiSources`. Shell is the configured commands plus `npx playwright test` and `npx playwright cli`.
+- API tester: writes under `paths.featureTests`, `paths.featureSpecs`, and `paths.apiSources`. Shell is the configured commands plus `npx playwright test`. No browser CLI and no `gh issue`.
+- Healer: the same write roots as the generator. Shell adds `gh issue list`, `view`, `create`, and `comment`.
+- Flake hunter: those UI roots plus `paths.apiSources`. Same shell as the generator.
 
-The other agents currently have no per-agent scope in this policy. Do not assume they are restricted. Add their policies only after deciding their exact writable directories and required commands.
+A protected path inside a write root is still refused by `guard-edit.mjs`. Extra commands a writer may run belong in `commands` in `agentic.config.json`. `--update-snapshots` stays denied.
 
 These are guardrails, not a security sandbox. Shell command parsing with regular expressions cannot safely understand every shell construct. Use Claude Code permission rules and OS/container isolation for stronger boundaries. Do not rely on these hooks alone to protect production credentials or infrastructure.
 

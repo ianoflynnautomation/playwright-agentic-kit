@@ -21,7 +21,7 @@ requirement issue. See the templates README in `{specTemplates}`.
 
 ## Coverage
 
-<!-- One row per requirement issue in the project named above. Criterion is that issue's id. Never the epic. "Owned by" is scenario numbers, or "App repo". -->
+<!-- One row per requirement issue in the project named above. Criterion is that issue's id. Never the epic. "Owned by" is scenario numbers, or "App repo". spec-check reads this table into specCheck.coverage when that path is set. -->
 
 | Criterion | Owned by    |
 | --------- | ----------- |
@@ -52,6 +52,8 @@ A data-driven title uses one <placeholder> per ${} in the test.
 
 <!--
 One #### block per scenario. Keep the block after the test exists.
+`/cover-spec` adds `- Status: approved` as the last bullet when the user accepts it.
+`/resume-spec` implements a block with that line and no test yet.
 Group blocks under a ### heading when they share setup, and write that setup once.
 -->
 

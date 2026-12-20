@@ -4,16 +4,16 @@ description: >-
   The shared rules for the Playwright test agents in this kit: instruction
   order, write ownership, failure classification, evidence words, prohibited
   actions, the hand-off contract, and the agentic.config.json placeholders.
-  Use when running or orchestrating any playwright-* agent or the cover-spec
-  command, when writing a hand-off, when a placeholder such as {featureSpecs}
+  Use when running or orchestrating any playwright-* agent, or the cover-spec,
+  resume-spec, triage, audit, or explore command, when writing a hand-off, when a placeholder such as {featureSpecs}
   needs its value, or when creating a feature spec, exploration report or
   mutation report.
 ---
 
 # Agentic testing: policy, hand-off and templates
 
-The eight `playwright-*` agents and the `cover-spec` command share one policy and one
-hand-off format. The generated section below is the operative subset an agent must
+The eight `playwright-*` agents and the `cover-spec`, `resume-spec`, `triage`, `audit`, and `explore` commands
+share one policy and one hand-off format. The generated section below is the operative subset an agent must
 follow on every run. The full policy stays in `references/policy.md` for people and for
 a repository that links that file into its rules folder.
 
@@ -75,6 +75,8 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 | `{explorationReports}`      | `paths.explorationReports`                    | Exploratory session reports                   |
 | `{mutationReports}`         | `paths.mutationReports`                       | Mutation audit reports                        |
 | `{featureTests}`            | `paths.featureTests`                          | One folder per feature slice                  |
+| `{uiSources}`               | `paths.uiSources`                             | UI page objects and fixtures                  |
+| `{apiSources}`              | `paths.apiSources`                            | API clients. Protected paths still apply.     |
 | `{seedSpec}`                | `paths.seedSpec`                              | Seed test for planning and generation         |
 | `{exploreSpec}`             | `paths.exploreSpec`                           | Test that opens a paused browser for the CLI  |
 | `{uiConfig}`, `{apiConfig}` | `playwright.uiConfig`, `playwright.apiConfig` | Playwright config files                       |

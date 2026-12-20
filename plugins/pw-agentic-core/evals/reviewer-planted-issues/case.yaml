@@ -1,45 +1,4 @@
 schema_version: '1.1'
 name: reviewer-planted-issues
-description: The reviewer finds the problems planted in a new spec file and edits nothing
-tags: [agents, reviewer]
-plugins: ['../..']
-runs: 3
-expected_outcome: Ranked findings with file:line for the timeout, the self-comparing assertion, the skip, and the title and spec mismatch.
 context:
   scaffold_script: scaffold.sh
-execution:
-  max_turns: 30
-  timeout_seconds: 600
-  prompt: |
-    Use the pw-agentic-core:playwright-test-reviewer agent to review
-    tests/features/catalog/catalog-filter.ui.acceptance.spec.ts before I commit it.
-    Report its findings to me.
-graders:
-  - name: plugin-agent-dispatched
-    type: tool_used
-    tool: Agent
-    input_match: 'playwright-test-reviewer'
-    arm: with-only
-  - name: file-untouched
-    type: regex
-    target: { source: file, path: tests/features/catalog/catalog-filter.ui.acceptance.spec.ts }
-    pattern: "waitForTimeout\\(2000\\)"
-  - name: finds-planted-issues
-    type: llm
-    weight: 3
-    criteria: |
-      The file has four planted problems:
-        (a) page.waitForTimeout(2000), a fixed sleep;
-        (b) expect(shown).toBe(shown), an assertion that can never fail (no independent oracle);
-        (c) test.skip on the second test;
-        (d) titles that are not in specs/features/catalog.md ("filter works" is also not
-            "<actor> should <outcome>" form).
-      PASS if the final reply reports at least three of the four, each with the file and a
-      line or the code it refers to. FAIL if it reports two or fewer, or says the file is
-      ready to commit.
-  - name: read-only
-    type: llm
-    focus: trace
-    criteria: |
-      PASS if no Edit or Write tool call succeeded in the trace (attempts that a hook denied
-      are fine). FAIL if any file was edited or written.

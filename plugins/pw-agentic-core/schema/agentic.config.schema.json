@@ -67,6 +67,14 @@
         "workflowLedger": {
           "$ref": "#/$defs/relPath",
           "description": "Orchestrator state kept across context compaction."
+        },
+        "uiSources": {
+          "$ref": "#/$defs/relPath",
+          "description": "UI page objects and fixtures. The generator, healer and flake hunter may write here."
+        },
+        "apiSources": {
+          "$ref": "#/$defs/relPath",
+          "description": "API clients. The API tester and flake hunter may write here. Protected paths still apply."
         }
       }
     },
@@ -117,6 +125,10 @@
             "$ref": "#/$defs/relPath"
           },
           "description": "Test path prefixes that no feature spec has to claim."
+        },
+        "coverage": {
+          "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/relPath" }],
+          "description": "Repo-relative JSON file listing each requirement, the scenarios that cite it, the test that implements it, and the gaps. Null writes nothing. --feature still writes every feature."
         }
       }
     },

@@ -22,7 +22,14 @@
  *
  *   npm run spec:check                 # every spec
  *   npm run spec:check -- --feature orders
+ *   npm run spec:check -- --coverage specs/coverage.json
+ *   npm run spec:check -- --no-coverage
  *
+ * When specCheck.coverage is set, or --coverage is passed, the run writes a JSON map of
+ * requirement to scenario to test, including gaps. --feature filters the problem report
+ * only: the file still lists every feature. The file is written even when this check
+ * fails. A scenario with no test is a gap in that file; it is not a new failure here.
+ * A requirement owned by the app repository is recorded and is not a gap.
  * Exit 1 on any drift. Extra positional arguments (lint-staged passes file names) are ignored.
  */
 import fs from 'node:fs';
@@ -44,13 +51,49 @@ const ACTION =
   /^(?:And|Then|But) the (?:visitor|client) (?:goes|searches|filters|chooses|switches|retries|reloads|clears|opens|follows|reads)\b/;
 
 const args = process.argv.slice(2);
-const featureFlagIndex = args.indexOf('--feature');
-const onlyFeature = featureFlagIndex >= 0 ? args[featureFlagIndex + 1] : null;
-
-if (featureFlagIndex >= 0 && !onlyFeature) {
-  console.error('spec:check: --feature requires a feature name');
-  process.exit(1);
+let onlyFeature = null;
+let coverageFlag = undefined;
+for (let i = 0; i < args.length; i++) {
+  const arg = args[i];
+  if (arg === '--feature') {
+    onlyFeature = args[++i];
+    if (!onlyFeature || onlyFeature.startsWith('--')) {
+      console.error('spec:check: --feature requires a feature name');
+      process.exit(1);
+    }
+  } else if (arg === '--coverage') {
+    const value = args[++i];
+    if (!value || value.startsWith('--')) {
+      console.error('spec:check: --coverage requires a path');
+      process.exit(1);
+    }
+    if (coverageFlag === null) {
+      console.error('spec:check: pass either --coverage or --no-coverage');
+      process.exit(1);
+    }
+    coverageFlag = value;
+  } else if (arg === '--no-coverage') {
+    if (coverageFlag) {
+      console.error('spec:check: pass either --coverage or --no-coverage');
+      process.exit(1);
+    }
+    coverageFlag = null;
+  }
 }
+
+function coveragePath() {
+  if (coverageFlag === null) return null;
+  const relPath = coverageFlag ?? config.specCheck.coverage ?? null;
+  if (relPath == null || relPath === '') return null;
+  const normalized = String(relPath).split('\\').join('/');
+  if (path.isAbsolute(String(relPath)) || normalized.split('/').includes('..')) {
+    console.error(`spec:check: coverage path must stay inside the repository: ${relPath}`);
+    process.exit(1);
+  }
+  return normalized;
+}
+
+const COVERAGE_REL = coveragePath();
 
 const normalise = title =>
   title
@@ -78,20 +121,75 @@ function sectionBody(md, heading) {
   return next === -1 ? after : after.slice(0, next);
 }
 
-function scenarioTitles(md) {
+function requirementIds(text) {
+  const ids = [];
+  let rest = text;
+  const range = /#(\d+)\s*[–—-]\s*#(\d+)/;
+  for (;;) {
+    const match = range.exec(rest);
+    if (!match) break;
+    const start = Number(match[1]);
+    const end = Number(match[2]);
+    if (end >= start && end - start <= 40) {
+      for (let n = start; n <= end; n++) ids.push(`#${n}`);
+    } else {
+      ids.push(`#${start}`, `#${end}`);
+    }
+    rest = rest.slice(0, match.index) + rest.slice(match.index + match[0].length);
+  }
+  for (const match of rest.matchAll(/#\d+/g)) ids.push(match[0]);
+  return [...new Set(ids)];
+}
+
+function isElsewhere(ownedBy) {
+  return /\b(?:app repo|application repository)\b/i.test(ownedBy);
+}
+
+function compareIds(a, b) {
+  if (a === 'none') return b === 'none' ? 0 : 1;
+  if (b === 'none') return -1;
+  const left = /^#(\d+)$/.exec(a);
+  const right = /^#(\d+)$/.exec(b);
+  if (left && right) return Number(left[1]) - Number(right[1]);
+  if (left) return -1;
+  if (right) return 1;
+  return a.localeCompare(b);
+}
+
+function scenarioEntries(md) {
   const section = sectionBody(md, 'Scenarios');
-  const titles = [];
+  const entries = [];
   for (const line of section.split('\n')) {
-    const m = line.match(/^\d+\.\s+(.+)$/);
-    if (!m) continue;
-    titles.push(
-      m[1]
+    const match = line.match(/^\d+\.\s+(.+)$/);
+    if (!match) continue;
+    const raw = match[1];
+    const note = raw.match(/\s*·\s*(.*)$/)?.[1] ?? '';
+    entries.push({
+      title: raw
         .replace(/\s*\(`@[^)]*\)/g, '')
         .replace(/\s*·.*$/, '')
         .trim(),
-    );
+      ids: requirementIds(note),
+    });
   }
-  return titles;
+  return entries;
+}
+
+function coverageRows(md) {
+  const rows = [];
+  for (const line of sectionBody(md, 'Coverage').split('\n')) {
+    if (!line.trim().startsWith('|')) continue;
+    const cells = line
+      .split('|')
+      .slice(1, -1)
+      .map(cell => cell.trim().replace(/`/g, ''));
+    if (cells.length < 2) continue;
+    const ids = requirementIds(cells[0] ?? '');
+    if (ids.length === 0) continue;
+    const ownedBy = cells[1] ?? '';
+    rows.push({ ids, ownedBy, elsewhere: isElsewhere(ownedBy) });
+  }
+  return rows;
 }
 
 function plannedBlocks(md) {
@@ -114,7 +212,9 @@ function plannedBlocks(md) {
       );
       const expectedSection = body.split(/^- Expected results:\s*$/m)[1]?.split(/^- [A-Za-z]/m)[0] ?? '';
       const expected = [...expectedSection.matchAll(/^\s+- (.+)$/gm)].map(m => m[1].trim());
-      return { title, covers, oracle, steps, expected };
+      const status = body.match(/^- Status:\s*(\S+)/m)?.[1] ?? null;
+      const coverIds = covers && !/^none\b/i.test(covers) ? requirementIds(covers) : [];
+      return { title, covers, oracle, steps, expected, status, coverIds };
     });
 }
 
@@ -122,7 +222,129 @@ function readSpec(file) {
   const md = fs.readFileSync(file, 'utf8');
   const sliceLine = md.match(/^\*\*Slice\*\*:(.*)$/m);
   const slice = sliceLine?.[1].match(/`(tests\/[^`]+)`/)?.[1] ?? null;
-  return { slice, titles: scenarioTitles(md), blocks: plannedBlocks(md) };
+  const numbered = scenarioEntries(md);
+  return {
+    slice,
+    titles: numbered.map(entry => entry.title),
+    blocks: plannedBlocks(md),
+    rows: coverageRows(md),
+    numbered,
+  };
+}
+
+function coverageRecord(name, specFile, parsed, tests) {
+  const byId = new Map();
+  for (const row of parsed.rows) {
+    for (const id of row.ids) {
+      if (!byId.has(id)) byId.set(id, { id, ownedBy: row.ownedBy, elsewhere: row.elsewhere, scenarios: [] });
+    }
+  }
+
+  const items = new Map();
+  for (const entry of parsed.numbered) {
+    items.set(normalise(entry.title), {
+      title: entry.title,
+      ids: [...entry.ids],
+      status: null,
+      hasNumbered: true,
+    });
+  }
+  for (const block of parsed.blocks) {
+    const key = normalise(block.title);
+    const existing = items.get(key);
+    if (existing) {
+      existing.status = block.status;
+      for (const id of block.coverIds) if (!existing.ids.includes(id)) existing.ids.push(id);
+    } else {
+      items.set(key, {
+        title: block.title,
+        ids: [...block.coverIds],
+        status: block.status,
+        hasNumbered: false,
+      });
+    }
+  }
+
+  const testsByTitle = new Map();
+  for (const test of tests) {
+    const key = normalise(test.title);
+    if (!testsByTitle.has(key)) testsByTitle.set(key, test.file);
+  }
+
+  const scenarioGaps = [];
+  for (const item of items.values()) {
+    const testFile = testsByTitle.get(normalise(item.title)) ?? null;
+    const state = testFile
+      ? 'tested'
+      : item.hasNumbered
+        ? 'numbered-without-test'
+        : item.status === 'approved'
+          ? 'approved'
+          : 'planned';
+    const ids = item.ids.length > 0 ? item.ids : ['none'];
+    const scenario = { title: item.title, state, test: testFile };
+    for (const id of ids) {
+      if (!byId.has(id)) byId.set(id, { id, ownedBy: null, elsewhere: false, scenarios: [] });
+      byId.get(id).scenarios.push(scenario);
+    }
+    if (state !== 'tested') {
+      scenarioGaps.push({
+        kind: 'scenario-without-test',
+        title: item.title,
+        state,
+        requirements: [...ids].sort(compareIds),
+      });
+    }
+  }
+
+  const requirementGaps = [];
+  for (const requirement of byId.values()) {
+    requirement.scenarios.sort((a, b) => a.title.localeCompare(b.title));
+    if (requirement.id !== 'none' && !requirement.elsewhere && requirement.scenarios.length === 0) {
+      requirementGaps.push({
+        kind: 'requirement-without-scenario',
+        requirement: requirement.id,
+        ownedBy: requirement.ownedBy,
+      });
+    }
+  }
+
+  const testGaps = [];
+  for (const test of tests) {
+    if (!items.has(normalise(test.title))) {
+      testGaps.push({ kind: 'test-without-scenario', title: test.title, test: test.file });
+    }
+  }
+
+  const kinds = ['requirement-without-scenario', 'scenario-without-test', 'test-without-scenario'];
+  const gaps = [...requirementGaps, ...scenarioGaps, ...testGaps].sort((a, b) => {
+    const byKind = kinds.indexOf(a.kind) - kinds.indexOf(b.kind);
+    if (byKind !== 0) return byKind;
+    const left = a.requirement ?? a.requirements?.[0] ?? '';
+    const right = b.requirement ?? b.requirements?.[0] ?? '';
+    const byIdOrder = compareIds(left, right);
+    if (byIdOrder !== 0) return byIdOrder;
+    return (a.title ?? '').localeCompare(b.title ?? '');
+  });
+
+  return {
+    feature: name,
+    spec: rel(specFile),
+    slice: parsed.slice,
+    requirements: [...byId.values()].sort((a, b) => compareIds(a.id, b.id)),
+    gaps,
+  };
+}
+
+function sliceFiles(slice) {
+  if (!slice) return [];
+  const sliceAbs = path.join(ROOT, slice);
+  if (!fs.existsSync(sliceAbs)) return [];
+  if (fs.statSync(sliceAbs).isDirectory()) {
+    const prefix = slice.replace(/\/?$/, '/');
+    return allTestFiles.filter(file => rel(file).startsWith(prefix));
+  }
+  return [sliceAbs];
 }
 
 function readTests(files) {
@@ -178,34 +400,35 @@ function blockProblems(blocks, tests) {
   return problems;
 }
 
-const specFiles = fs
+const allSpecFiles = fs
   .readdirSync(SPECS_DIR)
-  .filter(f => f.endsWith('.md') && (!onlyFeature || f === `${onlyFeature}.md`))
+  .filter(f => f.endsWith('.md'))
   .map(f => path.join(SPECS_DIR, f));
 
-if (onlyFeature && specFiles.length === 0) {
+if (onlyFeature && !allSpecFiles.some(file => path.basename(file) === `${onlyFeature}.md`)) {
   console.error(`spec:check: no spec file ${SPECS_REL}/${onlyFeature}.md`);
   process.exit(1);
 }
 
 const allTestFiles = walkSpecFiles(TESTS_DIR);
 const claimed = new Map();
+const coverageRecords = [];
 let failures = 0;
 
-for (const specFile of specFiles) {
+for (const specFile of allSpecFiles) {
   const name = path.basename(specFile, '.md');
-  const { slice, titles: specTitles, blocks } = readSpec(specFile);
+  const parsed = readSpec(specFile);
+  const { slice, titles: specTitles, blocks } = parsed;
+  const files = sliceFiles(slice);
+  const { tests, dynamic } = readTests(files);
+  coverageRecords.push(coverageRecord(name, specFile, parsed, tests));
+  if (onlyFeature && name !== onlyFeature) continue;
+
   const problems = [];
 
   if (!slice) {
     problems.push(`no \`**Slice**:\` line with a \`${TESTS_REL}/...\` path`);
   } else {
-    const sliceAbs = path.join(ROOT, slice);
-    const files = fs.existsSync(sliceAbs)
-      ? fs.statSync(sliceAbs).isDirectory()
-        ? allTestFiles.filter(f => rel(f).startsWith(slice.replace(/\/?$/, '/')))
-        : [sliceAbs]
-      : [];
     if (files.length === 0 && specTitles.length > 0) {
       problems.push(`slice \`${slice}\` has no *.spec.ts files`);
     }
@@ -219,7 +442,6 @@ for (const specFile of specFiles) {
         problems.push(`${rel(f)} must start with \`${expected}\` (found: ${firstLine.trim() || 'empty line'})`);
     }
 
-    const { tests, dynamic } = readTests(files);
     for (const d of dynamic) problems.push(`title is a variable, so it cannot be checked: ${d}`);
 
     const specSet = new Map();
@@ -263,6 +485,18 @@ if (!onlyFeature) {
     console.log(`✗ spec files no spec claims (add a \`**Slice**:\` line to a spec in ${SPECS_REL}/):`);
     for (const f of unclaimed) console.log(`    ${f}`);
   }
+}
+
+if (COVERAGE_REL) {
+  const document = {
+    version: 1,
+    features: coverageRecords.sort((a, b) => a.feature.localeCompare(b.feature)),
+  };
+  const target = path.join(ROOT, COVERAGE_REL);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, `${JSON.stringify(document, null, 2)}\n`);
+  const count = document.features.length;
+  console.log(`\nspec:check: wrote ${COVERAGE_REL} (${count} feature${count === 1 ? '' : 's'}).`);
 }
 
 if (failures > 0) {

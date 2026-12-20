@@ -100,7 +100,8 @@ report the discrepancy. Do not edit the plan to match the app.
 
 ## 3. Implement in the feature slice
 
-- Put locators and intent methods in `src/ui/pages/<feature>/`.
+- Put locators and intent methods in `{uiSources}/pages/<feature>/`.
+- Write only under `{featureTests}/<feature>/`, `{featureSpecs}/<feature>.md`, and `{uiSources}`. The hook denies anything else. Do not edit `{apiSources}`.
 - List-page objects extend `ListPage`.
 - Put strings and test IDs in `<feature>.constants.ts`.
 - Action methods do not assert. Assertion methods begin with `expect`.

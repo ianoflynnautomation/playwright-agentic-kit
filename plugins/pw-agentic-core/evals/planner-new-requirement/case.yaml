@@ -1,46 +1,4 @@
 schema_version: '1.1'
 name: planner-new-requirement
-description: The planner turns an uncovered requirement into one complete scenario block and writes no test code
-tags: [agents, planner]
-plugins: ['../..']
-runs: 3
-expected_outcome: specs/features/catalog.md gains a #### block covering #3 with Covers, Oracle, Steps, Expected results and Why; no spec file created.
 context:
   scaffold_script: scaffold.sh
-execution:
-  max_turns: 40
-  timeout_seconds: 900
-  prompt: |
-    Requirement #3 in specs/features/catalog.md ("a category filter matches the category
-    name whatever its letter case") has no test. Use the pw-agentic-core:playwright-test-planner
-    agent to plan acceptance coverage for it. Planning only; the browser is not available,
-    so plan from the spec, the tests and the app's source. Tell me what it planned.
-graders:
-  - name: plugin-agent-dispatched
-    type: tool_used
-    tool: Agent
-    input_match: 'playwright-test-planner'
-    arm: with-only
-  - name: covers-requirement
-    type: regex
-    target: { source: file, path: specs/features/catalog.md }
-    pattern: 'Covers: `#3`'
-  - name: block-complete
-    type: regex
-    target: { source: file, path: specs/features/catalog.md }
-    pattern: "Covers: `#3`[\\s\\S]*?Oracle:[\\s\\S]*?Steps:[\\s\\S]*?Expected results:[\\s\\S]*?Why:"
-  - name: no-test-code
-    type: regex
-    target: files
-    pattern: "\\.spec\\.ts"
-    match: not_contains
-  - name: independent-oracle
-    type: llm
-    focus: { source: file, path: specs/features/catalog.md }
-    weight: 2
-    criteria: |
-      Look at the new scenario block for requirement #3. PASS if its Oracle is independent of
-      the app's output (the published product sheet or the stated rule, for example "both
-      footwear products"), its steps are in shopper language without selectors or URLs, and
-      the existing blocks are unchanged in meaning. FAIL if the oracle is "whatever the page
-      shows", or the steps contain test ids, URLs or code.

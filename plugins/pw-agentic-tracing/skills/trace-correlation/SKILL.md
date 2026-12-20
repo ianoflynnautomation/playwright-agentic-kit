@@ -1,6 +1,6 @@
 ---
 name: trace-correlation
-description: Join a Playwright test attempt to what the application's backend did while it ran (optional integration). Every attempt has a deterministic trace id (run id + test id + retry) sent as traceparent on all its browser and API requests. npm run trace:correlate reads test-results/results.json and pulls that trace from Tempo or the API container's log lines in the attempt's time window (Docker). Use when healing or de-flaking a test and the question is whether the backend was slow, erroring or returned something unexpected, or when separating an app bug from a test bug. Do not use for front-end timing (devtools skill).
+description: Join a Playwright test attempt to what the application's backend did while it ran (optional integration). Every attempt has a deterministic trace id (run id + test id + retry) sent as traceparent on all its browser and API requests. npm run trace:correlate reads test-results/results.json and pulls that trace from Tempo or the API container's log lines in the attempt's time window (Docker). Use when /triage classifies a failed run and this skill is listed in integrations, when healing or de-flaking a test, or when separating an app bug from a test bug. Do not use for front-end timing (devtools skill).
 ---
 
 # Trace correlation
@@ -27,6 +27,29 @@ Per attempt it prints the title, project, retry, status, error and trace id, and
 - **Docker** (approximate): API log lines inside the attempt's window (±250 ms) with
   WARN/ERROR, 4xx/5xx and slow (> 500 ms) responses, plus how many other attempts share
   that window.
+
+## When `/triage` loads this skill
+
+`/triage` reads every skill in `integrations` before it assigns a failure class. This
+skill is the one that joins an attempt to backend activity. Run it for the failed
+attempts, then hand the evidence back. Do not edit a test, and do not classify on your
+own.
+
+```sh
+npm run trace:correlate -- --json
+npm run trace:correlate -- --json --report <report> --test '<title>'
+```
+
+Use `--report` when triage was given a report path. Use `--test` when it was given one
+title. Apply the reading table below. Return the trace id, the decisive span or log
+line, and which row matched.
+
+- A 5xx, exception, or Mongo timeout is an application or environment finding. Triage
+  must not send that failure to the healer.
+- A 429 is environment.
+- When neither backend is reachable, say so. Triage may classify from the report and
+  the spec, and it must say the backend was not checked.
+- Log lines matched only by time are not proof while the run used more than one worker.
 
 ## Which backend you have
 

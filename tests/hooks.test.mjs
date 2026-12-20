@@ -70,7 +70,7 @@ describe('pre-tool-guard with the default config', () => {
     ['planner writes a feature spec', write('specs/features/a.md', 'playwright-test-planner'), 'allow'],
     ['planner writes a test', write('tests/a.spec.ts', 'playwright-test-planner'), 'deny'],
     ['planner uses the shell', bash('ls', 'playwright-test-planner'), 'deny'],
-    ['generator writes a test', write('tests/a.spec.ts', 'playwright-test-generator'), 'allow'],
+    ['generator writes outside the feature slice', write('tests/a.spec.ts', 'playwright-test-generator'), 'deny'],
   ];
   for (const [name, input, expected] of cases) {
     test(name, () => assert.equal(decide(repo, 'pre-tool-guard.mjs', input).decision, expected));
@@ -85,6 +85,76 @@ describe('pre-tool-guard with the default config', () => {
       decide(repo, 'pre-tool-guard.mjs', write('specs/features/a.md', 'pw-agentic-core:playwright-test-planner'))
         .decision,
       'allow',
+    );
+  });
+});
+
+describe('writer scopes with the default config', () => {
+  const repo = sampleRepo();
+  const cases = [
+    [
+      'generator writes a feature test',
+      write('tests/features/catalog/catalog.ui.acceptance.spec.ts', 'playwright-test-generator'),
+      'allow',
+    ],
+    ['generator writes the feature spec', write('specs/features/catalog.md', 'playwright-test-generator'), 'allow'],
+    [
+      'generator writes a page object',
+      write('src/ui/pages/catalog/catalog.page.ts', 'playwright-test-generator'),
+      'allow',
+    ],
+    [
+      'generator writes an API client',
+      write('src/api/features/catalog/client.ts', 'playwright-test-generator'),
+      'deny',
+    ],
+    [
+      'generator runs one test',
+      bash('npx playwright test tests/features/catalog/catalog.ui.acceptance.spec.ts', 'playwright-test-generator'),
+      'allow',
+    ],
+    [
+      'generator updates snapshots',
+      bash('npx playwright test --update-snapshots', 'playwright-test-generator'),
+      'deny',
+    ],
+    [
+      'API tester writes an API spec',
+      write('tests/features/catalog/catalog.api.acceptance.spec.ts', 'playwright-api-tester'),
+      'allow',
+    ],
+    ['API tester writes a client', write('src/api/features/catalog/client.ts', 'playwright-api-tester'), 'allow'],
+    ['API tester writes a page object', write('src/ui/pages/catalog/catalog.page.ts', 'playwright-api-tester'), 'deny'],
+    ['API tester opens the browser CLI', bash('npx playwright cli snapshot', 'playwright-api-tester'), 'deny'],
+    ['API tester files an issue', bash('gh issue create --repo acme/app --title x', 'playwright-api-tester'), 'deny'],
+    ['healer writes a page object', write('src/ui/pages/catalog/catalog.page.ts', 'playwright-test-healer'), 'allow'],
+    ['healer writes an API client', write('src/api/features/catalog/client.ts', 'playwright-test-healer'), 'deny'],
+    ['healer files an issue', bash('gh issue create --repo acme/app --title x', 'playwright-test-healer'), 'allow'],
+    ['flake hunter writes a client', write('src/api/features/catalog/client.ts', 'playwright-flake-hunter'), 'allow'],
+    [
+      'flake hunter writes an exploration report',
+      write('specs/exploration/notes.md', 'playwright-flake-hunter'),
+      'deny',
+    ],
+    ['flake hunter runs the CLI', bash('npx playwright cli snapshot', 'playwright-flake-hunter'), 'allow'],
+  ];
+  for (const [name, input, expected] of cases) {
+    test(name, () => assert.equal(decide(repo, 'pre-tool-guard.mjs', input).decision, expected));
+  }
+
+  test('a configured command is allowed for the healer', () => {
+    const custom = sampleRepo({ commands: { traceCorrelate: 'npm run trace:correlate' } });
+    assert.equal(
+      decide(custom, 'pre-tool-guard.mjs', bash('npm run trace:correlate -- --json', 'playwright-test-healer'))
+        .decision,
+      'allow',
+    );
+  });
+
+  test('the healer cannot run a command the repo did not list', () => {
+    assert.equal(
+      decide(repo, 'pre-tool-guard.mjs', bash('npm run trace:correlate', 'playwright-test-healer')).decision,
+      'deny',
     );
   });
 });
@@ -132,6 +202,21 @@ describe('hooks follow a custom agentic.config.json', () => {
     assert.equal(decide(repo, 'guard-edit.mjs', write('vendor/x.js')).decision, 'deny'));
   test('the configured auth folder is refused', () =>
     assert.equal(decide(repo, 'guard-edit.mjs', write('.auth/user.json')).decision, 'deny'));
+});
+
+describe('writer roots follow paths.uiSources', () => {
+  const repo = sampleRepo({ paths: { uiSources: 'pages' } });
+  test('generator writes the configured UI tree', () =>
+    assert.equal(
+      decide(repo, 'pre-tool-guard.mjs', write('pages/catalog/catalog.page.ts', 'playwright-test-generator')).decision,
+      'allow',
+    ));
+  test('generator may not write the default UI tree', () =>
+    assert.equal(
+      decide(repo, 'pre-tool-guard.mjs', write('src/ui/pages/catalog/catalog.page.ts', 'playwright-test-generator'))
+        .decision,
+      'deny',
+    ));
 });
 
 describe('a broken agentic.config.json', () => {

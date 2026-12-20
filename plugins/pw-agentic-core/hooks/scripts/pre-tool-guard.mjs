@@ -37,13 +37,25 @@ function buildPolicies(config) {
   const readCommands = /^(head|tail|wc|sort|cut|grep|rg|ls|cat|uniq)\b/;
   const exploreSeed = new RegExp(`^npx playwright test\\b.*\\b${escapeRegExp(paths.exploreSpec)}\\b.*--debug=cli\\b`);
 
-  // These policies apply only to the named agents. Add other agents only when
-  // their actual file and shell responsibilities are known.
+  const roots = (...keys) => keys.map(key => asDir(paths[key]));
+  // Specs and feature tests, plus the UI or API tree that agent actually owns.
+  // A protected path inside those trees is still refused by guard-edit.mjs.
+  const featureAndUi = roots('featureTests', 'featureSpecs', 'uiSources');
+  const featureAndApi = roots('featureTests', 'featureSpecs', 'apiSources');
+  const configuredCommands = Object.values(commands).map(commandPattern);
+
   const agents = {
     'playwright-test-reviewer': { write: null, shell: 'readonly' },
     'playwright-test-planner': { write: asDir(paths.featureSpecs), shell: 'none' },
     'playwright-exploratory-tester': { write: asDir(paths.explorationReports), shell: 'playwright-cli' },
     'playwright-mutation-auditor': { write: asDir(paths.mutationReports), shell: 'mutation-audit' },
+    'playwright-test-generator': { write: featureAndUi, shell: 'playwright-test' },
+    'playwright-api-tester': { write: featureAndApi, shell: 'api-test' },
+    'playwright-test-healer': { write: featureAndUi, shell: 'healer' },
+    'playwright-flake-hunter': {
+      write: roots('featureTests', 'featureSpecs', 'uiSources', 'apiSources'),
+      shell: 'playwright-test',
+    },
   };
 
   const profiles = {
@@ -69,6 +81,17 @@ function buildPolicies(config) {
       /^npx playwright cli\b/,
       exploreSeed,
       /^npx playwright test\b/,
+      readCommands,
+    ],
+    // Every command the repo listed, plus one Playwright invocation.
+    // `--update-snapshots` and other write-shaped flags are refused for a scoped agent.
+    'playwright-test': [...configuredCommands, /^npx playwright test\b/, /^npx playwright cli\b/, readCommands],
+    'api-test': [...configuredCommands, /^npx playwright test\b/, readCommands],
+    healer: [
+      ...configuredCommands,
+      /^npx playwright test\b/,
+      /^npx playwright cli\b/,
+      /^gh issue (list|view|create|comment)\b/,
       readCommands,
     ],
   };
@@ -222,10 +245,12 @@ if (WRITE_TOOLS.has(toolName)) {
 
     if (policy?.write) {
       const relative = path.relative(root, target).split(path.sep).join('/');
-      const prefix = policy.write.endsWith('/') ? policy.write : `${policy.write}/`;
+      const prefixes = (Array.isArray(policy.write) ? policy.write : [policy.write]).map(dir =>
+        dir.endsWith('/') ? dir : `${dir}/`,
+      );
 
-      if (!relative.startsWith(prefix)) {
-        deny(`${agent} may only write under '${prefix}'.`);
+      if (!prefixes.some(prefix => relative.startsWith(prefix))) {
+        deny(`${agent} may only write under ${prefixes.map(prefix => `'${prefix}'`).join(', ')}.`);
       }
     }
   }

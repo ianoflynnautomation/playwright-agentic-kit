@@ -12,7 +12,7 @@
     {
       "name": "pw-agentic-core",
       "source": "./plugins/pw-agentic-core",
-      "description": "Eight Playwright test agents, the cover-spec orchestrator, the shared agent policy and hand-off contract, guardrail hooks and six generic Playwright skills.",
+      "description": "Eight Playwright test agents, the cover-spec, resume-spec, triage, audit and explore orchestrators, the shared agent policy and hand-off contract, guardrail hooks and six generic Playwright skills.",
       "version": "1.1.0",
       "category": "testing",
       "keywords": ["playwright", "testing", "agents", "spec-driven"]
