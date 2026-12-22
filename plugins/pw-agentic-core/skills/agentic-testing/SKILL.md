@@ -31,7 +31,9 @@ a repository that links that file into its rules folder.
 Agent and command text writes repository values as `{placeholders}`. Each one is a key in
 `agentic.config.json` at the repository root; the table is under "Repository
 configuration" in the policy. Read the file before acting. When a value an instruction
-needs is missing or `null`, stop and report it; do not guess.
+needs is missing or `null`, stop and report it; do not guess. The exceptions are
+`{conventionsSkill}`, `{environmentsSkill}`, `{issueRepository}` and `{appSpecs}`:
+`null` means the repository has none, as the policy describes.
 
 ## Precedence
 
@@ -81,6 +83,7 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 | `{exploreSpec}`             | `paths.exploreSpec`                           | Test that opens a paused browser for the CLI  |
 | `{uiConfig}`, `{apiConfig}` | `playwright.uiConfig`, `playwright.apiConfig` | Playwright config files                       |
 | `{seedProject}`             | `playwright.seedProject`                      | Project the seed and explore tests run in     |
+| `{testProject}`             | `playwright.testProject`                      | Default project for one-test runs             |
 | `{specCheck}`               | `commands.specCheck`                          | Spec-to-test agreement check                  |
 | `{lint}`, `{typecheck}`     | `commands.lint`, `commands.typecheck`         | Lint and type check for the whole suite       |
 | `{mutationAudit}`           | `commands.mutationAudit`                      | Mutation audit runner                         |
@@ -92,7 +95,13 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 | `{issueRepository}`         | `project.issueRepository`                     | `owner/repo` for filing confirmed app defects |
 | `{appSpecs}`                | `project.appSpecs`                            | The application's own specifications          |
 
-Preflight commands are listed in `project.preflight`; the required repeat count is `project.repeatEach`. If a value an instruction needs is missing or `null`, stop and report it instead of guessing.
+Preflight commands are listed in `project.preflight` (missing means none); the required repeat count is `project.repeatEach`. If a value an instruction needs is missing or `null`, stop and report it instead of guessing.
+
+Four values are optional, and `null` means the repository has none:
+
+- `{conventionsSkill}` or `{environmentsSkill}` is `null`: the repository has no overlay skill of that kind. Follow `AGENTS.md`, the repository's own documentation and the kit's skills instead, and do not stop. Where an instruction needs a fact only that skill would give (for example, a health check), say in the hand-off that it was not available.
+- `{issueRepository}` is `null`: do not file an issue. Report a confirmed application defect in the hand-off.
+- `{appSpecs}` is `null`: there is no separate application specification. Use the feature spec and the application source.
 
 ### 2b. Optional integrations
 

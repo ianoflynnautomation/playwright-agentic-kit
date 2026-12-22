@@ -26,7 +26,7 @@ and `references/handoff-contract.md` beside it. Do not search the file system fo
 - Read a file with `read_file`. Search with `grep`. List a directory with `list_dir`.
 - Edit with `search_replace`. Replace a whole file with `write`.
 - Run a command with `run_terminal_command`.
-- Do not launch a browser. Do not import `@ui/*`. Do not call `playwright-test`.
+- Do not launch a browser. Do not import UI page objects or UI fixtures. Do not call `playwright-test`.
 
 ## Scope
 

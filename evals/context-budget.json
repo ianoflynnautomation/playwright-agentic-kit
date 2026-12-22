@@ -1,0 +1,20 @@
+{
+  "plugins": {
+    "pw-agentic-core": {
+      "budget": 3000,
+      "alwaysOn": 2471
+    },
+    "pw-agentic-squash": {
+      "budget": 300,
+      "alwaysOn": 161
+    },
+    "pw-agentic-tracing": {
+      "budget": 300,
+      "alwaysOn": 214
+    }
+  },
+  "recorded": {
+    "date": "2026-12-21",
+    "claude": "2.1.346 (Claude Code)"
+  }
+}

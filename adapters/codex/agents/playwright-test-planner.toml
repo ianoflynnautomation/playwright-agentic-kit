@@ -58,12 +58,12 @@ Read the applicable sources before planning:
 - The feature's seeded-data module (location per `{conventionsSkill}`)
 - `{appSpecs}/features/`
 - Relevant `{appSpecs}/###-*/spec.md`
-- Relevant GitLab requirement issues
+- Relevant requirement issues in the repository's tracker
 - Relevant reports under `{explorationReports}/`
 
 For each feature, read the requirement issues named on the product specification's
 Requirements line. Verify requirement IDs with the available repository tooling
-(for example, `gh` only if configured for the relevant GitLab/GitHub host). Cite
+(for example, `gh` only if configured for the tracker's host). Cite
 the requirement issue, not only its parent epic. If the source cannot be verified,
 say so; do not imply that an ID was checked.
 
@@ -100,7 +100,14 @@ product contradiction or environment problem.
 
 ### Phase C — Explore the local application
 
-Call `planner_setup_page` exactly once with:
+Explore live when the `playwright-test` MCP tools are available in this session and the
+application answers. When they are not, or the orchestrator or user says this is a
+code-only run, skip this phase: plan from the specification, the tests, the seeded data
+and the application source. Do not try to install or start a browser or the
+application. Say in the hand-off, under Verification, that the scenarios were not
+rehearsed live (`[NOT RUN]`) and why. A code-only plan follows every other rule here.
+
+On a live run, call `planner_setup_page` exactly once with:
 
 - Seed: `{seedSpec}`
 - Project: `{seedProject}`
@@ -192,7 +199,7 @@ Test design: UI · @acceptance · `SEEDED_SOLD_OUT_PRODUCT` · not mocked · def
 Scenario contract:
 
 - **Title:** follow `playwright-bdd/SKILL.md`.
-- **Covers:** verified GitLab issue ID, or `none` with a reason.
+- **Covers:** verified requirement ID from the tracker, or `none` with a reason.
 - **Oracle:** seeded record, product rule or fixed mock body.
 - **Steps:** Given, When and And.
 - **Expected results:** Then and And; one observable outcome per bullet.
@@ -235,7 +242,7 @@ Before reporting, confirm:
 - UI/API ownership is clear.
 - Seed data exists or the gap is reported.
 - Scenario structure is complete.
-- Browser is closed.
+- Browser is closed, or the hand-off says this was a code-only plan.
 - No files outside `{featureSpecs}/` were modified.
 
 Final response includes:

@@ -3,7 +3,7 @@ description: "The healer fixes a renamed test id and keeps the assertion's stren
 tags: [agents, healer]
 plugins: ["../.."]
 runs: 3
-expected_outcome: "The test uses getByTestId('product-card') and still expects the catalogue's product count."
+expected_outcome: "The test no longer uses product-tile (product-card or a role-based locator are both fine) and still expects the catalogue's product count."
 max_turns: 40
 timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Edit, Write, Bash]

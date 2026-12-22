@@ -91,6 +91,10 @@
         "seedProject": {
           "type": "string",
           "description": "Playwright project the planner, generator and explorer start from (signed in, flags pinned)."
+        },
+        "testProject": {
+          "type": "string",
+          "description": "Playwright project a writer or healer runs one test on by default (red run, verification and repeat runs). Other projects a test's tags need come from the conventions skill."
         }
       }
     },

@@ -5,7 +5,7 @@ One question: which wrong data would a visitor see while every test stays green?
 Previous report, if any: `{mutationReports}/<date>-<feature>.md` (keep it; this one says
 what moved).>
 
-- Environment: `APP_ENV=<local|docker>`, `<BASE_URL>`, project `chromium-desktop`, working tree `<branch or sha>`
+- Environment: `APP_ENV=<local|docker>`, `<BASE_URL>`, project `<mutationAudit.project>`, working tree `<branch or sha>`
 - Specs audited: `<feature>.ui.acceptance.spec.ts` (<n> tests), `<feature>-<area>.ui.acceptance.spec.ts` (<n> tests)
 - Mutants: <resource> only, <n> per spec. <Say if the run also enumerated other resources and that they are out of scope.>
 

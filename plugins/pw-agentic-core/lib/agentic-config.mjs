@@ -26,6 +26,7 @@ export const DEFAULTS = Object.freeze({
     uiConfig: 'playwright.config.ts',
     apiConfig: 'playwright.config.ts',
     seedProject: 'chromium',
+    testProject: 'chromium',
   },
   commands: {
     specCheck: 'npm run spec:check',

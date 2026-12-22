@@ -1,0 +1,256 @@
+{
+  "config": {
+    "configFile": "playwright.config.ts",
+    "rootDir": "tests",
+    "workers": 2,
+    "projects": [
+      {
+        "id": "chromium",
+        "name": "chromium",
+        "retries": 1,
+        "testDir": "tests"
+      }
+    ]
+  },
+  "suites": [
+    {
+      "title": "tests/features/catalog/catalog.ui.acceptance.spec.ts",
+      "file": "tests/features/catalog/catalog.ui.acceptance.spec.ts",
+      "line": 0,
+      "column": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Catalogue",
+          "file": "tests/features/catalog/catalog.ui.acceptance.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "shopper should see every product when opening the catalogue",
+              "ok": false,
+              "tags": [
+                "catalog",
+                "ui",
+                "smoke",
+                "acceptance"
+              ],
+              "id": "shopper-",
+              "file": "tests/features/catalog/catalog.ui.acceptance.spec.ts",
+              "line": 7,
+              "column": 3,
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 5310,
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:13:51.120Z",
+                      "attachments": [],
+                      "annotations": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "steps": [],
+                      "error": {
+                        "message": "Error: expect(locator).toHaveCount(expected) failed\n\nLocator: getByTestId('product-tile')\nExpected: 4\nReceived: 0\nTimeout: 5000ms",
+                        "stack": "Error: expect(locator).toHaveCount(expected) failed\n\nLocator: getByTestId('product-tile')\nExpected: 4\nReceived: 0\nTimeout: 5000ms"
+                      },
+                      "errors": [
+                        {
+                          "message": "Error: expect(locator).toHaveCount(expected) failed\n\nLocator: getByTestId('product-tile')\nExpected: 4\nReceived: 0\nTimeout: 5000ms"
+                        }
+                      ]
+                    },
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 5287,
+                      "retry": 1,
+                      "startTime": "2026-12-21T02:13:57.004Z",
+                      "attachments": [],
+                      "annotations": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "steps": [],
+                      "error": {
+                        "message": "Error: expect(locator).toHaveCount(expected) failed\n\nLocator: getByTestId('product-tile')\nExpected: 4\nReceived: 0\nTimeout: 5000ms",
+                        "stack": "Error: expect(locator).toHaveCount(expected) failed\n\nLocator: getByTestId('product-tile')\nExpected: 4\nReceived: 0\nTimeout: 5000ms"
+                      },
+                      "errors": [
+                        {
+                          "message": "Error: expect(locator).toHaveCount(expected) failed\n\nLocator: getByTestId('product-tile')\nExpected: 4\nReceived: 0\nTimeout: 5000ms"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ]
+            },
+            {
+              "title": "shopper should see the sale price when a product is discounted",
+              "ok": false,
+              "tags": [
+                "catalog",
+                "ui",
+                "acceptance"
+              ],
+              "id": "shopper-",
+              "file": "tests/features/catalog/catalog.ui.acceptance.spec.ts",
+              "line": 21,
+              "column": 3,
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 5402,
+                      "retry": 0,
+                      "startTime": "2026-12-21T02:13:51.118Z",
+                      "attachments": [],
+                      "annotations": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "steps": [],
+                      "error": {
+                        "message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator: getByRole('listitem').filter({ hasText: 'Trailblazer Hiking Boots' }).getByTestId('product-price')\nExpected: \"€60.00\"\nReceived: \"€20.00\"\nTimeout: 5000ms",
+                        "stack": "Error: expect(locator).toHaveText(expected) failed\n\nLocator: getByRole('listitem').filter({ hasText: 'Trailblazer Hiking Boots' }).getByTestId('product-price')\nExpected: \"€60.00\"\nReceived: \"€20.00\"\nTimeout: 5000ms"
+                      },
+                      "errors": [
+                        {
+                          "message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator: getByRole('listitem').filter({ hasText: 'Trailblazer Hiking Boots' }).getByTestId('product-price')\nExpected: \"€60.00\"\nReceived: \"€20.00\"\nTimeout: 5000ms"
+                        }
+                      ]
+                    },
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 5399,
+                      "retry": 1,
+                      "startTime": "2026-12-21T02:13:57.212Z",
+                      "attachments": [],
+                      "annotations": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "steps": [],
+                      "error": {
+                        "message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator: getByRole('listitem').filter({ hasText: 'Trailblazer Hiking Boots' }).getByTestId('product-price')\nExpected: \"€60.00\"\nReceived: \"€20.00\"\nTimeout: 5000ms",
+                        "stack": "Error: expect(locator).toHaveText(expected) failed\n\nLocator: getByRole('listitem').filter({ hasText: 'Trailblazer Hiking Boots' }).getByTestId('product-price')\nExpected: \"€60.00\"\nReceived: \"€20.00\"\nTimeout: 5000ms"
+                      },
+                      "errors": [
+                        {
+                          "message": "Error: expect(locator).toHaveText(expected) failed\n\nLocator: getByRole('listitem').filter({ hasText: 'Trailblazer Hiking Boots' }).getByTestId('product-price')\nExpected: \"€60.00\"\nReceived: \"€20.00\"\nTimeout: 5000ms"
+                        }
+                      ]
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "tests/seed.spec.ts",
+      "file": "tests/seed.spec.ts",
+      "line": 0,
+      "column": 0,
+      "suites": [],
+      "specs": [
+        {
+          "title": "seed",
+          "ok": false,
+          "tags": [],
+          "id": "seed",
+          "file": "tests/seed.spec.ts",
+          "line": 3,
+          "column": 3,
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 61,
+                  "retry": 0,
+                  "startTime": "2026-12-21T02:14:08.530Z",
+                  "attachments": [],
+                  "annotations": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "steps": [],
+                  "error": {
+                    "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4317/\nCall log:\n  - navigating to \"http://localhost:4317/\", waiting until \"load\"",
+                    "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4317/\nCall log:\n  - navigating to \"http://localhost:4317/\", waiting until \"load\""
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4317/\nCall log:\n  - navigating to \"http://localhost:4317/\", waiting until \"load\""
+                    }
+                  ]
+                },
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 58,
+                  "retry": 1,
+                  "startTime": "2026-12-21T02:14:09.101Z",
+                  "attachments": [],
+                  "annotations": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "steps": [],
+                  "error": {
+                    "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4317/\nCall log:\n  - navigating to \"http://localhost:4317/\", waiting until \"load\"",
+                    "stack": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4317/\nCall log:\n  - navigating to \"http://localhost:4317/\", waiting until \"load\""
+                  },
+                  "errors": [
+                    {
+                      "message": "Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:4317/\nCall log:\n  - navigating to \"http://localhost:4317/\", waiting until \"load\""
+                    }
+                  ]
+                }
+              ],
+              "status": "unexpected"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-21T02:13:48.902Z",
+    "duration": 21877.4,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 3,
+    "flaky": 0
+  }
+}

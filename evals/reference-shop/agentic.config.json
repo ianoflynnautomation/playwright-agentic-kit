@@ -8,7 +8,8 @@
     "seedSpec": "tests/seed.spec.ts"
   },
   "playwright": {
-    "seedProject": "chromium"
+    "seedProject": "chromium",
+    "testProject": "chromium"
   },
   "commands": {
     "specCheck": "npm run spec:check"
@@ -29,6 +30,7 @@
     "appRepository": "server.mjs in this repository (agents never edit it)",
     "issueRepository": null,
     "acceptanceTier": "acceptance",
+    "preflight": [],
     "repeatEach": 3
   },
   "specCheck": {

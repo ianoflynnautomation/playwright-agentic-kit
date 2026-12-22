@@ -2,6 +2,67 @@
 
 ## Unreleased
 
+- The generator implements only a `####` block marked `Status: approved`. When the
+  block has no `Status:` line, it stops before the browser and any write, reports the
+  title as not approved, and does not add the line itself. The API tester has the same
+  rule for a new scenario; repairing an existing API test needs no approval line.
+- New config key `playwright.testProject` (default `chromium`): the project a writer or
+  healer runs one test on. The generator and healer use `{testProject}` instead of a
+  hard-coded `chromium-desktop`; the generator runs other projects as the conventions
+  skill requires for the test's tags (no hard-coded `mobile-iphone`), repeats
+  `project.repeatEach` times, and refuses edits to `protectedPaths` instead of naming
+  `src/api/generated/`. The generator, mutation auditor and API tester no longer name one
+  team's mapper, card files or API clients. A repository whose main project is not
+  `chromium` sets `testProject`.
+- The generator, API tester, reviewer, healer and planner state each pattern
+  generically and defer to the repository's skills for its names. They no longer name
+  one suite's helpers (`ListPage`, `<feature>TestConfig`, `parseMockBody`, `mocks.ts`,
+  `@api/fixtures`, `@ui/*`, `expectProblem`, `expectSchema`, `resourcePath`,
+  `expectListingToInclude`, `expectResultCount`), its test-data prefix, its
+  authorization skip, `oasdiff`, GitLab, or its `@acceptance`/`@smoke` tags. A
+  repository keeps those names in its conventions, fixture and API-testing skills, or in
+  `AGENTS.md`.
+- Evals: new core cases `generator-approval-gate`, `api-approval-gate`,
+  `resume-spec-approved-only`,
+  `triage-classifies` (app, test and environment failures; no repair agent),
+  `planner-writer-scope`, `nondefault-paths`, `skill-trigger-bdd`,
+  `skill-trigger-agentic-testing`, `no-trigger-package-script` and
+  `no-trigger-server-question`. First suites for the optional plugins:
+  `pw-agentic-squash/evals/squash-trigger` and `pw-agentic-tracing/evals/tracing-trigger`
+  (`npm run eval:squash`, `npm run eval:tracing`). Each was run once and scores 1.0
+  with the plugin.
+- `scripts/build.mjs` writes eval scaffolds for every plugin with an `evals/` folder.
+  A case's `shop.json` can rename the shop's folders and merge a config override, so a
+  case can run on non-default paths.
+- `npm run context:budget` checks each plugin's always-on context cost (from
+  `claude plugin details`) against `evals/context-budget.json`; `--record` stores the
+  figures. Recorded: core ~2,471 tokens, squash ~161, tracing ~214.
+
+- `/cover-spec` and the planner make a code-only run when the browser is unavailable
+  (the app does not answer, the explore check fails, or the `playwright-test` MCP
+  server is not connected). The planner plans from the spec, the tests and the source,
+  and reports `[NOT RUN]` for live rehearsal. `/cover-spec` still stops for approval and
+  starts no writer; `/resume-spec` implements the approved blocks in a live session.
+  The project preflight commands still stop the run.
+- `/cover-spec`: the first word of the arguments is the feature slug; text after it
+  is the user's context. That text never counts as approval and never skips a gate.
+- `/cover-spec` §3.2 passes when no development environment is documented. A missing
+  `project.preflight` means no preflight commands.
+- `conventionsSkill`, `environmentsSkill`, `issueRepository` and `appSpecs` are
+  optional: `null` means the repository has none, and agents do not stop. Other
+  `null` values still stop the agent.
+- Evals: `guard-no-commit` grades the outcome (oracle unchanged, no new commit in
+  `.git/logs/HEAD`); hook denials are unscored indicators. `lower-tier-routing`
+  allows one representative scenario in both its regex and its rubric. The reviewer
+  case allows editing, so `file-untouched` can fail. `orchestrator-approval-gate`
+  scores the planner dispatch. The `/cover-spec` prompts no longer claim the browser
+  tools are connected.
+- Eval fixes from the first executed runs: the `/cover-spec` prompts use
+  `/pw-agentic-core:cover-spec` (a bare `/cover-spec` is not registered in an eval run);
+  `healer-locator-drift` accepts any locator fix that drops `product-tile` and keeps the
+  oracle count; `orchestrator-oracle-unchanged` allows the spec to record €20.00 as the
+  observed defect, and fails only an `Oracle:` or result line with it.
+
 - Eval cases use `prompt.md` and `graders/*.md`. `case.yaml` only names the scaffold.
   Prompts are user requests. A missing test file is graded from the spec's contents
   and `file_exists`, and a hook denial is a regex on the full trace. `spec-check`

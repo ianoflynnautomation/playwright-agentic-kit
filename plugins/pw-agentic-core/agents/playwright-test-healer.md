@@ -42,7 +42,7 @@ Start with the supplied error, failing step, trace or screenshot. Read
 treat `npx playwright show-trace <zip>` as an interactive browser.
 
 Run only the failing test on the project where it failed (default
-`chromium-desktop`):
+`{testProject}`):
 
 ```sh
 PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
@@ -106,7 +106,7 @@ Classify the root cause:
 | Locator drift              | Update locator in page object/constants; scope it properly                            |
 | Missing wait               | Wait on a user-visible condition; no time-based sleep                                 |
 | Wrong data assumption      | Narrow the view or use the correct seeded record                                      |
-| Mock drift                 | Correct mock body and validate with `parseMockBody`                                   |
+| Mock drift                 | Correct mock body and validate it with the suite's mock-body schema helper            |
 | Intentional product change | Update test and `{featureSpecs}/<feature>.md` together, supported by product evidence |
 | App defect                 | Leave test unchanged and file an issue                                                |
 | Environment fault          | Leave test unchanged and report environment evidence                                  |
