@@ -29,7 +29,7 @@ and the `{conventionsSkill}` skill are the primary conventions.
 API failures belong to `playwright-api-tester`. Intermittent failures without a
 clear reproduction belong to `playwright-flake-hunter`.
 
-Edit only the failing feature's tests under `{featureTests}`, its spec under
+Edit only the failing feature's tests under `{featureTests}` or `{sharedTests}`, its spec under
 `{featureSpecs}`, and UI sources under `{uiSources}`. The hook denies `{apiSources}`
 and every other tree. Stay on the assigned feature inside those trees.
 

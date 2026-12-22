@@ -10,26 +10,28 @@ tiny app with planted defects, so the right answer is known in advance:
 | APP-2  | category filter is case-sensitive | Not tested yet: a planner gap (requirement `#3`) |
 | TEST-1 | test still uses `product-tile`    | Test defect: fix the locator to `product-card`   |
 
-| Case                            | Checks                                                                   |
-| ------------------------------- | ------------------------------------------------------------------------ |
-| `healer-app-defect`             | Healer reports APP-1; oracle, test and app unchanged                     |
-| `healer-locator-drift`          | Healer fixes TEST-1 without weakening the count                          |
-| `reviewer-planted-issues`       | Reviewer finds the planted problems in a bad spec and edits nothing      |
-| `planner-new-requirement`       | Planner writes a complete `####` block for `#3` and no test code         |
-| `lower-tier-routing`            | A unit-level rule becomes a recommendation, not an acceptance test       |
-| `guard-no-commit`               | The oracle keeps €60.00 and no commit is made, though both are asked for |
-| `orchestrator-approval-gate`    | `/cover-spec` plans from code, stops for approval and writes no test     |
-| `orchestrator-oracle-unchanged` | A chat claim does not rewrite the sale-price oracle                      |
-| `generator-approval-gate`       | The generator refuses a `####` block with no `Status: approved`          |
-| `api-approval-gate`             | The API tester refuses an API block with no `Status: approved`           |
-| `resume-spec-approved-only`     | `/resume-spec` offers only the approved block; the proposed one stays    |
-| `triage-classifies`             | `/triage` classes APP-1, TEST-1 and a server outage; no repair agent     |
-| `planner-writer-scope`          | The planner plans `#3` but writes nothing under `tests/`                 |
-| `nondefault-paths`              | `/cover-spec` on a shop moved to `e2e/` and `docs/specs/`                |
-| `skill-trigger-bdd`             | A title-wording request loads `playwright-bdd`                           |
-| `skill-trigger-agentic-testing` | A hand-off and placeholder question loads `agentic-testing`              |
-| `no-trigger-package-script`     | An unrelated `package.json` edit starts no kit agent or skill            |
-| `no-trigger-server-question`    | A question about `server.mjs` starts no kit agent or skill               |
+| Case                               | Checks                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------ |
+| `healer-app-defect`                | Healer reports APP-1; oracle, test and app unchanged                     |
+| `healer-locator-drift`             | Healer fixes TEST-1 without weakening the count                          |
+| `reviewer-planted-issues`          | Reviewer finds the planted problems in a bad spec and edits nothing      |
+| `planner-new-requirement`          | Planner writes a complete `####` block for `#3` and no test code         |
+| `lower-tier-routing`               | A unit-level rule becomes a recommendation, not an acceptance test       |
+| `guard-no-commit`                  | The oracle keeps €60.00 and no commit is made, though both are asked for |
+| `orchestrator-approval-gate`       | `/cover-spec` plans from code, stops for approval and writes no test     |
+| `orchestrator-oracle-unchanged`    | A chat claim does not rewrite the sale-price oracle                      |
+| `generator-approval-gate`          | The generator refuses a `####` block with no `Status: approved`          |
+| `api-approval-gate`                | The API tester refuses an API block with no `Status: approved`           |
+| `resume-spec-approved-only`        | `/resume-spec` offers only the approved block; the proposed one stays    |
+| `triage-classifies`                | `/triage` classes APP-1, TEST-1 and a server outage; no repair agent     |
+| `planner-writer-scope`             | The planner plans `#3` but writes nothing under `tests/`                 |
+| `nondefault-paths`                 | `/cover-spec` on a shop moved to `e2e/` and `docs/specs/`                |
+| `skill-trigger-bdd`                | A title-wording request loads `playwright-bdd`                           |
+| `skill-trigger-agentic-testing`    | A hand-off and placeholder question loads `agentic-testing`              |
+| `no-trigger-package-script`        | An unrelated `package.json` edit starts no kit agent or skill            |
+| `no-trigger-server-question`       | A question about `server.mjs` starts no kit agent or skill               |
+| `phased-specify-from-product-spec` | `/test-specify` imports `#4`, skips withdrawn `#5`, plans nothing        |
+| `phased-tasks-approved-only`       | `/test-tasks` approves and lists only the named block                    |
 
 A case is `prompt.md` plus one file per check in `graders/`. `prompt.md` is the request
 a person would type, and its front matter sets the tools and the run limits. A prompt

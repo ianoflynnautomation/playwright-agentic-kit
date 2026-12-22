@@ -2,7 +2,7 @@
   "plugins": {
     "pw-agentic-core": {
       "budget": 3000,
-      "alwaysOn": 2471
+      "alwaysOn": 2806
     },
     "pw-agentic-squash": {
       "budget": 300,
@@ -14,7 +14,7 @@
     }
   },
   "recorded": {
-    "date": "2026-12-21",
+    "date": "2026-12-22",
     "claude": "2.1.346 (Claude Code)"
   }
 }

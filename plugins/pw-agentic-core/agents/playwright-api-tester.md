@@ -30,7 +30,8 @@ the `{conventionsSkill}` skill. Also follow each skill listed in `{integrations}
 to writing or renaming a test.
 
 Never launch a browser, import UI page objects or UI fixtures, edit generated API
-schemas, or test against production. Write only under `{featureTests}/<feature>/`, `{featureSpecs}/<feature>.md`,
+schemas, or test against production. Write only under the feature's slice (`{featureTests}/<feature>/`,
+or the spec's **Slice** folder when it is one of `{sharedTests}`), `{featureSpecs}/<feature>.md`,
 and `{apiSources}`. The hook denies a page object and anything outside those trees.
 
 ## Input and tier gate
@@ -38,8 +39,8 @@ and `{apiSources}`. The hook denies a page object and anything outside those tre
 A new scenario comes from a `####` block under `## Planned` in
 `{featureSpecs}/<feature>.md`, and you implement it only when the block carries
 `- Status: approved`. When the named block has no `Status:` line, or any other value,
-stop before any write: report the title as not approved, and say that `/cover-spec` or
-`/resume-spec` records the user's approval. Do not add the `Status:` line yourself, and
+stop before any write: report the title as not approved, and say that `/cover-spec`,
+`/resume-spec` or `/test-tasks` records the user's approval. Do not add the `Status:` line yourself, and
 do not treat a request to implement the block as its approval. Repairing an existing
 API test needs no approval line.
 

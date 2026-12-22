@@ -2,6 +2,7 @@
   "$schema": "../../plugins/pw-agentic-core/schema/agentic.config.schema.json",
   "paths": {
     "featureSpecs": "specs/features",
+    "featureTasks": "specs/tasks",
     "specTemplates": "specs/templates",
     "tests": "tests",
     "featureTests": "tests/features",

@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+- New config key `paths.sharedTests` (list, default empty): test folders outside
+  `featureTests` that hold cross-cutting slices. The generator, API tester, healer and
+  flake hunter may also write there; the hook still denies the rest of `paths.tests`.
+  Before this, no writer could implement a scenario whose slice was, for example,
+  `tests/layout/`.
+- `/test-tasks` and `/resume-spec` read the slice from the spec's **Slice** line
+  (falling back to `{featureTests}/<feature>/`), and skip a block whose title the spec
+  marks withdrawn or retired, for example in a withdrawn line under `## Scenarios`.
+  Found in a live trial: a withdrawn scenario's `####` block was still under Planned.
+- `/test-validate`: a failing test that no `done` task added or changed, in a spec file a
+  task touched, is listed as outstanding with a `/triage` recommendation; it no longer
+  fails the run check or reopens the task. A spec with no `## Coverage` section (an older
+  format) passes traceability on the title and test, and its untested Planned blocks are
+  the gaps. Both found in the same live trial.
+- A phased, spec-driven flow beside `/cover-spec`: `/test-specify` (a product spec's
+  criteria into the feature spec's Coverage and Constraints), `/test-plan` (record the
+  user's answers under `## Clarifications`, then the planner proposes blocks),
+  `/test-tasks` (approval by named titles, and a task list per feature),
+  `/test-implement` (one writer per task, with evidence) and `/test-validate` (spec
+  check, evidence, one run, the reviewer, coverage gaps, a verdict). Each phase reads
+  files and writes one artifact, so phases can run in different sessions. New config key
+  `paths.featureTasks` (default `specs/tasks`). The feature-spec template gains optional
+  `## Open questions` and `## Clarifications`. Guide: `docs/phased-workflow.md`. Evals
+  `phased-specify-from-product-spec` and `phased-tasks-approved-only` (run once, 1.0
+  with the plugin). Core always-on cost recorded at ~2,806 tokens.
 - The generator implements only a `####` block marked `Status: approved`. When the
   block has no `Status:` line, it stops before the browser and any write, reports the
   title as not approved, and does not add the line itself. The API tester has the same

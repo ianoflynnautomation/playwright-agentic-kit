@@ -5,7 +5,7 @@ description: >-
   order, write ownership, failure classification, evidence words, prohibited
   actions, the hand-off contract, and the agentic.config.json placeholders.
   Use when running or orchestrating any playwright-* agent, or the cover-spec,
-  resume-spec, triage, audit, or explore command, when writing a hand-off, when a placeholder such as {featureSpecs}
+  resume-spec, triage, audit, explore or test-* phase command, when writing a hand-off, when a placeholder such as {featureSpecs}
   needs its value, or when creating a feature spec, exploration report or
   mutation report.
 ---
@@ -73,12 +73,14 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 | Placeholder                 | Config key                                    | Meaning                                       |
 | --------------------------- | --------------------------------------------- | --------------------------------------------- |
 | `{featureSpecs}`            | `paths.featureSpecs`                          | Living feature specs, `<feature>.md` each     |
+| `{featureTasks}`            | `paths.featureTasks`                          | Phased-command task lists, one per feature    |
 | `{specTemplates}`           | `paths.specTemplates`                         | Spec and report templates                     |
 | `{explorationReports}`      | `paths.explorationReports`                    | Exploratory session reports                   |
 | `{mutationReports}`         | `paths.mutationReports`                       | Mutation audit reports                        |
 | `{featureTests}`            | `paths.featureTests`                          | One folder per feature slice                  |
 | `{uiSources}`               | `paths.uiSources`                             | UI page objects and fixtures                  |
 | `{apiSources}`              | `paths.apiSources`                            | API clients. Protected paths still apply.     |
+| `{sharedTests}`             | `paths.sharedTests`                           | Cross-cutting test folders writers may use    |
 | `{seedSpec}`                | `paths.seedSpec`                              | Seed test for planning and generation         |
 | `{exploreSpec}`             | `paths.exploreSpec`                           | Test that opens a paused browser for the CLI  |
 | `{uiConfig}`, `{apiConfig}` | `playwright.uiConfig`, `playwright.apiConfig` | Playwright config files                       |

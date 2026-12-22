@@ -28,7 +28,7 @@ Flaky tests.
 
 API specs use `{apiConfig}`; UI specs use
 `{uiConfig}`. Never commit or run against production. Edit only `{featureTests}`,
-`{featureSpecs}`, `{uiSources}`, and `{apiSources}`, and only the files that own the
+`{sharedTests}`, `{featureSpecs}`, `{uiSources}`, and `{apiSources}`, and only the files that own the
 failing test. The hook denies every other tree.
 
 ## 1. Measure before changing code

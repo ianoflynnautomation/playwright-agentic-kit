@@ -48,12 +48,26 @@ A data-driven title uses one <placeholder> per ${} in the test.
 
 - <A rule every scenario obeys, in visitor language.>
 
+## Open questions
+
+<!-- Optional. /test-specify and /test-plan add questions here; a criterion stays out of planning while a question names it. -->
+
+- Q1 (open): <what is unclear> · Source: <path or id> · Asked: YYYY-MM-DD
+
+## Clarifications
+
+<!-- Optional. /test-plan records the user's answers here, in their words. Part of the specification. -->
+
+### Session YYYY-MM-DD
+
+- Q1: <question> → A: <answer>
+
 ## Planned
 
 <!--
 One #### block per scenario. Keep the block after the test exists.
-`/cover-spec` adds `- Status: approved` as the last bullet when the user accepts it.
-`/resume-spec` implements a block with that line and no test yet.
+`/cover-spec` or `/test-tasks` adds `- Status: approved` as the last bullet when the user accepts it.
+`/resume-spec` and `/test-implement` implement a block with that line and no test yet.
 Group blocks under a ### heading when they share setup, and write that setup once.
 -->
 

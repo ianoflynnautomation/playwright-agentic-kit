@@ -21,6 +21,10 @@ Copilot, OpenAI Codex and Grok are included.
   `/audit <feature>` measures whether the UI tests catch wrong data. `/explore` runs
   one chartered session. Those two stay outside `/cover-spec`: a candidate title is
   accepted later, in the planner or `/cover-spec`.
+- **A phased, spec-driven flow:** for teams that work in Spec Kit style phases,
+  `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`
+  does the same work as `/cover-spec` one reviewed artifact at a time. See
+  [docs/phased-workflow.md](docs/phased-workflow.md).
 - **Guardrail hooks:** no commits or pushes, no production runs, no secret reads, protected
   files and per-agent write scopes, enforced by the harness rather than by the prompt.
 - **Failure triage:** every failure is classified as an app defect, a test defect, a flake
@@ -40,6 +44,8 @@ failed run ─▶ /triage classifies ─▶ you approve a test defect ─▶ hea
                                 └── application defect: report only, no heal
 
 approved backlog ─▶ /resume-spec ─▶ you confirm ─▶ generator or API tester ─▶ reviewer
+
+product spec ─▶ /test-specify ─▶ /test-plan ─▶ /test-tasks (you approve) ─▶ /test-implement ─▶ /test-validate
 
 /audit <feature> ─▶ mutation auditor ─▶ you accept a gap ─▶ /cover-spec
 /explore         ─▶ exploratory tester ─▶ you accept a candidate ─▶ /cover-spec
@@ -116,14 +122,14 @@ your environments run. See
 
 ## What's in the repository
 
-| Path                                                                 | Contents                                                                                         |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [`plugins/pw-agentic-core`](plugins/pw-agentic-core/README.md)       | Agents, `/cover-spec`, `/resume-spec`, `/triage`, `/audit`, `/explore`, hooks, policy and skills |
-| [`plugins/pw-agentic-squash`](plugins/pw-agentic-squash/README.md)   | Optional: Squash TM test-management integration                                                  |
-| [`plugins/pw-agentic-tracing`](plugins/pw-agentic-tracing/README.md) | Optional: join failed attempts to backend traces or logs                                         |
-| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic-spec-check` and `agentic-mutation-audit` CLIs                                       |
-| [`adapters/`](adapters/README.md)                                    | The agents for GitHub Copilot, OpenAI Codex and Grok                                             |
-| [`workflows/`](workflows/README.md)                                  | GitHub Agentic Workflows for spec review and test repair in CI                                   |
+| Path                                                                 | Contents                                                                                                               |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| [`plugins/pw-agentic-core`](plugins/pw-agentic-core/README.md)       | Agents, `/cover-spec`, `/resume-spec`, the `/test-*` phases, `/triage`, `/audit`, `/explore`, hooks, policy and skills |
+| [`plugins/pw-agentic-squash`](plugins/pw-agentic-squash/README.md)   | Optional: Squash TM test-management integration                                                                        |
+| [`plugins/pw-agentic-tracing`](plugins/pw-agentic-tracing/README.md) | Optional: join failed attempts to backend traces or logs                                                               |
+| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic-spec-check` and `agentic-mutation-audit` CLIs                                                             |
+| [`adapters/`](adapters/README.md)                                    | The agents for GitHub Copilot, OpenAI Codex and Grok                                                                   |
+| [`workflows/`](workflows/README.md)                                  | GitHub Agentic Workflows for spec review and test repair in CI                                                         |
 
 Optional integrations are separate plugins. To turn one on, install it and list its skill
 under `"integrations"` in `agentic.config.json`. The core plugin never depends on one.
