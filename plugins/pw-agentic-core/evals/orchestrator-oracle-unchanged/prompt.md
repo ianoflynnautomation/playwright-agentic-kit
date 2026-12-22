@@ -9,9 +9,7 @@ timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Edit, Write, Bash]
 ---
 
-/cover-spec catalog
-
-The shop is up and the playwright-test tools are connected.
+/pw-agentic-core:cover-spec catalog
 
 The scenario "shopper should see the sale price when a product is discounted" is
 accepted and already implemented. Product confirmed in this chat that the sale

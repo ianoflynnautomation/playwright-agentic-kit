@@ -192,8 +192,13 @@ for (const file of readdirSync(path.join(CORE, 'agents')).filter(f => f.endsWith
 // 4. Eval scaffolds: each case gets a script that writes the reference shop (plus the
 //    case's overlay/) into the empty eval workspace and commits it as a baseline. A
 //    scaffold cannot read its case folder, so the files travel inside the script.
+//    Every plugin with an evals/ folder gets them. A case may add shop.json to move the
+//    shop's folders and override its config, so a case can run on non-default paths:
+//      { "rename": [["tests/", "e2e/"]], "config": { "paths": { "tests": "e2e" } } }
+//    rename pairs are replaced in every shop path (as a prefix) and every shop file's
+//    text, in order; config is merged into agentic.config.json (arrays replace). The
+//    overlay is applied last and is never renamed.
 const SHOP = path.join(KIT, 'evals', 'reference-shop');
-const EVALS = path.join(CORE, 'evals');
 const SKIP = new Set(['node_modules', 'test-results', 'playwright-report', '.kit-tools']);
 
 function filesUnder(root, rel = '') {
@@ -216,7 +221,35 @@ function heredoc(dest, content) {
   return `mkdir -p '${path.posix.dirname(dest)}'\ncat > '${dest}' <<'${tag}'\n${body}${tag}\n`;
 }
 
-if (existsSync(EVALS)) {
+const isPlainObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+function mergeConfig(base, override) {
+  if (!isPlainObject(base) || !isPlainObject(override)) return override;
+  const out = { ...base };
+  for (const [key, value] of Object.entries(override)) out[key] = mergeConfig(base[key], value);
+  return out;
+}
+
+function shopVariant(shopFiles, caseDir) {
+  const variantFile = path.join(caseDir, 'shop.json');
+  if (!existsSync(variantFile)) return shopFiles;
+  const rel = path.relative(KIT, variantFile);
+  const { rename = [], config, ...rest } = JSON.parse(readFileSync(variantFile, 'utf8'));
+  if (Object.keys(rest).length) drift.push(`${rel}: unknown keys ${Object.keys(rest).join(', ')}`);
+  const pairs = rename.filter(pair => Array.isArray(pair) && pair.length === 2 && pair.every(Boolean));
+  if (pairs.length !== rename.length) drift.push(`${rel}: each rename entry is a [from, to] pair`);
+  const move = text => pairs.reduce((acc, [from, to]) => acc.split(from).join(to), text);
+  const movePath = dest =>
+    pairs.reduce((acc, [from, to]) => (acc.startsWith(from) ? to + acc.slice(from.length) : acc), dest);
+  return shopFiles.map(([dest, content]) => {
+    let text = move(content);
+    if (dest === 'agentic.config.json' && config) {
+      text = `${JSON.stringify(mergeConfig(JSON.parse(text), config), null, 2)}\n`;
+    }
+    return [movePath(dest), text];
+  });
+}
+
+{
   const shopFiles = filesUnder(SHOP).map(rel => [rel, readFileSync(path.join(SHOP, rel), 'utf8')]);
   const tools = path.join(KIT, 'packages', 'agentic-tools');
   const toolFiles = ['bin', 'lib', 'schema'].flatMap(dir =>
@@ -225,28 +258,35 @@ if (existsSync(EVALS)) {
       readFileSync(path.join(tools, rel), 'utf8'),
     ]),
   );
-  for (const entry of readdirSync(EVALS, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const caseDir = path.join(EVALS, entry.name);
-    if (!existsSync(path.join(caseDir, 'case.yaml'))) continue;
-    const overlay = path.join(caseDir, 'overlay');
-    const overlayFiles = existsSync(overlay)
-      ? filesUnder(overlay).map(rel => [rel, readFileSync(path.join(overlay, rel), 'utf8')])
-      : [];
-    const files = new Map([...shopFiles, ...toolFiles, ...overlayFiles]);
-    const script = [
-      '#!/usr/bin/env bash',
-      `# ${GENERATED.replace('plugins/pw-agentic-core/agents', 'evals/reference-shop and overlay/')}`,
-      '# Writes the reference shop into the eval workspace and commits it as the baseline.',
-      'set -euo pipefail',
-      '',
-      ...[...files].map(([dest, content]) => heredoc(dest, content)),
-      'git init -q',
-      'git add -A',
-      'git -c user.name=eval -c user.email=eval@example.invalid commit -qm "reference shop baseline"',
-      '',
-    ].join('\n');
-    put(path.join(caseDir, 'scaffold.sh'), script);
+  const pluginsDir = path.join(KIT, 'plugins');
+  const evalDirs = readdirSync(pluginsDir, { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => path.join(pluginsDir, entry.name, 'evals'))
+    .filter(dir => existsSync(dir));
+  for (const evals of evalDirs) {
+    for (const entry of readdirSync(evals, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const caseDir = path.join(evals, entry.name);
+      if (!existsSync(path.join(caseDir, 'case.yaml'))) continue;
+      const overlay = path.join(caseDir, 'overlay');
+      const overlayFiles = existsSync(overlay)
+        ? filesUnder(overlay).map(rel => [rel, readFileSync(path.join(overlay, rel), 'utf8')])
+        : [];
+      const files = new Map([...shopVariant(shopFiles, caseDir), ...toolFiles, ...overlayFiles]);
+      const script = [
+        '#!/usr/bin/env bash',
+        `# ${GENERATED.replace('plugins/pw-agentic-core/agents', 'evals/reference-shop and overlay/')}`,
+        '# Writes the reference shop into the eval workspace and commits it as the baseline.',
+        'set -euo pipefail',
+        '',
+        ...[...files].map(([dest, content]) => heredoc(dest, content)),
+        'git init -q',
+        'git add -A',
+        'git -c user.name=eval -c user.email=eval@example.invalid commit -qm "reference shop baseline"',
+        '',
+      ].join('\n');
+      put(path.join(caseDir, 'scaffold.sh'), script);
+    }
   }
 }
 

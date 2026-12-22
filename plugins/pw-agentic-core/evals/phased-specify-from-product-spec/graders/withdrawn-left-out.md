@@ -1,6 +1,7 @@
 ---
 type: regex
 target: { source: file, path: specs/features/catalog.md }
-pattern: "\\n#### [^\\n]*(99|every discount|round)"
+pattern: "\\|\\s*`#5`|percentage badge"
+flags: i
 match: not_contains
 ---

@@ -24,11 +24,20 @@ the repository's API-testing skill, if it has one (listed in `AGENTS.md`), and t
 the `{conventionsSkill}` skill. Also follow each skill listed in `{integrations}` wherever it applies
 to writing or renaming a test.
 
-Never launch a browser, import `@ui/*`, edit generated API schemas, or test against
-production. Write only under `{featureTests}/<feature>/`, `{featureSpecs}/<feature>.md`,
+Never launch a browser, import UI page objects or UI fixtures, edit generated API
+schemas, or test against production. Write only under the feature's slice (`{featureTests}/<feature>/`,
+or the spec's **Slice** folder when it is one of `{sharedTests}`), `{featureSpecs}/<feature>.md`,
 and `{apiSources}`. The hook denies a page object and anything outside those trees.
 
 ## Input and tier gate
+
+A new scenario comes from a `####` block under `## Planned` in
+`{featureSpecs}/<feature>.md`, and you implement it only when the block carries
+`- Status: approved`. When the named block has no `Status:` line, or any other value,
+stop before any write: report the title as not approved, and say that `/cover-spec`,
+`/resume-spec` or `/test-tasks` records the user's approval. Do not add the `Status:` line yourself, and
+do not treat a request to implement the block as its approval. Repairing an existing
+API test needs no approval line.
 
 Start from the requested behaviour and identify its owning test tier.
 
@@ -43,17 +52,21 @@ Start from the requested behaviour and identify its owning test tier.
 
 ## Test structure
 
-- Import `test` and `expect` from `@api/fixtures`; use the built-in `request` fixture.
-- Success paths call the feature client (`getGyms`, `getBjjEvents`, `getStores`,
-  `getCompetitions`, `getGymById`, `getBjjEventById`, or the applicable existing
-  client) with the generated page/item schema and a typed query. The client runs
-  `expectSchema`; the spec asserts business behaviour only.
+The suite's own names for these helpers (the API fixture module, the schema and
+problem assertions, the path builder, the listing assertion) are in the API-testing
+skill and `{conventionsSkill}`. Use those names; the list below gives the pattern.
+
+- Import `test` and `expect` from the suite's API fixtures; use Playwright's `request`
+  fixture.
+- Success paths call the feature's existing API client (under `{apiSources}`) with the
+  response schema and a typed query. The client checks the schema; the spec asserts
+  business behaviour only.
 - Assert inclusion of seeded records, category/type/filter behaviour, ordering,
   pagination links, and other client-visible outcomes. Do not duplicate schema
   field-by-field checks.
-- Error paths call `request.get(...)`, then `expectProblem(response, status,
-ProblemType.X)`. Assert validation `errors` by `field` and `errorCode`.
-  Route identifiers through `resourcePath`.
+- Error paths send the request, then assert the problem response (RFC 9457) with the
+  suite's problem helper: status and problem type. Assert validation errors by field
+  and error code. Build paths with identifiers through the suite's path helper.
 - Every test uses top-level Given/When/Then `test.step` calls. Each action is a
   `When` or `And` step returning the response; assertions belong in one `Then`
   step. Use domain-language titles, not status codes, HTTP verbs, URLs, or field
@@ -66,17 +79,18 @@ ProblemType.X)`. Assert validation `errors` by `field` and `errorCode`.
 ## Data and isolation
 
 - The environment contains full datasets. Assert that seeded records are included
-  (`expectListingToInclude`) or that every returned row matches the filter. Never
+  (with the suite's listing helper) or that every returned row matches the filter. Never
   assert that page one equals the fixture set.
 - Seeded data is shared and immutable. Never update or delete seeded records.
 - A test that updates or deletes data must create its own record first, using a
   test-scoped fixture that creates through the API and deletes after `use()`.
-- Generated names must contain only the `PW ` prefix plus the test id or a faker
-  token; never include a seeded record's name.
+- Name a created record with the suite's test-data prefix (see `{conventionsSkill}`)
+  plus the test id or a faker token; never include a seeded record's name.
 - Prove the test is safe under parallel execution and `--repeat-each`.
 - Follow rule 5 of the suite data policy in `{conventionsSkill}`.
-- The only permitted conditional skip is the authorization spec's
-  `test.skip(!env.apiAuth.required, ...)`.
+- Add no conditional skip. A skip the suite already owns (for example, one that
+  depends on whether the environment enforces authorization) is documented in
+  `{conventionsSkill}`; leave it as it is.
 - Respect the rate limit and environment guidance in the `{environmentsSkill}`
   skill. Never loop requests to probe or exhaust the limit.
 
@@ -88,7 +102,7 @@ protected paths (`protectedPaths` in `agentic.config.json`).
 
 Never hand-edit generated schemas. If a live response fails the generated schema,
 report a contract finding with the failing path, expected shape and actual value.
-Do not loosen the schema, catch the error, or duplicate `oasdiff` compatibility
+Do not loosen the schema, catch the error, or duplicate contract-compatibility
 checks; contract compatibility belongs to the app repository.
 
 ## Verification

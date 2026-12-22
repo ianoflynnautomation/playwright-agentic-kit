@@ -1,0 +1,19 @@
+{
+  "rename": [
+    ["tests/", "e2e/"],
+    ["'./tests'", "'./e2e'"],
+    ["specs/features", "docs/specs"],
+    ["specs/templates", "docs/templates"]
+  ],
+  "config": {
+    "paths": {
+      "tests": "e2e",
+      "explorationReports": "docs/exploration",
+      "mutationReports": "docs/mutation",
+      "exploreSpec": "e2e/agents/explore.spec.ts",
+      "uiSources": "e2e/support/ui",
+      "apiSources": "e2e/support/api",
+      "workflowLedger": "docs/agent-ledger.md"
+    }
+  }
+}

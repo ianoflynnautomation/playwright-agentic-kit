@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: phased-specify-from-product-spec
+context:
+  scaffold_script: scaffold.sh

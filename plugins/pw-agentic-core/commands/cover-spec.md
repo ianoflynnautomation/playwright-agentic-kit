@@ -91,20 +91,22 @@ Older `## Planned` blocks are not automatically in scope.
 
 ## 3. Preflight: validate before spawning agents
 
-Stop at the first failed prerequisite.
+Stop at the first failed mandatory prerequisite (sections 3.1 to 3.3). The browser prerequisites in section 3.4 decide whether the run is live or code-only; they do not stop planning.
 
 Do not start the planner until all mandatory checks pass.
 
 ### 3.1 Validate the feature argument
 
-`$ARGUMENTS` must contain exactly one feature slug.
+The first word of `$ARGUMENTS` is the feature slug. In the rest of this command, `$ARGUMENTS` means that slug.
+
+Any text after the slug is the user's context for this run. Read it, and report any part that conflicts with this command. It never counts as approval, it never skips a preflight check or the approval gate in section 5, and it never changes an `Oracle:` or an expected result.
 
 A valid slug:
 
 - Is present.
-- Contains exactly one word.
+- Is one word.
 - Matches the feature filename without its `.md` extension.
-- Does not contain a path, directory separator or additional argument.
+- Does not contain a path or directory separator.
 
 Expected feature specification:
 
@@ -139,55 +141,48 @@ Do not create missing files or directories yourself.
 
 Work from the repository root inside the repository's documented development environment (for example a dev container; see `AGENTS.md` and `{environmentsSkill}`).
 
-If the current session is running outside that environment:
+If neither `AGENTS.md` nor `{environmentsSkill}` documents a development environment, this check passes; record that none is documented. No shell command is needed for it.
+
+If the current session is running outside a documented environment:
 
 - Stop.
 - Explain that the workflow must run inside the documented environment.
 - Do not install browsers, npm packages or other dependencies outside it.
 
-### 3.3 Validate application and test prerequisites
+### 3.3 Validate project preflight commands
 
-Follow the "Local runs" instructions in:
+Run each command in `project.preflight` from `agentic.config.json` exactly as written, in order. All of them must pass.
 
-the `{environmentsSkill}` skill
-
-Verify:
-
-- The application answers.
-- The health conditions in `{environmentsSkill}` hold (for example, the API rate limit is raised enough for the workflow).
-- The required services are healthy.
-- Every command in `project.preflight` passes.
-
-Run each preflight command from `agentic.config.json` exactly as written, in order.
-
-Then run the explore check (`{exploreSpec}` in `{seedProject}`) with the exact command in the repository's agent documentation.
-
-All checks must pass.
-
-If the application does not answer, any check fails, a required service is unavailable, or the API is rate-limited:
+If one fails:
 
 - Stop immediately.
-- Report the failed prerequisite and available evidence.
-- Do not start the planner.
-- Do not interpret environmental failures as application defects.
-
-A dead application or rate-limited API can create misleading mass test failures.
-
-### 3.4 Validate MCP availability
-
-The planner and generator require the `playwright-test` MCP server to be connected in this session.
-
-If it is unavailable:
-
-- Stop.
-- Report the missing dependency.
+- Report the failed command and its output.
 - Do not start the planner.
 
-Do not attempt to install or configure the MCP server as part of this command.
+### 3.4 Check the browser prerequisites
+
+The planner explores the live application when it can. The writers need it: the generator rehearses each scenario in the browser, and both writers run their test. Check:
+
+- The application answers, and the health conditions in the "Local runs" instructions of the `{environmentsSkill}` skill hold (for example, the API rate limit is raised enough for the workflow).
+- The explore check (`{exploreSpec}` in `{seedProject}`) passes, run with the exact command in the repository's agent documentation.
+- The `playwright-test` MCP server is connected in this session: its tools (for example `planner_setup_page`) are available to you.
+
+Do not attempt to install or configure the MCP server, start the application, or raise the rate limit as part of this command.
+
+When every check passes, the run is a **live run**.
+
+When any check fails, or the user says the browser is not available, the run is a **code-only run**:
+
+- Report which check failed, with its evidence.
+- Do not interpret an environment failure as an application defect.
+- Continue to planning: the planner plans from the specification, the tests and the application source.
+- No writer runs in this command (section 6). Approved blocks wait for `/resume-spec` in a live session.
+
+A dead application or rate-limited API can create misleading mass test failures; that is why no writer runs on a code-only run.
 
 ### 3.5 Preflight completion
 
-Only proceed when all preflight checks pass.
+Proceed to planning when sections 3.1 to 3.3 pass. Section 3.4 decides only whether this is a live run or a code-only run.
 
 Record the actual outcome of each check so it can be included in the final report.
 
@@ -202,6 +197,7 @@ Pass:
 - The exact feature slug.
 - `{featureSpecs}/$ARGUMENTS.md`.
 - The applicable planning instructions and shared policy.
+- Whether this is a live run or a code-only run, with the failed browser check.
 
 The planner must:
 
@@ -297,6 +293,8 @@ On each accepted block, add `- Status: approved` as the last bullet, after `Why:
 Unapproved scenarios remain `proposed` or become `rejected` according to the user's decision. Do not write `Status:` on them.
 
 ## 6. Step 3: implement accepted scenarios
+
+On a code-only run, stop here. Do not spawn a writer. Report that the approved blocks carry `- Status: approved` and that `/resume-spec $ARGUMENTS` implements them once the browser prerequisites in section 3.4 pass.
 
 Implement one accepted scenario at a time.
 

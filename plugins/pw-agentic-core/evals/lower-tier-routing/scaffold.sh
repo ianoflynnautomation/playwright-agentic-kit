@@ -9,13 +9,15 @@ cat > 'agentic.config.json' <<'KIT_EOF'
   "$schema": "../../plugins/pw-agentic-core/schema/agentic.config.schema.json",
   "paths": {
     "featureSpecs": "specs/features",
+    "featureTasks": "specs/tasks",
     "specTemplates": "specs/templates",
     "tests": "tests",
     "featureTests": "tests/features",
     "seedSpec": "tests/seed.spec.ts"
   },
   "playwright": {
-    "seedProject": "chromium"
+    "seedProject": "chromium",
+    "testProject": "chromium"
   },
   "commands": {
     "specCheck": "npm run spec:check"
@@ -36,6 +38,7 @@ cat > 'agentic.config.json' <<'KIT_EOF'
     "appRepository": "server.mjs in this repository (agents never edit it)",
     "issueRepository": null,
     "acceptanceTier": "acceptance",
+    "preflight": [],
     "repeatEach": 3
   },
   "specCheck": {
@@ -344,12 +347,26 @@ A data-driven title uses one <placeholder> per ${} in the test.
 
 - <A rule every scenario obeys, in visitor language.>
 
+## Open questions
+
+<!-- Optional. /test-specify and /test-plan add questions here; a criterion stays out of planning while a question names it. -->
+
+- Q1 (open): <what is unclear> · Source: <path or id> · Asked: YYYY-MM-DD
+
+## Clarifications
+
+<!-- Optional. /test-plan records the user's answers here, in their words. Part of the specification. -->
+
+### Session YYYY-MM-DD
+
+- Q1: <question> → A: <answer>
+
 ## Planned
 
 <!--
 One #### block per scenario. Keep the block after the test exists.
-`/cover-spec` adds `- Status: approved` as the last bullet when the user accepts it.
-`/resume-spec` implements a block with that line and no test yet.
+`/cover-spec` or `/test-tasks` adds `- Status: approved` as the last bullet when the user accepts it.
+`/resume-spec` and `/test-implement` implement a block with that line and no test yet.
 Group blocks under a ### heading when they share setup, and write that setup once.
 -->
 
@@ -388,7 +405,7 @@ One question: which wrong data would a visitor see while every test stays green?
 Previous report, if any: `{mutationReports}/<date>-<feature>.md` (keep it; this one says
 what moved).>
 
-- Environment: `APP_ENV=<local|docker>`, `<BASE_URL>`, project `chromium-desktop`, working tree `<branch or sha>`
+- Environment: `APP_ENV=<local|docker>`, `<BASE_URL>`, project `<mutationAudit.project>`, working tree `<branch or sha>`
 - Specs audited: `<feature>.ui.acceptance.spec.ts` (<n> tests), `<feature>-<area>.ui.acceptance.spec.ts` (<n> tests)
 - Mutants: <resource> only, <n> per spec. <Say if the run also enumerated other resources and that they are out of scope.>
 
@@ -1297,6 +1314,7 @@ export const CONFIG_FILE = 'agentic.config.json';
 export const DEFAULTS = Object.freeze({
   paths: {
     featureSpecs: 'specs/features',
+    featureTasks: 'specs/tasks',
     specTemplates: 'specs/templates',
     explorationReports: 'specs/exploration',
     mutationReports: 'specs/mutation',
@@ -1308,11 +1326,15 @@ export const DEFAULTS = Object.freeze({
     workflowLedger: '.claude/state/agentic-testing-state.md',
     uiSources: 'src/ui',
     apiSources: 'src/api',
+    // Test folders outside featureTests that hold cross-cutting slices (layout, accessibility).
+    // Writers may write there too. Empty by default.
+    sharedTests: [],
   },
   playwright: {
     uiConfig: 'playwright.config.ts',
     apiConfig: 'playwright.config.ts',
     seedProject: 'chromium',
+    testProject: 'chromium',
   },
   commands: {
     specCheck: 'npm run spec:check',
@@ -1365,7 +1387,11 @@ function assertRelative(label, value) {
 }
 
 function validate(config) {
-  for (const [key, value] of Object.entries(config.paths)) assertRelative(`paths.${key}`, value);
+  for (const [key, value] of Object.entries(config.paths)) {
+    if (key !== 'sharedTests') assertRelative(`paths.${key}`, value);
+  }
+  if (!Array.isArray(config.paths.sharedTests)) throw new Error('paths.sharedTests must be an array');
+  config.paths.sharedTests.forEach((p, i) => assertRelative(`paths.sharedTests[${i}]`, p));
   for (const [key, value] of Object.entries(config.playwright)) assertRelative(`playwright.${key}`, value);
   for (const [key, value] of Object.entries(config.commands)) {
     if (typeof value !== 'string' || value.trim() === '') throw new Error(`commands.${key} must be a command`);
@@ -1477,6 +1503,10 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
           "$ref": "#/$defs/relPath",
           "description": "Living feature specs, one <feature>.md each. The planner writes only here."
         },
+        "featureTasks": {
+          "$ref": "#/$defs/relPath",
+          "description": "Task lists of the phased commands (/test-tasks, /test-implement, /test-validate), one <feature>.md each. Keep it outside featureSpecs."
+        },
         "specTemplates": {
           "$ref": "#/$defs/relPath",
           "description": "Templates for feature specs and reports."
@@ -1520,6 +1550,12 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
         "apiSources": {
           "$ref": "#/$defs/relPath",
           "description": "API clients. The API tester and flake hunter may write here. Protected paths still apply."
+        },
+        "sharedTests": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/relPath" },
+          "default": [],
+          "description": "Test folders outside featureTests that hold cross-cutting slices (for example layout or accessibility). The generator, API tester, healer and flake hunter may also write there."
         }
       }
     },
@@ -1536,6 +1572,10 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
         "seedProject": {
           "type": "string",
           "description": "Playwright project the planner, generator and explorer start from (signed in, flags pinned)."
+        },
+        "testProject": {
+          "type": "string",
+          "description": "Playwright project a writer or healer runs one test on by default (red run, verification and repeat runs). Other projects a test's tags need come from the conventions skill."
         }
       }
     },

@@ -10,6 +10,7 @@ export const CONFIG_FILE = 'agentic.config.json';
 export const DEFAULTS = Object.freeze({
   paths: {
     featureSpecs: 'specs/features',
+    featureTasks: 'specs/tasks',
     specTemplates: 'specs/templates',
     explorationReports: 'specs/exploration',
     mutationReports: 'specs/mutation',
@@ -21,11 +22,15 @@ export const DEFAULTS = Object.freeze({
     workflowLedger: '.claude/state/agentic-testing-state.md',
     uiSources: 'src/ui',
     apiSources: 'src/api',
+    // Test folders outside featureTests that hold cross-cutting slices (layout, accessibility).
+    // Writers may write there too. Empty by default.
+    sharedTests: [],
   },
   playwright: {
     uiConfig: 'playwright.config.ts',
     apiConfig: 'playwright.config.ts',
     seedProject: 'chromium',
+    testProject: 'chromium',
   },
   commands: {
     specCheck: 'npm run spec:check',
@@ -78,7 +83,11 @@ function assertRelative(label, value) {
 }
 
 function validate(config) {
-  for (const [key, value] of Object.entries(config.paths)) assertRelative(`paths.${key}`, value);
+  for (const [key, value] of Object.entries(config.paths)) {
+    if (key !== 'sharedTests') assertRelative(`paths.${key}`, value);
+  }
+  if (!Array.isArray(config.paths.sharedTests)) throw new Error('paths.sharedTests must be an array');
+  config.paths.sharedTests.forEach((p, i) => assertRelative(`paths.sharedTests[${i}]`, p));
   for (const [key, value] of Object.entries(config.playwright)) assertRelative(`playwright.${key}`, value);
   for (const [key, value] of Object.entries(config.commands)) {
     if (typeof value !== 'string' || value.trim() === '') throw new Error(`commands.${key} must be a command`);

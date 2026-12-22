@@ -69,7 +69,7 @@ user explicitly asks.
 - Navigate through the suite's navigation helpers, never a bare `page.goto` (see `{conventionsSkill}`).
 - No sleeps, `networkidle`, `force: true`, raised timeouts or retry-based masking.
 - Do not assume a seeded record is on page one of an unfiltered list.
-- Use `expectResultCount(1)` after a search when appropriate.
+- After a search that should find one record, assert that exactly one result is shown.
 - Register mocks before navigation; ensure unmatched requests cannot silently fall
   through to the real API.
 
@@ -80,7 +80,8 @@ user explicitly asks.
 - Helpers do not fetch data.
 - No exports from specs.
 - A feature does not import another feature's internals.
-- Cross-cutting specs import `@ui/fixtures` only.
+- Specs import `test` and `expect` from the fixture module `{conventionsSkill}` names for
+  their kind (feature, cross-cutting or API).
 - API-owned behaviour is not duplicated as a UI acceptance assertion.
 
 ### 4. BDD and living specification
@@ -91,7 +92,7 @@ user explicitly asks.
 - Titles and step titles contain no selectors, URLs, status codes or field names.
 - `{specCheck}` should pass.
 - Every changed test has a `####` block in the feature spec.
-- `Covers:` is a real GitLab issue ID or `none` with a reason.
+- `Covers:` is a real requirement ID from the repository's tracker, or `none` with a reason.
 - Then steps honour the `Oracle:`.
 - Every `Steps:` line and `Expected results:` bullet maps to one `test.step`, in
   order; no unplanned assertion is added.
@@ -105,8 +106,8 @@ user explicitly asks.
 
 - Prefer seeded records over mocks.
 - Use mocks only for empty, error, multi-page and snapshot states.
-- Parse mock bodies with `parseMockBody`.
-- Derive expected values through feature mappers.
+- Validate mock bodies against the response schema with the suite's helper, when it has one.
+- Derive expected values through the feature's mapper, when the suite has one.
 - Use the suite's seeded partial-name constants for partial-name searches where defined.
 - Do not mutate shared seeded data.
 
@@ -124,8 +125,8 @@ logic, DTO field dumps, MSW/page mechanics and focus-order implementation detail
 
 ### 7. Tags and integration identity
 
-- `@acceptance` is required.
-- Keep `@smoke` limited to the intended smoke set.
+- The tags `AGENTS.md` or `{conventionsSkill}` require on every acceptance test are present.
+- Keep the smoke tag limited to the intended smoke set.
 - Apply the review rules of each skill listed in `{integrations}` (for example, tags, annotations or
   ids that tie a test to an external tool), and flag a rename or move that would break
   such an id.

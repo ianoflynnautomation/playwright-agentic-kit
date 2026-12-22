@@ -219,6 +219,37 @@ describe('writer roots follow paths.uiSources', () => {
     ));
 });
 
+describe('writer roots include paths.sharedTests', () => {
+  const repo = sampleRepo({ paths: { sharedTests: ['tests/layout', 'tests/accessibility/'] } });
+  test('generator writes a listed shared test folder', () =>
+    assert.equal(
+      decide(repo, 'pre-tool-guard.mjs', write('tests/layout/theme.ui.acceptance.spec.ts', 'playwright-test-generator'))
+        .decision,
+      'allow',
+    ));
+  test('API tester writes a listed shared test folder', () =>
+    assert.equal(
+      decide(repo, 'pre-tool-guard.mjs', write('tests/accessibility/a.spec.ts', 'playwright-api-tester')).decision,
+      'allow',
+    ));
+  test('generator still may not write elsewhere under tests/', () =>
+    assert.equal(
+      decide(repo, 'pre-tool-guard.mjs', write('tests/agents/seed.spec.ts', 'playwright-test-generator')).decision,
+      'deny',
+    ));
+  test('the planner gains nothing from it', () =>
+    assert.equal(
+      decide(repo, 'pre-tool-guard.mjs', write('tests/layout/a.spec.ts', 'playwright-test-planner')).decision,
+      'deny',
+    ));
+  test('a value that is not a list is a config error', () => {
+    const bad = sampleRepo({ paths: { sharedTests: 'tests/layout' } });
+    const result = decide(bad, 'guard-edit.mjs', write('tests/a.spec.ts'));
+    assert.equal(result.decision, 'deny');
+    assert.match(result.reason, /sharedTests/);
+  });
+});
+
 describe('a broken agentic.config.json', () => {
   const repo = sampleRepo('{ "paths": { "featureSpecs": "../outside" } }');
   test('edits other than the config are refused, with the reason', () => {

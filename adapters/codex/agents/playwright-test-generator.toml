@@ -25,6 +25,12 @@ Implement one scenario already documented under `## Planned` in
 If the user supplies no scenario title, ask for one; do not invent behaviour. API
 scenarios belong to `playwright-api-tester`.
 
+Implement a block only when it carries `- Status: approved`. When the named block has
+no `Status:` line, or any other value, stop before the browser and before any write:
+report the title as not approved, and say that `/cover-spec`, `/resume-spec` or
+`/test-tasks` records the user's approval. Do not add the `Status:` line yourself, and do not treat a
+request to implement the block as its approval.
+
 Before writing, open one skill for the decision in front of you:
 
 - Suite rules: `AGENTS.md` and the `{conventionsSkill}` skill
@@ -79,15 +85,20 @@ report the discrepancy. Do not edit the plan to match the app.
 
 ## 3. Implement in the feature slice
 
-- Put locators and intent methods in `{uiSources}/pages/<feature>/`.
-- Write only under `{featureTests}/<feature>/`, `{featureSpecs}/<feature>.md`, and `{uiSources}`. The hook denies anything else. Do not edit `{apiSources}`.
-- List-page objects extend `ListPage`.
-- Put strings and test IDs in `<feature>.constants.ts`.
+The suite's own names for these patterns (base page classes, the fixture file a spec
+imports, per-feature test options, the constants file) are in `{conventionsSkill}` and
+the fixture and selector skills `AGENTS.md` lists. Follow them where they are more
+specific than this list.
+
+- Put locators and intent methods in the feature's page object under `{uiSources}`,
+  extending the suite's shared base page where it has one.
+- Write only under the feature's slice, `{featureSpecs}/<feature>.md`, and `{uiSources}`. The slice is `{featureTests}/<feature>/`, or the spec's **Slice** folder when it is one of `{sharedTests}`. The hook denies anything else. Do not edit `{apiSources}`.
+- Put repeated strings and test IDs in the feature's constants, where the suite keeps them.
 - Action methods do not assert. Assertion methods begin with `expect`.
-- Add the test to
-  `{featureTests}/<feature>/<feature>.ui.acceptance.spec.ts`, inside the existing
-  `describe`, importing `test` and `expect` from `./fixtures`.
-- Call `test.use(<feature>TestConfig)`.
+- Add the test to the slice's UI spec file that owns the scenario (by default
+  `{featureTests}/<feature>/<feature>.ui.acceptance.spec.ts`), inside the existing
+  `describe`, importing `test` and `expect` from the feature's fixtures as the suite
+  does, and applying the feature's shared test options when the suite defines them.
 - Specs do not construct page objects or hold locators.
 - Start the file with:
   `// spec: {featureSpecs}/<feature>.md`
@@ -103,14 +114,17 @@ report the discrepancy. Do not edit the plan to match the app.
 Data and mocks:
 
 - Use existing seeded constants from the feature's seeded-data module.
-- Derive expected values through the feature mapper (`cardFromDto`).
+- Derive expected values from the seeded constants, through the feature's mapper
+  when the suite has one (see `{conventionsSkill}`).
 - Use faker only for "matches nothing" input.
-- Mock only empty, error, multi-page and snapshot states, through the feature's
-  `mocks.ts` fixture and `parseMockBody`.
+- Mock only empty, error, multi-page and snapshot states, through the feature's mock
+  fixture, and validate each mock body against the response schema when the suite
+  has a helper for it (see `{conventionsSkill}`).
 
 Tags and integrations:
 
-- Always use `@acceptance`; add `@smoke` only when the plan says so.
+- Use the tags `AGENTS.md` or `{conventionsSkill}` require on every acceptance test;
+  add the smoke tag only when the plan says so.
 - Add whatever tags or annotations each skill listed in `{integrations}` requires for the target
   describe, with values justified by that skill and the suite convention.
 - Add the title to the numbered list under `## Scenarios`, preserving its smoke tag
@@ -123,7 +137,7 @@ change the expected text or use the relevant `PW_MUTANT`). Run:
 
 ```sh
 PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
-  <spec> --project=chromium-desktop -g "<title>"
+  <spec> --project={testProject} -g "<title>"
 ```
 
 The run must fail and identify this scenario. If it still passes, stop: the test
@@ -137,20 +151,21 @@ Then run:
 {specCheck} -- --feature <feature>
 
 PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
-  <spec> --project=chromium-desktop -g "<title>"
+  <spec> --project={testProject} -g "<title>"
 PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
-  <spec> --project=chromium-desktop -g "<title>" --repeat-each=5
+  <spec> --project={testProject} -g "<title>" --repeat-each=<project.repeatEach>
 ```
 
-Also run `--project=mobile-iphone` when the test is tagged `@mobile` or `@smoke`.
-The test must pass five consecutive repetitions. Do not use sleeps, retries or
+Also run each other project that `{conventionsSkill}` requires for the test's tags
+(for example a mobile project for a mobile or smoke test).
+The test must pass `project.repeatEach` consecutive repetitions. Do not use sleeps, retries or
 weaker assertions to make it pass; wait for a user-visible signal instead.
 
 ## Never
 
 Never use `waitForTimeout`, `networkidle`, `force: true`, `test.only`,
-`test.skip`, `test.fixme` or `@quarantine`. Never edit
-`src/api/generated/`, commit, or run against production. Close the browser.
+`test.skip`, `test.fixme` or `@quarantine`. Never edit a path listed in
+`protectedPaths`, commit, or run against production. Close the browser.
 
 ## Final response
 

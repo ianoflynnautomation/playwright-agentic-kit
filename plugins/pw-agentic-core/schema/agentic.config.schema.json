@@ -32,6 +32,10 @@
           "$ref": "#/$defs/relPath",
           "description": "Living feature specs, one <feature>.md each. The planner writes only here."
         },
+        "featureTasks": {
+          "$ref": "#/$defs/relPath",
+          "description": "Task lists of the phased commands (/test-tasks, /test-implement, /test-validate), one <feature>.md each. Keep it outside featureSpecs."
+        },
         "specTemplates": {
           "$ref": "#/$defs/relPath",
           "description": "Templates for feature specs and reports."
@@ -75,6 +79,12 @@
         "apiSources": {
           "$ref": "#/$defs/relPath",
           "description": "API clients. The API tester and flake hunter may write here. Protected paths still apply."
+        },
+        "sharedTests": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/relPath" },
+          "default": [],
+          "description": "Test folders outside featureTests that hold cross-cutting slices (for example layout or accessibility). The generator, API tester, healer and flake hunter may also write there."
         }
       }
     },
@@ -91,6 +101,10 @@
         "seedProject": {
           "type": "string",
           "description": "Playwright project the planner, generator and explorer start from (signed in, flags pinned)."
+        },
+        "testProject": {
+          "type": "string",
+          "description": "Playwright project a writer or healer runs one test on by default (red run, verification and repeat runs). Other projects a test's tags need come from the conventions skill."
         }
       }
     },

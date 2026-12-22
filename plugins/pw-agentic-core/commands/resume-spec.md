@@ -48,13 +48,14 @@ If the spec file is missing, stop. Do not create it. Creating a spec is `/cover-
 
 ## 3. What counts as untested
 
-Read `{featureSpecs}/$ARGUMENTS.md` and the specs under `{featureTests}/$ARGUMENTS/`.
+Read `{featureSpecs}/$ARGUMENTS.md` and the specs in the feature's slice: the folder on the spec's **Slice** line, or `{featureTests}/$ARGUMENTS/` when it names none.
 
 A block is untested when all of these hold:
 
 - It is a `####` block under `## Planned`. Ignore `## Held` and `## Rejected`.
 - Its title is not a numbered title under `## Scenarios`.
-- No `test()` under `{featureTests}/$ARGUMENTS/` uses that title.
+- No `test()` in the slice uses that title.
+- The spec does not mark the title withdrawn or retired anywhere (for example a withdrawn line under `## Scenarios`).
 
 Split the untested blocks:
 

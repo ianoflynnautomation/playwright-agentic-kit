@@ -37,9 +37,11 @@ function buildPolicies(config) {
   const readCommands = /^(head|tail|wc|sort|cut|grep|rg|ls|cat|uniq)\b/;
   const exploreSeed = new RegExp(`^npx playwright test\\b.*\\b${escapeRegExp(paths.exploreSpec)}\\b.*--debug=cli\\b`);
 
-  const roots = (...keys) => keys.map(key => asDir(paths[key]));
-  // Specs and feature tests, plus the UI or API tree that agent actually owns.
+  // Specs and feature tests, plus the UI or API tree that agent actually owns, plus any
+  // shared test folders the repository lists for cross-cutting slices.
   // A protected path inside those trees is still refused by guard-edit.mjs.
+  const shared = paths.sharedTests.map(asDir);
+  const roots = (...keys) => [...keys.map(key => asDir(paths[key])), ...shared];
   const featureAndUi = roots('featureTests', 'featureSpecs', 'uiSources');
   const featureAndApi = roots('featureTests', 'featureSpecs', 'apiSources');
   const configuredCommands = Object.values(commands).map(commandPattern);

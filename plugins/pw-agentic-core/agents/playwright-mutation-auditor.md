@@ -48,7 +48,7 @@ baseline failure.
 {mutationAudit} -- --feature <feature> --only 'rotate|drop'
 ```
 
-The default project is chromium-desktop. Results are written to the gitignored
+The default project is `mutationAudit.project` in `agentic.config.json`. Results are written to the gitignored
 `playwright/.cache/mutation/<feature>-<stamp>.{md,json}`.
 
 Mutants are `<resource>:<operator>[:<field>]`.
@@ -67,8 +67,8 @@ coverage only.
 
 ## 2. Triage every survivor
 
-Read the feature card reader (`src/ui/pages/<feature>/*.card.page.ts`), mapper
-(`*.card.mapper.ts`, especially `Expected*Card` and `cardFromDto`) and constants.
+Read the page object that reads the feature's cards or rows (under `{uiSources}`), the
+mapper that builds expected values when the suite has one, and the constants.
 Then inspect what the visitor actually sees:
 
 - Prefer the explore seed and inspect rendered card text and link targets.
