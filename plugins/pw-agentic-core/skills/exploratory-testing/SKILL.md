@@ -11,7 +11,7 @@ metadata:
 
 # Exploratory testing
 
-Values in `{braces}` come from `agentic.config.json` (see "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill)).
+Values written as `{placeholders}` come from `agentic.config.json` (the table is in the `agentic-testing` skill).
 
 Scripted tests confirm what the spec already says. Exploration looks for what nobody
 wrote down. A session is **time-boxed, chartered and reported**. It is not open-ended
@@ -25,6 +25,7 @@ _information_. Examples:
 - Explore the basket and checkout with rapid changes, reloads and back/forward to discover state-sync bugs.
 - Explore every list page at 360px with long seeded names to discover layout and truncation defects.
 - Explore a list page with a failing and a slow API (mocked) to discover error-handling and retry gaps.
+- Explore the basket at 360, 768 and 1280px in both themes against the exported design tokens to discover design drift.
 - Explore deep links with malformed query parameters to discover crashes and silent wrong results.
 
 A charter names one target and one risk. "Test the app" is not a charter. If you were
@@ -82,7 +83,7 @@ npx playwright cli -s=<session> console error
 The probe returns arrays: axe WCAG 2.1 A/AA violations, horizontal overflow, leaked
 `undefined`/`NaN`/`Invalid Date`/`[object Object]`, broken images, dead links, duplicate
 ids, failed/slow/repeated API calls, and the list-page invariant (stated total vs cards
-vs empty state). `[]` means pass. Probe results are suspicions: confirm each one (§6).
+vs empty state, for pages that use the test ids named in the script). `[]` means pass. Probe results are suspicions: confirm each one (§6).
 
 **Judgement (HICCUPPS).** A behaviour is suspect when it is inconsistent with:
 **H**istory (what it did before or in another feature), **I**mage (the app's look and tone),
@@ -90,6 +91,11 @@ vs empty state). `[]` means pass. Probe results are suspicions: confirm each one
 `{appSpecs}/features/`), **U**ser expectations, the **P**roduct itself (one feature
 behaves unlike another), **P**urpose (what the visitor came to do), **S**tatutes
 (WCAG, GDPR on external links and tracking).
+
+For a design charter the claim is the design source: exported tokens, a design frame at the
+same viewport, or the written design rules. Use the repository's visual and accessibility
+skills when it has them. With no design source you can report what is broken or
+inconsistent, but not that a page differs from the design.
 
 The strongest oracle is the product being inconsistent with itself. If the list
 pages handle the same situation four different ways, that is a finding.
@@ -145,5 +151,6 @@ form, each with the layer (UI or API) and why a visitor would notice it on the r
 never writes spec code.
 
 Each **Findings** item is also one GitHub issue on `{issueRepository}`,
-titled `fix: …`, labelled `type/fix`. Search open issues first and comment when the
+titled `fix: …`, with the label in `project.issueLabel` when it is set. When
+`{issueRepository}` is `null`, the report carries it instead. Search open issues first and comment when the
 defect is already there. Questions and environment notes stay in the report.

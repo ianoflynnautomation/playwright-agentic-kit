@@ -1,0 +1,8 @@
+{
+  "name": "browser-evals",
+  "private": true,
+  "description": "The Playwright version the browser evals run with. Only needed when no parent folder has one.",
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

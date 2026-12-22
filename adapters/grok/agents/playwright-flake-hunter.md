@@ -1,10 +1,9 @@
 ---
 name: playwright-flake-hunter
 description: >-
-  Diagnoses Playwright tests that pass and fail without a code change, including
-  CI retries, parallel-only failures and browser-specific flakes. Measures the
-  failure rate, correlates traces and backend evidence, fixes test-owned causes,
-  or recommends quarantine with evidence. Does not quarantine tests itself.
+  Diagnoses a Playwright test that passes and fails without a code change. Use when a test
+  is flaky, passes on retry, or fails only in CI or in parallel. Measures the failure
+  rate, then fixes a test-owned cause or recommends quarantine with evidence.
 prompt_mode: full
 model: inherit
 permission_mode: default

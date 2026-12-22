@@ -19,7 +19,8 @@ export const DEFAULTS = Object.freeze({
     seedSpec: 'tests/seed.spec.ts',
     exploreSpec: 'tests/agents/explore.spec.ts',
     authState: 'playwright/.auth',
-    workflowLedger: '.claude/state/agentic-testing-state.md',
+    // Not under .claude/: Claude Code never auto-approves a write there.
+    workflowLedger: '.agentic/state.md',
     uiSources: 'src/ui',
     apiSources: 'src/api',
     // Test folders outside featureTests that hold cross-cutting slices (layout, accessibility).
@@ -66,12 +67,19 @@ export const DEFAULTS = Object.freeze({
     environmentsSkill: null,
     appRepository: null,
     issueRepository: null,
+    // Label for a filed app defect. Null files without one.
+    issueLabel: null,
+    // Hosts no agent may test or open: 'shop.example.com', or '*.example.com' for its subdomains.
+    productionHosts: [],
     appSpecs: null,
     acceptanceTier: 'acceptance',
     preflight: [],
     repeatEach: 5,
   },
 });
+
+/** A host name, optionally with a leading `*.`. No scheme, port or path. */
+const HOST = /^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*$/i;
 
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -133,6 +141,10 @@ function validate(config) {
     }
   }
   if (!Array.isArray(config.mutationAudit.allowedEnvs)) throw new Error('mutationAudit.allowedEnvs must be an array');
+  const { productionHosts } = config.project;
+  if (!Array.isArray(productionHosts) || productionHosts.some(host => !HOST.test(host))) {
+    throw new Error("project.productionHosts must be an array of host names such as 'shop.example.com'");
+  }
   if (!Array.isArray(config.integrations) || config.integrations.some(name => typeof name !== 'string' || !name)) {
     throw new Error('integrations must be an array of skill names');
   }
@@ -161,6 +173,13 @@ export function loadConfig(root = process.cwd()) {
   } catch (error) {
     throw new Error(`${CONFIG_FILE}: ${error.message}`);
   }
+}
+
+/** Finds a production host in free text such as a shell command or a URL. Null when none is set. */
+export function productionHostPattern(hosts) {
+  if (hosts.length === 0) return null;
+  const source = host => (host.startsWith('*.') ? `(?:[\\w-]+\\.)+${escapeRegExp(host.slice(2))}` : escapeRegExp(host));
+  return new RegExp(`(?<![\\w.-])(?:${hosts.map(source).join('|')})(?![\\w-]|\\.\\w)`, 'i');
 }
 
 /** A directory path with exactly one trailing slash, for prefix checks. */

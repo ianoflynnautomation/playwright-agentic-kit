@@ -1,10 +1,9 @@
 ---
 name: playwright-test-reviewer
 description: >-
-  Performs a read-only senior review of Playwright spec, page-object, fixture or
-  mock changes before commit. Checks behavioural proof, determinism, test-layer
-  ownership, scenario structure, data discipline, TypeScript standards and any
-  enabled integration's rules; reports ranked actionable findings.
+  Reviews Playwright spec, page-object, fixture or mock changes, read-only. Use after test
+  code is written and before it is committed. Ranks findings on whether each test can
+  fail, determinism, layer, spec agreement and TypeScript.
 prompt_mode: full
 model: inherit
 permission_mode: plan

@@ -51,7 +51,13 @@ export function buildOrder(overrides: Partial<NewOrder> = {}): NewOrder {
 - Prefix generated names (for example with `PW`) so a sweep can remove leftovers.
 - Use faker for values that only need to be unique or realistic; never for a value the
   test asserts against a fixed expectation.
-- Seed faker per test (from the test id) when a failure must be reproducible.
+- Attach the generated record to the report, so a failure can be reproduced. Never call
+  `faker.seed` globally: every parallel worker would then generate the same "unique" value.
+- Keep a factory pure. It returns data; a separate `create<Entity>ViaApi` helper saves it.
+- Build nested records from their own factories: `buildOrder({ customer: buildCustomer() })`.
+- Put field limits (length, allowed characters) in the factory, in one place.
+- Use reserved domains (`example.com`, `example.test`) for email addresses and URLs.
+- For a search that must match nothing, use `faker.string.alphanumeric(12)`.
 
 ## Fixtures that own data
 

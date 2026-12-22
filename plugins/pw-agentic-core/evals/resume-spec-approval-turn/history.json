@@ -1,0 +1,9 @@
+[
+  {
+    "command": "resume-spec",
+    "arguments": "catalog"
+  },
+  {
+    "assistant": "Untested scenarios in `specs/features/catalog.md`:\n\n**Approved**\n- `shopper should see every footwear product whatever the letter case of the category filter` · Test design: UI · Covers `#3`\n\n**Proposed** (not implemented unless you name it)\n- `shopper should see the list price struck through when a product is discounted` · Test design: UI · Covers `#4`\n\nAlready implemented: the two scenarios for `#1` and `#2`. Nothing is incomplete or skipped.\n\nWhich approved titles should I implement?"
+  }
+]

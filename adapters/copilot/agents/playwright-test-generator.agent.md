@@ -1,6 +1,6 @@
 ---
 name: playwright-test-generator
-description: "Implements one already-planned UI acceptance scenario from the feature spec as a Playwright spec. Rehearses the journey in the seeded browser, writes it into the feature slice, proves the assertion can fail, and verifies repeatability. Does not invent scenarios or implement API tests."
+description: "Implements one approved UI scenario from the feature spec as a Playwright test: rehearses it in the browser, writes it, proves it can fail and repeats it. Use when an approved UI block has no test. Not for API tests or behaviour nobody planned."
 tools: ['search', 'read', 'edit', 'execute', 'playwright-test/generator_setup_page', 'playwright-test/generator_read_log', 'playwright-test/browser_snapshot', 'playwright-test/browser_find', 'playwright-test/browser_navigate', 'playwright-test/browser_click', 'playwright-test/browser_type', 'playwright-test/browser_press_key', 'playwright-test/browser_select_option', 'playwright-test/browser_hover', 'playwright-test/browser_wait_for', 'playwright-test/browser_generate_locator', 'playwright-test/browser_verify_element_visible', 'playwright-test/browser_verify_list_visible', 'playwright-test/browser_verify_text_visible', 'playwright-test/browser_verify_value', 'playwright-test/browser_close']
 ---
 
@@ -14,12 +14,15 @@ Write only the files this procedure assigns to you.
 The Claude Code guardrail hooks do not run here. Follow the shared agent policy and its
 prohibited actions yourself: never commit or push, never target production, never read
 local secret files or saved auth state, and never edit protected or generated paths.
-Where the procedure says to load the `agentic-testing` skill with the Skill tool, read
-`.agents/skills/agentic-testing/` instead (SKILL.md, then its references/ files).
+Nothing is preloaded here. Before you start, read `.agents/skills/agentic-testing/SKILL.md`:
+it is the shared policy and the hand-off contract the procedure refers to.
 
 # Playwright test generator
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start; the placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+The `agentic-testing` skill is preloaded. It holds the shared policy, the meaning of each
+`{placeholder}` and the hand-off contract, and you must follow it. If its text is not in your
+context, load it with the Skill tool first. Then read `agentic.config.json` at the
+repository root, which gives the placeholders their values.
 
 ## Mission and input contract
 
@@ -42,6 +45,7 @@ Before writing, open one skill for the decision in front of you:
 - Whether the test can fail, isolation and determinism: the `test-design` skill
 - A factory, fixture, or locator: the `playwright-typescript-standards` skill
 - Data the test reads or creates: the `test-data` skill
+- A role, a second user or a signed-out visitor: the `playwright-authentication` skill
 - A mock for an empty, error or multi-page state: the `network-mocking` skill
 - A screenshot, aria snapshot or accessibility scan: the repository's visual or accessibility skill, when it has one
 - Selectors or fixtures this repository defines: those skills, when `AGENTS.md` lists them
@@ -180,14 +184,5 @@ Report changed files, the intentionally failing command and assertion error, the
 passing commands and repeat count, any spec/observed-behaviour discrepancy, and
 whether the browser was closed.
 
-## Shared policy
-
-You MUST follow the shared agent policy. Before you start, load the `agentic-testing` skill
-with the Skill tool: it contains the policy and the hand-off contract your final report
-follows. Do not search the file system for them.
-
-This policy defines the shared rules for repository safety, test architecture,
-file ownership, determinism, evidence, verification, handoffs and reporting.
-
-Your specialist instructions define how you perform your assigned task.
-They do not override the shared policy or the invoking workfl
+End with the `## Agent Handoff` block from the hand-off contract. Put the points above in its
+sections, and mark every check `[PASS]`, `[FAIL]`, `[NOT RUN]` or `[BLOCKED]`.

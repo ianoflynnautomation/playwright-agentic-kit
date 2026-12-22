@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 // Mutation audit: do a feature's UI specs notice when the data they show is wrong?
 //
-//   npm run mutation:audit -- --feature events [--project chromium-desktop] [--only <regex>] [--spec <file>]
+//   npm run mutation:audit -- --feature orders [--project chromium] [--only <regex>] [--spec <file>]
 //
 // 1. Baseline: run the spec once with PW_MUTANT=observe. Every test must pass, and the
 //    run records which list resources it reads and which item fields they carry.
 // 2. One run per mutant (structural operators per resource, rotate + mangle per field),
-//    with PW_MUTANT=<resource>:<operator>[:<field>] (see src/ui/mocks/mutation.mock.ts).
+//    with PW_MUTANT=<resource>:<operator>[:<field>] (the suite's fixture applies it; see
+//    references/mutation-fixture.md in the agentic-setup skill).
 // 3. Killed = at least one test failed. Survived = all passed although the mutant
 //    changed a response. No-op = the mutant changed nothing (equivalent, or unread).
 //
 // Writes playwright/.cache/mutation/<feature>-<stamp>.{json,md} (gitignored) and prints
-// the table. Local and docker targets only: it reruns the spec dozens of times.
+// the table. Only the environments in mutationAudit.allowedEnvs: it reruns the spec dozens of times.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Agentic testing kit configuration",
-  "description": "Per-repo values that the Playwright agents, hooks and scripts read instead of hard-coding. Omitted keys use the kit defaults in scripts/lib/agentic-config.mjs.",
+  "description": "Per-repo values that the Playwright agents, hooks and scripts read instead of hard-coding. Omitted keys use the kit defaults in the core plugin's lib/agentic-config.mjs.",
   "type": "object",
   "additionalProperties": false,
   "$defs": {
@@ -251,6 +251,20 @@
         "issueRepository": {
           "type": ["string", "null"],
           "description": "owner/repo where agents file confirmed application defects."
+        },
+        "issueLabel": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Label added to a filed application defect. It must exist in issueRepository. Null files without a label."
+        },
+        "productionHosts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(\\*\\.)?[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)*$"
+          },
+          "default": [],
+          "description": "Hosts no agent may test or open, for example \"shop.example.com\", or \"*.example.com\" for its subdomains. The hooks deny a test, curl or browser call that names one."
         },
         "appSpecs": {
           "type": ["string", "null"],

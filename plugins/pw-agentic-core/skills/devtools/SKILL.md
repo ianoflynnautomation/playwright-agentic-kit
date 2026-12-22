@@ -8,10 +8,10 @@ metadata:
   author: ianoflynnautomation
 ---
 
-# DevTools for this suite
+# Diagnose a slow page
 
 Everything here runs inside an `npx playwright cli` session, so it works in the
-healer's `--debug=cli` session, the explorer's `explore.spec.ts` session, or a plain
+healer's `--debug=cli` session, the explorer's `{exploreSpec}` session, or a plain
 `open`. Start a session the way the agent files describe, then use the scripts below with
 `run-code --filename`. Each script is a bare function expression and needs Chromium,
 because it uses CDP via `page.context().newCDPSession(page)`.
@@ -33,7 +33,11 @@ on a slow-4G phone (150 ms RTT, 1.6 Mbps, 4x CPU). For each profile it returns:
 - `lcpMs`, `cls`, `tbtMs`, `longTasks`, JS file count and transfer size (largest three),
   and CDP runtime metrics (heap, DOM nodes, layouts, style recalcs, script time).
 - `overBudget`: anything over `BUDGETS` in the script. These are Web Vitals "good"
-  thresholds plus a shell budget for this app.
+  thresholds plus a budget for the application shell.
+
+The script finds the shell, the content and the list request by common test ids and URL
+shapes. When it times out waiting for one, copy it and set `SHELL`, `CONTENT` and
+`BOOT_REQUESTS` to your application's own.
 
 Vitals are read once LCP and CLS have been quiet for 2 s, so each profile takes a few
 seconds longer than `contentMs`.
@@ -122,6 +126,5 @@ Attribute each finding to the link in the chain that owns it. A perf regression 
 app finding with evidence (`bootChain` before and after), not a test change. Never raise
 a test timeout to absorb it.
 
-Chrome DevTools MCP (`chrome-devtools-mcp`) offers the same CDP data as tools, with
-performance-insight summaries. It is not configured in `.mcp.json`; the scripts above
-give the agents the same measurements with no extra server.
+The scripts need no extra server. A repository that already runs Chrome DevTools MCP can use
+its performance tools for the same measurements.

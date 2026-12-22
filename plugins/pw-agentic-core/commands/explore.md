@@ -11,7 +11,7 @@ context: fork
 
 # Exploratory session
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start. The placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
 Run one exploratory session for: `$ARGUMENTS`.
 
@@ -30,7 +30,7 @@ Do not commit or push. Do not run the suite. Do not target production. A staging
 
 ## 1. Operating rules
 
-Read and follow the shared agent policy, the hand-off contract, the `exploratory-testing` skill, and the `{environmentsSkill}` skill.
+Read and follow the `exploratory-testing` skill and the `{environmentsSkill}` skill.
 
 1. One session. Do not start a second charter in this command.
 2. A candidate scenario stays proposed. It enters `{featureSpecs}` only after the user accepts it in a later planner run or `/cover-spec`.

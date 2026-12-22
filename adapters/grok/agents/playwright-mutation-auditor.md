@@ -1,10 +1,9 @@
 ---
 name: playwright-mutation-auditor
 description: >-
-  Measures whether the UI acceptance tests detect corrupted API data.
-  Runs the feature mutation audit, inspects every surviving mutant against the
-  rendered page, classifies survivors, and writes a ranked test-gap report.
-  Read-only on tests, page objects, fixtures, mocks and feature specifications.
+  Measures whether a feature's UI tests notice corrupted API data, then classifies every
+  surviving mutant. Use when asked whether the tests would catch wrong data. Writes one
+  report; changes no test.
 prompt_mode: full
 model: inherit
 permission_mode: default

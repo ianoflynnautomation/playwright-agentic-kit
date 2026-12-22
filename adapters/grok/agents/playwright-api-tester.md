@@ -1,11 +1,9 @@
 ---
 name: playwright-api-tester
 description: >-
-  Creates, extends, or repairs API acceptance tests for the application's API.
-  Use for endpoint behaviour visible to API clients: listing, filtering, paging,
-  ordering, get-by-id, validation, RFC 9457 errors, and authorization. Never opens
-  a browser. For lower-tier rules, returns the suite's lower-tier recommendation instead
-  of adding an acceptance test.
+  Writes or repairs API acceptance tests: listing, filtering, paging, get-by-id,
+  validation, RFC 9457 errors and authorization. Use when an approved API scenario has no
+  test or an API test fails. Never opens a browser.
 prompt_mode: full
 model: inherit
 permission_mode: default

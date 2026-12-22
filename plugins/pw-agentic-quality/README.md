@@ -11,6 +11,9 @@ Both run in guidance-only mode when their tooling is missing (no baselines, no
 `@axe-core/playwright`): they say what was not measured and never report a pass without a
 run.
 
+To check a page against its design, run `/explore` with a design charter: the exploratory tester
+uses these skills and your exported tokens or frames.
+
 The core agents consult a visual or accessibility skill when the repository has one, and
 use these when the plugin is installed. A team with its own design-QA rules writes its own
 skill instead.

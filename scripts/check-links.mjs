@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const roots = process.argv.slice(2).map(d => path.resolve(d));
 if (roots.length === 0) roots.push(KIT);
-const SKIP_DIRS = new Set(['node_modules', '.git', 'test-results', 'playwright-report', 'build']);
+const SKIP_DIRS = new Set(['node_modules', '.git', 'test-results', 'playwright-report', 'build', '.browser']);
 
 function* walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

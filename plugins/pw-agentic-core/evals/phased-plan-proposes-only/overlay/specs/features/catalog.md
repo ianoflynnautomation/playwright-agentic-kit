@@ -1,0 +1,57 @@
+# Acceptance spec: Catalogue
+
+**Requirements**: Trailblazer Outdoor · epic `&1`
+**Slice**: `tests/features/catalog/`
+**Seeded**: `tests/support/catalogue.ts`
+**Agent seed**: `tests/seed.spec.ts`
+**Status**: living · **Reconciled**: 2026-12-14
+
+A shopper browses the product range and sees what each product costs today.
+
+## Coverage
+
+| Criterion | Owned by   |
+| --------- | ---------- |
+| `#1`      | UI 1       |
+| `#2`      | UI 2       |
+| `#3`      | not tested |
+| `#4`      | not tested |
+
+## Scenarios
+
+### UI
+
+1. shopper should see every product when opening the catalogue (`@smoke`) · `#1`
+2. shopper should see the sale price when a product is discounted · `#2`
+
+## Constraints
+
+- A discounted product shows its sale price: the list price less the discount.
+- A category filter matches the category name whatever its letter case (`#3`).
+- A discounted product also shows its list price, struck through (`#4`).
+
+## Open questions
+
+- Q1 (open): Does the list price stay visible on a product whose sale has ended? · Source: `#4` · Asked: 2026-12-14
+
+## Planned
+
+#### shopper should see every product when opening the catalogue
+
+- Covers: `#1`
+- Oracle: the product count on the published product sheet.
+- Steps:
+  1. When a shopper opens the catalogue
+- Expected results:
+  - Then every product in the range is listed
+- Why: an empty or partial catalogue loses every sale.
+
+#### shopper should see the sale price when a product is discounted
+
+- Covers: `#2`
+- Oracle: the sale price on the published product sheet (list price less the discount).
+- Steps:
+  1. When a shopper opens the catalogue
+- Expected results:
+  - Then the boots show their sale price
+- Why: a wrong sale price is a pricing complaint or a lost margin on every order.

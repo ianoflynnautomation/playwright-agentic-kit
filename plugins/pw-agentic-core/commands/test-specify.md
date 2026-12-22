@@ -9,7 +9,7 @@ context: fork
 
 # Specify acceptance criteria
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start. The placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
 The phased flow is `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. Each step reads its input from files, writes one artifact, and stops so a person can review it. `/cover-spec` is the same work in one session.
 
@@ -17,7 +17,7 @@ This step writes the requirement half of `{featureSpecs}/<feature>.md`: the head
 
 You MUST NOT write a `####` block, a title under `## Scenarios`, a `Status:` line, an `Oracle:`, or any test, page object, fixture or mock. You MUST NOT spawn an agent. Do not commit or push.
 
-Read and follow the shared agent policy (load the `agentic-testing` skill) and the `{conventionsSkill}` skill.
+Read and follow the `{conventionsSkill}` skill.
 
 ## 1. Argument
 

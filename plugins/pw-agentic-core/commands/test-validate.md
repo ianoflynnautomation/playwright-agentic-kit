@@ -9,13 +9,13 @@ context: fork
 
 # Validate
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start. The placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
 This is step 5 of `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. It checks what step 4 produced, and records a verdict under `## Validation` in `{featureTasks}/<feature>.md`.
 
 Validation fixes nothing. You MUST NOT edit a test, page object, fixture, mock or feature spec, and you MUST NOT spawn a writer, the healer or the flake hunter. The only files you edit are the task list and `{workflowLedger}`. Do not commit or push.
 
-Read and follow the shared agent policy (load the `agentic-testing` skill) and the `{environmentsSkill}` skill.
+Read and follow the `{environmentsSkill}` skill.
 
 ## 1. Argument
 

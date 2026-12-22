@@ -1,5 +1,58 @@
 # Changelog
 
+## 1.4.0 (2026-12-22)
+
+### Fixed
+
+- **Approval gates.** `/cover-spec`, `/resume-spec` and `/triage` ran with `context: fork`, in a
+  background subagent. The user's approval went to the main conversation, which had not seen
+  the command's rules. They now run in the main conversation.
+- All eight agent files were cut off in their last sentence.
+- The healer filed issues with `--body-file <temp file>`, which its own write scope denies.
+- The planner was told to verify ids with `gh`, but its scope denies every shell command. It no
+  longer lists `Bash`, and it marks an id it could not read as unverified.
+- The mutation auditor named one repository's file paths, and `/cover-spec` named a command the
+  kit does not have.
+- `/resume-spec` started the generator without a browser, which left a test nobody had run. It now
+  marks the scenario `blocked`, as `/cover-spec` does.
+- The default `paths.workflowLedger` was under `.claude/`, where Claude Code asks before every
+  write and refuses in unattended runs. The default is now `.agentic/state.md`. **Add
+  `.agentic/` to `.gitignore`.** A path set in `agentic.config.json` still applies, and the doctor
+  warns when it is under `.claude/`.
+- Guard gaps: git writes behind other git options, `env` or `bash -c`; searches of `.env.<name>`
+  and saved sign-in state; commands started through `Monitor`.
+- `playwright-cli` shipped `references/spec-driven-testing.md`, whose workflow contradicts the
+  policy. Removed.
+
+### Added
+
+- **`agentic-setup` skill** (`/pw-agentic-core:agentic-setup`), with seed, explore and MCP
+  templates, the mutation fixture's contract, and a doctor. The tools package has the doctor as
+  `agentic-doctor`.
+- **`playwright-authentication` skill:** storage state, accounts per worker, several roles, SSO
+  and MFA, expired sessions.
+- `project.productionHosts`: the hooks deny a test, `curl` or browser call that names one.
+- `project.issueLabel`: the label for a filed defect. The agents used to add `type/fix` always.
+  **Set it to `type/fix` to keep that.**
+- Design charters for the exploratory tester.
+- `scripts/check-agents.mjs` in `npm run check`, and tests for the doctor, the mutation audit,
+  the trace correlation script, the hand-off check and the compaction hook.
+- Eleven eval cases: the turn after the user approves (`/cover-spec`, `/resume-spec`),
+  `/test-plan`, `/test-implement`, `/test-validate`, `/explore`, `/audit`, the flake hunter, the
+  mutation auditor and `agentic-setup`. A case can now start on a later turn: `history.json` in
+  the case folder becomes the conversation the run resumes.
+- `docs/org-rollout.md`.
+
+### Changed
+
+- Agents preload `agentic-testing`, and each has a turn limit.
+- Agent descriptions say when to use the agent, and when not to.
+- `/cover-spec` is about 1,200 words, down from 3,200, with the same gates.
+- `test-data` is the only owner of factory and unique-data rules. The copy in
+  `playwright-typescript-standards` disagreed with it.
+- A repository that copies the hook registrations into its own settings has to copy the new
+  matchers from `hooks/hooks.json`.
+
 ## 1.3.0 (2026-12-22)
 
 The kit no longer prescribes a team's style. Agents ask config which practice skills to

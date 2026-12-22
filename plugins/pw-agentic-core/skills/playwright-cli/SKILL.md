@@ -64,7 +64,6 @@ Read one file when the task needs it:
 - [references/video-recording.md](references/video-recording.md) when you record video.
 - [references/element-attributes.md](references/element-attributes.md) when the snapshot hides an id, class, or attribute.
 - [references/test-generation.md](references/test-generation.md) for how a CLI action becomes Playwright TypeScript.
-- [references/spec-driven-testing.md](references/spec-driven-testing.md) for upstream plan, generate, and heal command mechanics. The agents and the spec templates win where they disagree.
 
 ## Windows URLs
 

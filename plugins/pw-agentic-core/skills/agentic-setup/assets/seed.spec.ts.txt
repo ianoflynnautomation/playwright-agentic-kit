@@ -1,0 +1,11 @@
+import { expect, test } from '@playwright/test';
+
+/**
+ * Where the planner and the generator start. It leaves the page as every scenario expects it:
+ * signed in, feature flags fixed, application shell mounted. Import `test` from the suite's
+ * own fixtures when they already do that.
+ */
+test('seed', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('main')).toBeVisible();
+});

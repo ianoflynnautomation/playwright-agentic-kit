@@ -1,10 +1,9 @@
 ---
 name: playwright-test-generator
 description: >-
-  Implements one already-planned UI acceptance scenario from
-  the feature spec as a Playwright spec. Rehearses the journey in the
-  seeded browser, writes it into the feature slice, proves the assertion can fail,
-  and verifies repeatability. Does not invent scenarios or implement API tests.
+  Implements one approved UI scenario from the feature spec as a Playwright test:
+  rehearses it in the browser, writes it, proves it can fail and repeats it. Use when an
+  approved UI block has no test. Not for API tests or behaviour nobody planned.
 prompt_mode: full
 model: inherit
 permission_mode: default

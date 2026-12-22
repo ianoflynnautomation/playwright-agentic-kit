@@ -1,10 +1,10 @@
 ---
 name: playwright-test-healer
 description: >-
-  Diagnoses and repairs a failing Playwright UI acceptance test using its error,
-  CI report, trace or screenshot. Reproduces the specific failure, determines
-  whether the test, app or environment is responsible, and fixes only test-owned
-  causes. Files an app issue rather than weakening a test when the product is wrong.
+  Repairs a UI acceptance test that fails on every run, starting from its error, report,
+  trace or screenshot. Use when a UI test fails consistently. Fixes only test-owned causes
+  and reports an app defect instead of weakening the test. Not for API tests or
+  intermittent failures.
 prompt_mode: full
 model: inherit
 permission_mode: default

@@ -9,13 +9,13 @@ context: fork
 
 # Clarify, then plan
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start. The placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
 This is step 2 of `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. It reads `{featureSpecs}/<feature>.md`, records the user's answers, and has `playwright-test-planner` add proposed `####` blocks. It stops before anything is approved.
 
 You are the orchestrator. You MUST NOT write a `####` block, a `Status:` line, an `Oracle:`, or a test yourself, and you MUST NOT spawn a writer (`playwright-test-generator`, `playwright-api-tester`). The only spec edits you make are under `## Clarifications` and `## Open questions`. Do not commit or push.
 
-Read and follow the shared agent policy (load the `agentic-testing` skill), the `{conventionsSkill}` skill and the `{environmentsSkill}` skill.
+Read and follow the `{conventionsSkill}` skill and the `{environmentsSkill}` skill.
 
 ## 1. Argument
 

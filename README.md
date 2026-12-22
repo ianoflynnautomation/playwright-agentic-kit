@@ -14,6 +14,8 @@ Copilot, OpenAI Codex and Grok are included.
 
 - **Eight specialist agents:** planner, UI test generator, API tester, healer, flake
   hunter, exploratory tester, mutation auditor and an independent read-only reviewer.
+- **Guided setup:** `/pw-agentic-core:agentic-setup` writes the config and the seed tests, and a doctor
+  script says what is still missing.
 - **Five orchestrator commands:** `/cover-spec <feature>` plans scenarios, waits for
   your approval, implements them and has them reviewed. `/resume-spec <feature>`
   implements scenarios already marked approved that still have no test. `/triage`
@@ -66,31 +68,38 @@ the build when the two drift apart.
 1. From your repository's root, add the marketplace and install the core plugin:
 
    ```sh
-   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.3.0" --scope project
+   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.4.0" --scope project
    claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
    ```
 
    This pins the release in `.claude/settings.json`. Commit that file. Each contributor
    then runs the `install` command once.
 
-2. Add `agentic.config.json` at the repository root. Every key has a default, so set only
-   the ones that differ:
+2. Restart Claude Code and run the setup. It shows you each file before it writes it:
+
+   ```text
+   /pw-agentic-core:agentic-setup
+   ```
+
+   It creates `agentic.config.json`, the seed and explore tests, the `playwright-test` entry in
+   `.mcp.json` that the planner and generator use for the browser, and the spec templates.
+   Every config key has a default, so the file holds only what differs:
 
    ```json
    {
-     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v1.3.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
+     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v1.4.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
      "paths": { "featureSpecs": "specs/features", "featureTests": "tests/features" },
      "playwright": { "uiConfig": "playwright.config.ts", "seedProject": "chromium" },
      "commands": { "specCheck": "npm run spec:check", "lint": "npm run lint" },
      "protectedPaths": [{ "glob": "src/generated/**", "reason": "Generated from the API contract." }],
-     "project": { "issueRepository": "your-org/your-app" }
+     "project": { "issueRepository": "your-org/your-app", "productionHosts": ["shop.example.com"] }
    }
    ```
 
    The [schema](plugins/pw-agentic-core/schema/agentic.config.schema.json) documents every key.
 
-3. Copy the [spec templates](plugins/pw-agentic-core/skills/agentic-testing/templates/) to
-   `specs/templates/` and write your first feature spec from them.
+3. Install the spec check, which also runs in CI:
+   [Install the command-line tools](docs/org-rollout.md#install-the-command-line-tools).
 
 4. Run the orchestrator:
 
@@ -113,6 +122,8 @@ from your own skills folder or an optional plugin such as `pw-agentic-bdd` or `p
 named, the agents use neutral defaults. The spec checker's id pattern, actors and step
 matching are set under `specCheck`.
 
+To bring in several teams, see [Roll the kit out across a company](docs/org-rollout.md).
+
 ## Agents
 
 | Agent                           | Use it to                                                          |
@@ -122,7 +133,7 @@ matching are set under `specCheck`.
 | `playwright-api-tester`         | Write or repair API acceptance tests                               |
 | `playwright-test-healer`        | Diagnose a failing test, then fix the test or report the app bug   |
 | `playwright-flake-hunter`       | Measure and fix an intermittent failure                            |
-| `playwright-exploratory-tester` | Run a chartered, time-boxed bug hunt                               |
+| `playwright-exploratory-tester` | Run a chartered bug hunt, including a layout or design charter     |
 | `playwright-mutation-auditor`   | Check that the tests catch corrupted data                          |
 | `playwright-test-reviewer`      | Review test changes read-only and rank the findings                |
 
@@ -136,7 +147,7 @@ matching are set under `specCheck`.
 | [`plugins/pw-agentic-quality`](plugins/pw-agentic-quality/README.md) | Optional: visual and design QA, and accessibility testing                                                              |
 | [`plugins/pw-agentic-squash`](plugins/pw-agentic-squash/README.md)   | Optional: Squash TM test-management integration                                                                        |
 | [`plugins/pw-agentic-tracing`](plugins/pw-agentic-tracing/README.md) | Optional: join failed attempts to backend traces or logs                                                               |
-| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic-spec-check` and `agentic-mutation-audit` CLIs                                                             |
+| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic-spec-check`, `agentic-mutation-audit` and `agentic-doctor` CLIs                                           |
 | [`adapters/`](adapters/README.md)                                    | The agents for GitHub Copilot, OpenAI Codex and Grok                                                                   |
 | [`workflows/`](workflows/README.md)                                  | GitHub Agentic Workflows for spec review and test repair in CI                                                         |
 

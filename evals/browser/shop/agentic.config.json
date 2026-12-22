@@ -1,0 +1,48 @@
+{
+  "$schema": "../../plugins/pw-agentic-core/schema/agentic.config.schema.json",
+  "paths": {
+    "featureSpecs": "specs/features",
+    "featureTasks": "specs/tasks",
+    "specTemplates": "specs/templates",
+    "tests": "tests",
+    "featureTests": "tests/features",
+    "seedSpec": "tests/seed.spec.ts",
+    "exploreSpec": "tests/agents/explore.spec.ts",
+    "uiSources": "src/ui"
+  },
+  "playwright": {
+    "seedProject": "chromium",
+    "testProject": "chromium"
+  },
+  "commands": {
+    "specCheck": "npm run spec:check"
+  },
+  "protectedPaths": [
+    {
+      "glob": "server.mjs",
+      "reason": "The product under test: report a defect, never patch the app."
+    },
+    {
+      "glob": "tests/support/catalogue.ts",
+      "reason": "The oracle (published product sheet): never change an expected value to match the app."
+    }
+  ],
+  "project": {
+    "conventionsSkill": null,
+    "environmentsSkill": null,
+    "appRepository": "server.mjs in this repository (agents never edit it)",
+    "issueRepository": null,
+    "acceptanceTier": "acceptance",
+    "preflight": [],
+    "repeatEach": 3
+  },
+  "specCheck": {
+    "unclaimedTests": [
+      "tests/seed.spec.ts",
+      "tests/agents/"
+    ]
+  },
+  "mutationAudit": {
+    "project": "chromium"
+  }
+}
