@@ -66,7 +66,7 @@ the build when the two drift apart.
 1. From your repository's root, add the marketplace and install the core plugin:
 
    ```sh
-   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.1.0" --scope project
+   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.2.0" --scope project
    claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
    ```
 
@@ -78,7 +78,7 @@ the build when the two drift apart.
 
    ```json
    {
-     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v1.1.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
+     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v1.2.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
      "paths": { "featureSpecs": "specs/features", "featureTests": "tests/features" },
      "playwright": { "uiConfig": "playwright.config.ts", "seedProject": "chromium" },
      "commands": { "specCheck": "npm run spec:check", "lint": "npm run lint" },

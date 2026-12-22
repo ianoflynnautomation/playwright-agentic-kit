@@ -7,7 +7,7 @@ itself in one `agentic.config.json`, so the same plugin works in any Playwright 
 ## Install
 
 ```sh
-claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.1.0" --scope project
+claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.2.0" --scope project
 claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
 ```
 

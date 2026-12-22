@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 1.2.0 (2026-12-22)
+
+- Spec-driven phase commands for teams that work in steps rather than through
+  `/cover-spec`: `/test-specify`, `/test-plan`, `/test-tasks`, `/test-implement`,
+  `/test-validate`. Guide: `docs/phased-workflow.md`.
+- Plugin eval suites for the core, squash and tracing plugins, and a context-cost budget
+  check (`npm run context:budget`).
+- The generator and the API tester implement only `Status: approved` blocks; agents carry
+  no suite-specific names, paths or projects.
+- New config keys: `paths.featureTasks`, `paths.sharedTests`, `playwright.testProject`.
+- Note: an earlier `v1.2.0` tag pointed at `c6ceaaf`, before this work was merged. It was
+  moved to this release.
+
+Details:
 
 - New config key `paths.sharedTests` (list, default empty): test folders outside
   `featureTests` that hold cross-cutting slices. The generator, API tester, healer and
