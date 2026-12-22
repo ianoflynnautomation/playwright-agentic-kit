@@ -6,16 +6,15 @@ description: >
   before the class is known.
 argument-hint: '[report.json | spec.ts | test title]'
 disable-model-invocation: true
-context: fork
 ---
 
 # Failure triage orchestrator
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start. The placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
 Classify the failed run in `$ARGUMENTS`.
 
-You are the orchestrator, not a healer.
+You are the orchestrator, not a healer. This command runs in the main conversation because repair needs the user's approval. These rules still apply when the user replies.
 
 Your responsibilities are to:
 

@@ -3,10 +3,11 @@
 // Folders and commands come from agentic.config.json, so the same rules fit any repo.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { asDir, defaultConfig, escapeRegExp, loadConfig } from '../../lib/agentic-config.mjs';
+import { asDir, defaultConfig, escapeRegExp, loadConfig, productionHostPattern } from '../../lib/agentic-config.mjs';
 
-const SHELL_TOOLS = new Set(['Bash', 'Shell', 'run_terminal_command']);
+const SHELL_TOOLS = new Set(['Bash', 'Monitor', 'PowerShell', 'Shell', 'run_terminal_command']);
 const READ_TOOLS = new Set(['Read', 'read_file', 'view_file']);
+const SEARCH_TOOLS = new Set(['Grep', 'grep']);
 const WRITE_TOOLS = new Set([
   'Edit',
   'MultiEdit',
@@ -104,6 +105,7 @@ function buildPolicies(config) {
     profiles,
     authInCommand: new RegExp(`(^|[\\s'"/=])${auth}`),
     authInPath: new RegExp(`(^|/)${auth}`),
+    productionHost: productionHostPattern(config.project.productionHosts),
   };
 }
 
@@ -163,7 +165,13 @@ const agent = String(input.agent_type ?? input.subagent_type ?? input.subagentTy
   .pop();
 
 const root = realpathSync(process.env.CLAUDE_PROJECT_DIR ?? input.cwd ?? process.cwd());
-const { agents: AGENT_POLICIES, profiles: SHELL_PROFILES, authInCommand, authInPath } = buildPolicies(readConfig(root));
+const {
+  agents: AGENT_POLICIES,
+  profiles: SHELL_PROFILES,
+  authInCommand,
+  authInPath,
+  productionHost,
+} = buildPolicies(readConfig(root));
 const policy = AGENT_POLICIES[agent];
 
 // Shared shell protections apply to every agent.
@@ -171,8 +179,17 @@ if (SHELL_TOOLS.has(toolName) && typeof toolInput.command === 'string') {
   const command = toolInput.command.replace(/\\\r?\n\s*/g, ' ').trim();
   const bare = blankQuotedText(command);
 
-  if (/(^|[;&|(\n])\s*(?:[A-Z_][A-Z0-9_]*=\S*\s+)*git(?:\s+-[cC]\s+\S+)?\s+(commit|push)\b/.test(bare)) {
+  // Quoted text is ignored (a commit named in a search pattern is fine), except where a
+  // shell runs it, as in `bash -c "..."` or `eval "..."`.
+  const gitWrite =
+    /(^|[;&|("'\n])\s*(?:(?:[A-Z_][A-Z0-9_]*=\S*|env|command|exec|sudo)\s+)*git(?:\s+(?:-[cC]\s+\S+|--?[\w-]+(?:=\S+)?))*\s+(commit|push)(?![\w-])/;
+  const runsQuotedText = /(^|[\s;&|(])(?:(?:ba|z|da)?sh\s+(?:-\w+\s+)*-\w*c|eval)\b/.test(bare);
+  if (gitWrite.test(bare) || (runsQuotedText && gitWrite.test(command))) {
     deny('Git commit and push must be performed manually.');
+  }
+
+  if (productionHost?.test(command) && /\b(playwright|curl|wget|test|\w*URL)\b/i.test(command)) {
+    deny('This command names a host in project.productionHosts.');
   }
 
   // Either order: `--project=prod`, `BASE_URL=... test:prod` and `prod ... --project` all count.
@@ -212,6 +229,23 @@ if (READ_TOOLS.has(toolName)) {
       deny('Reading local secrets or Playwright auth state is blocked.');
     }
   }
+}
+
+if (SEARCH_TOOLS.has(toolName)) {
+  // A search prints the lines it matches, so searching a secret file reads it.
+  const where = String(toolInput.path ?? '')
+    .split(path.sep)
+    .join('/');
+  const glob = String(toolInput.glob ?? '');
+  const namesSecret = text => /(^|[/{,])\.env(\.(?!example\b)|\*)/.test(text);
+  if (namesSecret(where) || namesSecret(glob) || authInPath.test(`${where}/`) || authInPath.test(glob)) {
+    deny('Searching local secrets or Playwright auth state is blocked.');
+  }
+}
+
+// Browser navigation through any MCP server, whatever name it is registered under.
+if (/^mcp__.+__browser_(navigate|tabs)$/.test(toolName) && productionHost?.test(String(toolInput.url ?? ''))) {
+  deny('This URL is on a host in project.productionHosts.');
 }
 
 if (WRITE_TOOLS.has(toolName)) {

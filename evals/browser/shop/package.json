@@ -1,0 +1,17 @@
+{
+  "name": "trailblazer-shop",
+  "private": true,
+  "description": "Trailblazer Outdoor shop and its acceptance suite.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "playwright test",
+    "spec:check": "node .kit-tools/bin/spec-check.mjs",
+    "typecheck": "echo 'typecheck: none configured'",
+    "lint": "echo 'lint: none configured'",
+    "mutation:audit": "node .kit-tools/bin/mutation-audit.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1"
+  }
+}

@@ -9,7 +9,7 @@ context: fork
 
 # Approve and list tasks
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start. The placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
 This is step 3 of `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. It is the approval gate. It writes `{featureTasks}/<feature>.md`: one task per approved `####` block that has no test yet, in the order they will be implemented.
 

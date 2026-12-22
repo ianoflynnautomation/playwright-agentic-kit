@@ -1,10 +1,10 @@
 ---
 name: playwright-test-planner
 description: >-
-  Plans missing visitor-facing acceptance coverage for the application's features.
-  Reviews requirements, living feature specs, existing tests, seeded data and
-  exploration reports, then writes implementation-ready scenarios into
-  the feature spec. Planning only: never implements test code.
+  Plans missing acceptance coverage for one feature: reads the requirements, feature spec,
+  existing tests and seeded data, then writes implementation-ready scenarios into the
+  feature spec. Use when a requirement has no scenario or coverage needs planning. Never
+  writes test code.
 prompt_mode: full
 model: inherit
 permission_mode: default

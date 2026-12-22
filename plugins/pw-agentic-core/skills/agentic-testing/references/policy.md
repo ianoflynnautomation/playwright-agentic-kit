@@ -38,7 +38,7 @@ An agent must never use its own judgement to override an explicit user approval 
 
 ## 2a. Repository configuration
 
-Each repository describes itself in `agentic.config.json` at its root (schema: `agentic.config.schema.json`; defaults: `scripts/lib/agentic-config.mjs`). Agent instructions refer to its values by placeholder, so the same agents work in any repository. Read the file before acting, and substitute the values below. A missing key means the kit default. A missing file means every default.
+Each repository describes itself in `agentic.config.json` at its root (schema: `agentic.config.schema.json`; defaults: `lib/agentic-config.mjs` in the core plugin). Agent instructions refer to its values by placeholder, so the same agents work in any repository. Read the file before acting, and substitute the values below. A missing key means the kit default. A missing file means every default.
 
 | Placeholder                 | Config key                                    | Meaning                                       |
 | --------------------------- | --------------------------------------------- | --------------------------------------------- |
@@ -56,6 +56,8 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 | `{uiConfig}`, `{apiConfig}` | `playwright.uiConfig`, `playwright.apiConfig` | Playwright config files                       |
 | `{seedProject}`             | `playwright.seedProject`                      | Project the seed and explore tests run in     |
 | `{testProject}`             | `playwright.testProject`                      | Default project for one-test runs             |
+| `{authState}`               | `paths.authState`                             | Saved sign-in state. Never read or write it.  |
+| `{workflowLedger}`          | `paths.workflowLedger`                        | Workflow state kept across compaction         |
 | `{specCheck}`               | `commands.specCheck`                          | Spec-to-test agreement check                  |
 | `{lint}`, `{typecheck}`     | `commands.lint`, `commands.typecheck`         | Lint and type check for the whole suite       |
 | `{mutationAudit}`           | `commands.mutationAudit`                      | Mutation audit runner                         |

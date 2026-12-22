@@ -3,7 +3,17 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|run_terminal_command|Shell|Read|read_file|view_file|Edit|MultiEdit|Write|Delete|search_replace|write|delete_file|NotebookEdit|StrReplace",
+        "matcher": "Bash|Monitor|PowerShell|run_terminal_command|Shell|Read|read_file|view_file|Grep|grep|Edit|MultiEdit|Write|Delete|search_replace|write|delete_file|NotebookEdit|StrReplace",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/pre-tool-guard.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "^mcp__.+__browser_(navigate|tabs)$",
         "hooks": [
           {
             "type": "command",
@@ -15,7 +25,11 @@
       {
         "matcher": "Edit|MultiEdit|Write|Delete|search_replace|write|delete_file|NotebookEdit|StrReplace",
         "hooks": [
-          { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard-edit.mjs\"", "timeout": 10 }
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/guard-edit.mjs\"",
+            "timeout": 10
+          }
         ]
       }
     ],

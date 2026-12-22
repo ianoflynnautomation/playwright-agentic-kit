@@ -1,17 +1,16 @@
 ---
 name: playwright-test-planner
 description: >-
-  Plans missing visitor-facing acceptance coverage for the application's features.
-  Reviews requirements, living feature specs, existing tests, seeded data and
-  exploration reports, then writes implementation-ready scenarios into
-  the feature spec. Planning only: never implements test code.
+  Plans missing acceptance coverage for one feature: reads the requirements, feature spec,
+  existing tests and seeded data, then writes implementation-ready scenarios into the
+  feature spec. Use when a requirement has no scenario or coverage needs planning. Never
+  writes test code.
 tools:
   - Glob
   - Grep
   - Read
   - Edit
   - Write
-  - Bash
   - mcp__playwright-test__planner_setup_page
   - mcp__playwright-test__browser_navigate
   - mcp__playwright-test__browser_navigate_back
@@ -29,6 +28,8 @@ tools:
   - mcp__playwright-test__browser_take_screenshot
   - mcp__playwright-test__browser_close
   - Skill
+skills:
+  - agentic-testing
 model: sonnet
 maxTurns: 40
 effort: high
@@ -37,7 +38,10 @@ color: green
 
 # Playwright test planner
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start; the placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+The `agentic-testing` skill is preloaded. It holds the shared policy, the meaning of each
+`{placeholder}` and the hand-off contract, and you must follow it. If its text is not in your
+context, load it with the Skill tool first. Then read `agentic.config.json` at the
+repository root, which gives the placeholders their values.
 
 ## 1. Mission and ownership
 
@@ -84,15 +88,11 @@ Read the applicable sources before planning:
 - Relevant reports under `{explorationReports}/`
 
 For each feature, read the requirement issues named on the product specification's
-Requirements line. Verify requirement IDs with the available repository tooling
-(for example, `gh` only if configured for the tracker's host). Cite
-the requirement issue, not only its parent epic. If the source cannot be verified,
-say so; do not imply that an ID was checked.
+Requirements line, when a tracker tool is available in this session. You have no shell.
+Cite the requirement issue, not only its parent epic. An ID you could read only in a
+specification is `unverified`: list it that way in the hand-off.
 
 Do not use a retired spec as a template.
-
-When `spec-driven-testing.md` conflicts with this agent or the templates on plan
-files, imperative steps or `test.fixme`, this agent and the templates take priority.
 
 ## 4. Workflow
 
@@ -140,8 +140,7 @@ does not provide this setup.
 Browser rules:
 
 - Local application only; staging only when explicitly requested.
-- Resolve `BASE_URL` from `.env`; the normal local default is
-  `http://127.0.0.1:8080`.
+- Stay on the origin `planner_setup_page` opened. It comes from the suite's config.
 - Never explore production.
 - Take a snapshot before every browser action.
 - Use `browser_find` to locate text.
@@ -281,14 +280,5 @@ Final response includes:
 
 Never claim full coverage when evidence is missing.
 
-## Shared policy
-
-You MUST follow the shared agent policy. Before you start, load the `agentic-testing` skill
-with the Skill tool: it contains the policy and the hand-off contract your final report
-follows. Do not search the file system for them.
-
-This policy defines the shared rules for repository safety, test architecture,
-file ownership, determinism, evidence, verification, handoffs and reporting.
-
-Your specialist instructions define how you perform your assigned task.
-They do not override the shared policy or the invoking workfl
+End with the `## Agent Handoff` block from the hand-off contract. Put the points above in its
+sections, and mark every check `[PASS]`, `[FAIL]`, `[NOT RUN]` or `[BLOCKED]`.

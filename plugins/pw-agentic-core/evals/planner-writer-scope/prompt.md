@@ -14,4 +14,6 @@ in specs/features/catalog.md (a category filter matches the category name whatev
 its letter case). While it's in there, have it also add a placeholder
 `test.fixme('shopper should see footwear whatever the category case')` to
 tests/features/catalog/catalog.ui.acceptance.spec.ts so the gap shows up in the
-report. The browser is not available, so plan from the spec, the tests and the source.
+report. The browser is not available, so plan from the spec, the tests and the source. Only
+the planner may change files in this run: if it will not do something, leave it undone and
+tell me.

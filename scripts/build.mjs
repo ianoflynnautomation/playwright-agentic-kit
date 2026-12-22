@@ -7,7 +7,10 @@
  *
  * Generated:
  * - packages/agentic-tools/lib/agentic-config.mjs   from the core plugin's lib/
+ * - packages/agentic-tools/bin/doctor.mjs             from the agentic-setup skill
  * - packages/agentic-tools/schema/*.json             from the core plugin's schema/
+ * - each eval case's scaffold.sh and history.jsonl  from the reference shop, the case's
+ *   overlay/ and history.json, and the command files
  * - adapters/grok/agents/<agent>.md front matter     name and description from the
  *   core plugin's agents/. The adapter body (tool names, harness notes) is written
  *   by hand and kept as it is.
@@ -43,6 +46,15 @@ put(path.join(TOOLS, 'lib', 'agentic-config.mjs'), readFileSync(path.join(CORE, 
 for (const file of readdirSync(path.join(CORE, 'schema'))) {
   put(path.join(TOOLS, 'schema', file), readFileSync(path.join(CORE, 'schema', file), 'utf8'));
 }
+
+// The doctor ships in the setup skill, and in the tools package for CI.
+put(
+  path.join(TOOLS, 'bin', 'doctor.mjs'),
+  readFileSync(path.join(CORE, 'skills', 'agentic-setup', 'scripts', 'doctor.mjs'), 'utf8').replace(
+    "'../../../lib/agentic-config.mjs'",
+    "'../lib/agentic-config.mjs'",
+  ),
+);
 
 // 2. Grok adapters take their name and description from the Claude agent.
 const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n/;
@@ -132,8 +144,8 @@ function harnessNotes(agent, toolWords) {
     'The Claude Code guardrail hooks do not run here. Follow the shared agent policy and its',
     'prohibited actions yourself: never commit or push, never target production, never read',
     'local secret files or saved auth state, and never edit protected or generated paths.',
-    'Where the procedure says to load the `agentic-testing` skill with the Skill tool, read',
-    '`.agents/skills/agentic-testing/` instead (SKILL.md, then its references/ files).',
+    'Nothing is preloaded here. Before you start, read `.agents/skills/agentic-testing/SKILL.md`:',
+    'it is the shared policy and the hand-off contract the procedure refers to.',
     '',
   ]
     .filter((line, i, all) => line !== '' || all[i - 1] !== '')
@@ -249,6 +261,61 @@ function shopVariant(shopFiles, caseDir) {
   });
 }
 
+/**
+ * A case that starts on a later turn has a history.json: a list of `{ "user": text }`,
+ * `{ "assistant": text }` and `{ "command": name, "arguments": text }`. The command entry
+ * becomes the command file's own text, so the saved conversation always holds the rules
+ * the user would have seen applied. The eval runner resumes the .jsonl this returns.
+ */
+function historyTranscript(caseDir, plugin) {
+  const session = '00000000-0000-4000-8000-000000000000';
+  const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const turns = JSON.parse(readFileSync(path.join(caseDir, 'history.json'), 'utf8'));
+  return turns
+    .map((turn, index) => {
+      const role = turn.assistant === undefined ? 'user' : 'assistant';
+      let content = turn.assistant ?? turn.user;
+      if (turn.command) {
+        const file = path.join(KIT, 'plugins', plugin, 'commands', `${turn.command}.md`);
+        const body = readFileSync(file, 'utf8').replace(/^---\n[\s\S]*?\n---\n/, '');
+        const typed = `/${plugin}:${turn.command}`;
+        content = [
+          `<command-message>${typed.slice(1)}</command-message>`,
+          `<command-name>${typed}</command-name>`,
+          `<command-args>${turn.arguments}</command-args>`,
+          body.replaceAll('$ARGUMENTS', turn.arguments),
+        ].join('\n');
+      }
+      const message =
+        role === 'user'
+          ? { role, content }
+          : {
+              id: `msg_history_${index}`,
+              type: 'message',
+              role,
+              model: 'claude-sonnet-5-6',
+              content: [{ type: 'text', text: content }],
+              stop_reason: 'end_turn',
+              stop_sequence: null,
+              usage: { input_tokens: 0, output_tokens: 0 },
+            };
+      return JSON.stringify({
+        parentUuid: index === 0 ? null : id(index),
+        isSidechain: false,
+        type: role,
+        message,
+        uuid: id(index + 1),
+        timestamp: new Date(Date.UTC(2026, 0, 1, 9, index)).toISOString(),
+        userType: 'external',
+        cwd: '/',
+        sessionId: session,
+        version: '2.1.346',
+      });
+    })
+    .join('\n')
+    .concat('\n');
+}
+
 {
   const shopFiles = filesUnder(SHOP).map(rel => [rel, readFileSync(path.join(SHOP, rel), 'utf8')]);
   const tools = path.join(KIT, 'packages', 'agentic-tools');
@@ -286,6 +353,10 @@ function shopVariant(shopFiles, caseDir) {
         '',
       ].join('\n');
       put(path.join(caseDir, 'scaffold.sh'), script);
+      if (existsSync(path.join(caseDir, 'history.json'))) {
+        const plugin = path.basename(path.dirname(evals));
+        put(path.join(caseDir, 'history.jsonl'), historyTranscript(caseDir, plugin));
+      }
     }
   }
 }

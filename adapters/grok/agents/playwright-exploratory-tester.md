@@ -1,11 +1,9 @@
 ---
 name: playwright-exploratory-tester
 description: >-
-  Runs one chartered, time-boxed exploratory session against a local instance of the
-  application to find visitor-facing bugs the scripted suite may miss. Uses the browser's
-  automatic oracles, confirms suspected defects twice, writes one exploration
-  report, and files GitHub issues only for confirmed app defects. Never writes
-  Playwright specs or feature specifications.
+  Runs one chartered, time-boxed exploratory session in a live browser and reports
+  confirmed defects. Use when asked to explore, bug-hunt or check a page's layout, theme
+  or design by hand. Writes one report; never writes tests or feature specs.
 prompt_mode: full
 model: inherit
 permission_mode: default

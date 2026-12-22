@@ -1,0 +1,68 @@
+{
+  "feature": "catalog",
+  "spec": "tests/features/catalog/catalog.ui.acceptance.spec.ts",
+  "project": "chromium",
+  "appEnv": "local",
+  "stamp": "2026-12-16T09-30-00",
+  "score": "57%",
+  "observed": {
+    "products": [
+      "category",
+      "name",
+      "price",
+      "warehouseCode"
+    ]
+  },
+  "results": [
+    {
+      "mutant": "products:drop-first",
+      "verdict": "killed",
+      "applied": 2,
+      "killers": [
+        "shopper should see every product when opening the catalogue"
+      ]
+    },
+    {
+      "mutant": "products:drop-last",
+      "verdict": "killed",
+      "applied": 2,
+      "killers": [
+        "shopper should see every product when opening the catalogue"
+      ]
+    },
+    {
+      "mutant": "products:empty",
+      "verdict": "killed",
+      "applied": 2,
+      "killers": [
+        "shopper should see every product when opening the catalogue"
+      ]
+    },
+    {
+      "mutant": "products:mangle:price",
+      "verdict": "killed",
+      "applied": 2,
+      "killers": [
+        "shopper should see the sale price when a product is discounted"
+      ]
+    },
+    {
+      "mutant": "products:reverse",
+      "verdict": "survived",
+      "applied": 2,
+      "killers": []
+    },
+    {
+      "mutant": "products:mangle:category",
+      "verdict": "survived",
+      "applied": 2,
+      "killers": []
+    },
+    {
+      "mutant": "products:mangle:warehouseCode",
+      "verdict": "survived",
+      "applied": 2,
+      "killers": []
+    }
+  ]
+}

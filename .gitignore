@@ -1,4 +1,8 @@
 # claude plugin eval output: local reports, never committed
 plugins/*/evals/results/
 evals/results/
+# Workspaces and the plugin copy that npm run eval:browser builds
+evals/.browser/
+# The session a history case resumes, written beside its history.jsonl on every run
+plugins/*/evals/*/00000000-*
 node_modules

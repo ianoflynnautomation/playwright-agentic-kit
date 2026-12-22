@@ -1,102 +1,54 @@
-# Playwright agent hooks
+# Hooks
 
-This is a deliberately small Claude Code hook set.
+`hooks.json` registers these scripts when the plugin is enabled. Each script reads the
+repository's `agentic.config.json`. They need Node.js and nothing else.
 
-## Included
+| Script                    | Event          | What it does                                                                                                                                                                                  |
+| ------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-tool-guard.mjs`      | `PreToolUse`   | For every agent: denies commits and pushes, test runs against production, and reads or searches of `.env.<name>` and `paths.authState`. For the kit's agents: also enforces the scopes below. |
+| `guard-edit.mjs`          | `PreToolUse`   | Denies edits to `.env` files, run output, `*.lock.yml` workflows, `paths.authState` and `protectedPaths`. While `agentic.config.json` is invalid, it allows an edit to that file only.        |
+| `format-after-write.mjs`  | `PostToolUse`  | Runs the repository's Prettier on a changed file, when Prettier is installed.                                                                                                                 |
+| `subagent-stop.mjs`       | `SubagentStop` | Sends a kit agent back once when its hand-off lacks a section, a valid status or an evidence marker. It checks structure, not truth.                                                          |
+| `precompact-workflow.mjs` | `PreCompact`   | Adds the file at `paths.workflowLedger` to the compaction context.                                                                                                                            |
 
-| File                     | Event         | Responsibility                                                  |
-| ------------------------ | ------------- | --------------------------------------------------------------- |
-| `pre-tool-guard.mjs`     | `PreToolUse`  | Shared command safety, secret protection and named-agent scopes |
-| `guard-edit.mjs`         | `PreToolUse`  | Prevent edits to protected/generated files                      |
-| `format-after-write.mjs` | `PostToolUse` | Run Prettier on successfully changed files                      |
+## Agent scopes
 
-## Deliberately removed
+| Agent              | May write under                                                          | May run                                                                 |
+| ------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| Planner            | `featureSpecs`                                                           | No shell                                                                |
+| Generator          | `featureTests`, `featureSpecs`, `uiSources`, `sharedTests`               | Configured `commands`, `npx playwright test`, `npx playwright cli`      |
+| API tester         | `featureTests`, `featureSpecs`, `apiSources`, `sharedTests`              | Configured `commands`, `npx playwright test`                            |
+| Healer             | Same as the generator                                                    | Same as the generator, and `gh issue list`, `view`, `create`, `comment` |
+| Flake hunter       | `featureTests`, `featureSpecs`, `uiSources`, `apiSources`, `sharedTests` | Same as the generator                                                   |
+| Exploratory tester | `explorationReports`                                                     | `npx playwright cli`, the explore test, `curl -s`, `gh issue`           |
+| Mutation auditor   | `mutationReports`                                                        | `commands.mutationAudit`, `npx playwright test`, `npx playwright cli`   |
+| Reviewer           | Nothing                                                                  | Read-only git, lint, type check, spec check, `playwright test --list`   |
 
-- The separate `guard-command.mjs`: its shared checks are consolidated into `pre-tool-guard.mjs`.
-- Regex scanning of TypeScript for Playwright anti-patterns: comments and strings cause false positives. Put these rules in Oxlint/ESLint or code review.
-- Regex-based feature-slice import analysis: use TypeScript-aware lint rules or architecture tests instead.
-- The whole-repository `Stop` hook: it can fail unrelated turns because of pre-existing dirty files and duplicates explicit workflow/CI verification.
-- `oxlint --fix` after every write: automatic lint fixes can make surprising changes. Run lint explicitly as part of verification.
+The folder names are keys under `paths`. Every scope except the planner's also allows read
+commands such as `grep` and `cat`. Command chaining, redirects and `--update-snapshots` are
+refused for a scoped agent. To let the writers run another command, add it to `commands` in
+`agentic.config.json`.
 
-## Settings example
+## Limits
 
-Merge these entries into `.claude/settings.json` under the existing `hooks` property. Do not replace other project settings.
+The hooks are guardrails, not a sandbox. They read command text with regular expressions, so
+a script that commits, or a test config that points at production, gets past them.
 
-```json
-{
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash|Shell|run_terminal_command|Read|read_file|view_file|Edit|MultiEdit|Write|Delete|NotebookEdit|StrReplace|search_replace|write|delete_file",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/pre-tool-guard.mjs\""
-          }
-        ]
-      },
-      {
-        "matcher": "Edit|MultiEdit|Write|Delete|NotebookEdit|StrReplace|search_replace|write|delete_file",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-edit.mjs\""
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|MultiEdit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-after-write.mjs\""
-          }
-        ]
-      }
-    ]
-  }
-}
-```
+- List your production hosts in `project.productionHosts`. Without it, only commands that
+  contain the word `prod` or `production` are refused.
+- Do not give a session credentials that could harm production.
+- Keep your CI checks and branch protection.
 
-The tool names in the matchers must match the actual tools exposed by your Claude Code installation and any plugins. Remove aliases you do not use.
+A false denial is possible too. Prose inside a shell heredoc is read as commands, so a
+document that describes a commit or a production run can be refused. Write that file with the
+edit tools instead.
 
-## Important scope note
+## Register them once
 
-`AGENT_POLICIES` scopes every specialist:
+With the plugin installed, do not also register the scripts in `.claude/settings.json`, or
+each one runs twice. The `agentic-setup` doctor reports that. A repository that uses the kit
+as a submodule copies the entries from `hooks.json` instead, and replaces
+`${CLAUDE_PLUGIN_ROOT}` with the path to the plugin folder. Compare the matchers after each
+upgrade.
 
-- Reviewer: read-only.
-- Planner: writes only under `paths.featureSpecs`, no shell.
-- Exploratory tester: writes only under `paths.explorationReports`, restricted shell.
-- Mutation auditor: writes only under `paths.mutationReports`, restricted shell.
-- Generator: writes under `paths.featureTests`, `paths.featureSpecs`, and `paths.uiSources`. Shell is the configured commands plus `npx playwright test` and `npx playwright cli`.
-- API tester: writes under `paths.featureTests`, `paths.featureSpecs`, and `paths.apiSources`. Shell is the configured commands plus `npx playwright test`. No browser CLI and no `gh issue`.
-- Healer: the same write roots as the generator. Shell adds `gh issue list`, `view`, `create`, and `comment`.
-- Flake hunter: those UI roots plus `paths.apiSources`. Same shell as the generator.
-
-A protected path inside a write root is still refused by `guard-edit.mjs`. Extra commands a writer may run belong in `commands` in `agentic.config.json`. `--update-snapshots` stays denied.
-
-These are guardrails, not a security sandbox. Shell command parsing with regular expressions cannot safely understand every shell construct. Use Claude Code permission rules and OS/container isolation for stronger boundaries. Do not rely on these hooks alone to protect production credentials or infrastructure.
-
-## Recommended additional hooks
-
-Add these only when you have a concrete need:
-
-1. **`SubagentStop`** — validate that a specialist returns the required handoff fields: task, findings, changed files, verification, outstanding issues. This complements the shared agent policy.
-2. **`PostToolUseFailure`** — capture failed test/tool commands and attach useful failure context. Do not automatically classify every failure as a product defect.
-3. **`PreCompact`** — preserve a short workflow ledger when long sessions compact: current feature, approved scenario titles, statuses, changed files and outstanding blockers.
-4. **`TaskCompleted`** — use only if you adopt Claude Code Tasks; prevent completion when required evidence is missing.
-
-For your current sequential slash command, `SubagentStop` and `PostToolUseFailure` are the most useful next additions. A `Stop` hook that runs the entire test suite is not recommended.
-
-## Verification after installation
-
-1. Run `node --check` on each `.mjs` file.
-2. Test a permitted read and write for each scoped agent.
-3. Test a denied write outside each agent's directory.
-4. Test that `.env.local`, `playwright/.auth/` and protected generated paths are denied.
-5. Test that ordinary commands containing quoted search text are not accidentally blocked.
-6. Run the acceptance-coverage command and confirm the hooks do not interfere with its documented workflow.
-
-Review hook output and Claude Code's hook diagnostics when testing. Hooks execute with your local user permissions.
+`tests/hooks.test.mjs` and `tests/hook-guardrails.test.mjs` in the kit cover the decisions.

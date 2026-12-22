@@ -9,13 +9,13 @@ context: fork
 
 # Implement tasks
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start. The placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
 This is step 4 of `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. It reads `{featureTasks}/<feature>.md` and hands each `pending` or `reopened` task to its writer.
 
 You are the orchestrator, not a writer. You MUST NOT write a test, page object, fixture or mock yourself, and you MUST NOT spawn `playwright-test-planner` or `playwright-test-reviewer`. You MUST NOT add, rewrite or approve a `####` block, or change `Oracle:`, steps or expected results. The only files you edit are the task list and `{workflowLedger}`. Do not commit or push.
 
-Read and follow the shared agent policy and the hand-off contract (load the `agentic-testing` skill), the `{conventionsSkill}` skill and the `{environmentsSkill}` skill.
+Read and follow the `{conventionsSkill}` skill and the `{environmentsSkill}` skill.
 
 ## 1. Argument and task list
 

@@ -21,7 +21,7 @@ npm run build
 Every pull request must pass these. CI runs the first line.
 
 ```sh
-npm run check                    # generated files, project-neutral wording, links, hook tests
+npm run check                    # generated files, project-neutral wording, links, agent files, tests
 claude plugin validate .         # marketplace manifest
 claude plugin validate plugins/pw-agentic-core
 ```
@@ -29,6 +29,21 @@ claude plugin validate plugins/pw-agentic-core
 `npm run check` includes `scripts/check-terms.mjs`, which keeps any one team's product,
 data or environment names out of the kit. Repository-specific values belong in the
 consuming repository's `agentic.config.json` and its own skills.
+
+`scripts/check-agents.mjs` reads every agent, skill and command. It fails on a file that ends
+mid-sentence, an undefined placeholder, an unknown skill name, a description with no "Use
+when", an agent missing from a hook or a list, and versions that differ.
+
+### Writing an agent, a skill or a command
+
+- Start the description with what it does, then "Use when". Claude chooses by that text alone,
+  and every session pays for it.
+- Preload `agentic-testing` in each agent, and do not repeat the policy in the body.
+- A command that waits for the user's answer runs in the main conversation. Do not give it
+  `context: fork`: the fork ends, and the answer reaches a conversation that never saw the rules.
+- Keep `SKILL.md` under 500 lines. Give each rule one owner, and link to it from other skills.
+- Add an agent only for a job with its own tools, write scope or fresh context. Otherwise add a
+  skill or a charter.
 
 ## Evals
 

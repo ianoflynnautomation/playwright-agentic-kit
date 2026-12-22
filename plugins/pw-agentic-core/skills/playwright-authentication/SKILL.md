@@ -1,0 +1,91 @@
+---
+name: playwright-authentication
+description: >-
+  Sign-in for Playwright suites: setup projects and storage state, one account per worker,
+  several roles in one test, SSO and MFA, expired sessions. Use when a test must sign in,
+  switch role, or fails with a login page or 401.
+metadata:
+  author: ianoflynnautomation
+---
+
+# Authentication in Playwright tests
+
+Sign in once, reuse the session, and test the login page in one place. A repository's
+environments skill wins on accounts, identity providers and secrets.
+
+## Critical rules
+
+1. **Only the login feature's tests use the login page.** Every other test starts signed in.
+2. **Storage state is a credential.** Keep it in the gitignored `paths.authState` folder.
+   Never read, print, attach or commit it. Agents are denied access to that folder.
+3. **Credentials come from the environment or a secret store,** for test accounts only. Never
+   use a real person's account.
+4. **One account per worker when tests change account data.** A shared account is safe only
+   for tests that read.
+5. **Never automate around a security control in production.** Ask for a test tenant or a
+   test-only sign-in path.
+
+## Choose a method
+
+| Situation                                   | Use                                                                    |
+| ------------------------------------------- | ---------------------------------------------------------------------- |
+| One role, tests only read                   | A setup project that saves one storage-state file                      |
+| Tests change the account (basket, settings) | A worker-scoped fixture with one account per `testInfo.parallelIndex`  |
+| Two roles act in the same test              | One browser context per role, each from its own storage state          |
+| The application has a token endpoint        | Sign in through `request`, then save `request.storageState()`          |
+| Tokens live in `sessionStorage`             | An init script that restores them. Storage state does not include them |
+| Tokens live in IndexedDB                    | `storageState({ path, indexedDB: true })`                              |
+| A signed-out visitor                        | `test.use({ storageState: { cookies: [], origins: [] } })`             |
+
+## Setup project
+
+```ts
+// auth.setup.ts, matched by a `setup` project that the browser projects depend on
+setup('sign in as a shopper', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(requireEnv('SHOPPER_EMAIL'));
+  await page.getByLabel('Password').fill(requireEnv('SHOPPER_PASSWORD'));
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('button', { name: 'Account' })).toBeVisible();
+  await page.context().storageState({ path: shopperStatePath });
+});
+```
+
+Wait for something only a signed-in user sees before you save. Saving straight after the
+click can store a half-finished session, and every later test then fails.
+
+## Two roles in one test
+
+```ts
+test('approver should see a request as soon as it is submitted', async ({ requesterPage, approverPage }) => {
+```
+
+Each fixture opens `browser.newContext({ storageState })` and closes it after `use()`. Do not
+sign out and in again inside a test: it is slow, and it ends the session other tests share.
+
+## SSO and MFA
+
+- Prefer a test identity provider or a tenant that allows a non-interactive sign-in for
+  test accounts.
+- When the real provider is required, sign in once in the setup project. Its pages change
+  without notice, so keep those locators in one file.
+- For time-based codes, generate the code from the test account's secret. Wait for the next
+  code when the current one was already used, because most providers refuse a repeat.
+- Push approval, passkeys on a phone and CAPTCHA cannot be automated reliably. Ask the
+  owner to exempt the test accounts. Do not add a manual step.
+
+## Expired and missing sessions
+
+- A test that lands on the login page usually means an expired or missing state file, not a
+  broken page. Classify it as `environment`, and check the setup project first.
+- Save the state in every CI run. A state file kept from an earlier run expires.
+- Test expiry on purpose, in one test: clear the cookies, act, and assert that the user
+  returns to the same page after signing in.
+
+## Review checklist
+
+- [ ] No test outside the login feature fills in the login form.
+- [ ] The state folder is gitignored, and no artefact contains it.
+- [ ] Tests that change an account have one account per worker.
+- [ ] The setup waits for a signed-in signal before it saves.
+- [ ] A role check covers what the role may do and one thing it may not.

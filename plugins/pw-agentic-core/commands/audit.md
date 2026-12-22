@@ -11,7 +11,7 @@ context: fork
 
 # Mutation audit
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start. The placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
 Audit exactly one feature: `$ARGUMENTS`.
 
@@ -30,7 +30,7 @@ Do not commit or push. Do not run the suite yourself. The auditor runs its own c
 
 ## 1. Operating rules
 
-Read and follow the shared agent policy, the hand-off contract, and the `{environmentsSkill}` skill.
+Read and follow the `{environmentsSkill}` skill.
 
 1. Spawn the auditor once. Do not spawn a second writer, and do not spawn a writer to "fix" a survivor.
 2. A gap at `{acceptanceTier}` is a candidate for a later `/cover-spec` or planner run. It is not a scenario until the user accepts it there.

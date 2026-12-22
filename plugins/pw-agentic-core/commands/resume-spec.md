@@ -6,16 +6,15 @@ description: >
   classify a failed run (/triage), or to heal one test.
 argument-hint: <feature-slug>
 disable-model-invocation: true
-context: fork
 ---
 
 # Resume approved scenarios
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start. The placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
 Implement the approved, untested scenarios of exactly one feature: `$ARGUMENTS`.
 
-You are the orchestrator, not a planner and not a writer.
+You are the orchestrator, not a planner and not a writer. This command runs in the main conversation because it stops for the user's confirmation. These rules still apply when the user replies.
 
 Your responsibilities are to:
 
@@ -30,7 +29,7 @@ Do not commit or push.
 
 ## 1. Operating rules
 
-Read and follow the shared agent policy, the hand-off contract, the `{conventionsSkill}` skill, and the `{environmentsSkill}` skill.
+Read and follow the `{conventionsSkill}` skill and the `{environmentsSkill}` skill.
 
 1. Spawn one writer at a time. Never run two writers on the same feature spec or the same test file.
 2. Do not implement a block that is not in the confirmed set.
@@ -70,7 +69,7 @@ A block that already has a numbered title or a `test()` is out of scope even if 
 
 ## 4. Confirm, then stop
 
-Do not spawn a writer in this turn.
+End your turn after you present the list. Do not spawn a writer before the user answers.
 
 Present:
 
@@ -96,6 +95,8 @@ Write `{workflowLedger}` with the feature, the confirmed titles, and the titles 
 Run `project.preflight` when it is non-empty. Read the health notes in `{environmentsSkill}`.
 
 Stop before any writer if a preflight command fails or the environment is unhealthy. Record the command and the result. Do not reclassify that as an application defect.
+
+The generator needs a browser. Before you start it, check that `{exploreSpec}` passes in `{seedProject}` and that the `playwright-test` MCP tools are available to you. If either check fails, or the user says there is no browser, mark each confirmed UI scenario `blocked` and start no writer for it. Its block stays approved, so a later `/resume-spec` picks it up. Do not write a test that nobody has seen fail.
 
 ## 6. Implement
 

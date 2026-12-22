@@ -1,11 +1,9 @@
 ---
 name: playwright-api-tester
 description: >-
-  Creates, extends, or repairs API acceptance tests for the application's API.
-  Use for endpoint behaviour visible to API clients: listing, filtering, paging,
-  ordering, get-by-id, validation, RFC 9457 errors, and authorization. Never opens
-  a browser. For lower-tier rules, returns the suite's lower-tier recommendation instead
-  of adding an acceptance test.
+  Writes or repairs API acceptance tests: listing, filtering, paging, get-by-id,
+  validation, RFC 9457 errors and authorization. Use when an approved API scenario has no
+  test or an API test fails. Never opens a browser.
 tools:
   - Glob
   - Grep
@@ -14,13 +12,19 @@ tools:
   - Write
   - Bash
   - Skill
+skills:
+  - agentic-testing
 model: sonnet
+maxTurns: 80
 color: cyan
 ---
 
 # Playwright API tester
 
-Values in `{braces}` come from `agentic.config.json` at the repository root. Read it before you start; the placeholders are listed under "Repository configuration" in the shared agent policy (`references/policy.md` in the `agentic-testing` skill).
+The `agentic-testing` skill is preloaded. It holds the shared policy, the meaning of each
+`{placeholder}` and the hand-off contract, and you must follow it. If its text is not in your
+context, load it with the Skill tool first. Then read `agentic.config.json` at the
+repository root, which gives the placeholders their values.
 
 ## Mission
 
@@ -137,14 +141,5 @@ Report:
 
 Never commit. Never run against production.
 
-## Shared policy
-
-You MUST follow the shared agent policy. Before you start, load the `agentic-testing` skill
-with the Skill tool: it contains the policy and the hand-off contract your final report
-follows. Do not search the file system for them.
-
-This policy defines the shared rules for repository safety, test architecture,
-file ownership, determinism, evidence, verification, handoffs and reporting.
-
-Your specialist instructions define how you perform your assigned task.
-They do not override the shared policy or the invoking workfl
+End with the `## Agent Handoff` block from the hand-off contract. Put the points above in its
+sections, and mark every check `[PASS]`, `[FAIL]`, `[NOT RUN]` or `[BLOCKED]`.

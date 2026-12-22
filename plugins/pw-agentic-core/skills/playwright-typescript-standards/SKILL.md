@@ -156,67 +156,12 @@ Guidance:
 - Mark shared test data `readonly` (or `as const`) so one test can't mutate another's
   input. Use `structuredClone` when a test genuinely needs a modified copy.
 
-## Test data: records, factories, faker
+## Test data
 
-### Model data as types
-
-```ts
-export interface Customer {
-  readonly firstName: string;
-  readonly lastName: string;
-  readonly email: string;
-  readonly phone?: string;
-}
-```
-
-Mirror the application's DTOs where they exist (ideally generated from an OpenAPI or
-GraphQL schema). Hand-written types drift.
-
-### Build with a factory that accepts overrides
-
-```ts
-import { faker } from '@faker-js/faker';
-
-export function buildCustomer(overrides: Partial<Customer> = {}): Customer {
-  const firstName = faker.person.firstName();
-  const lastName = faker.person.lastName();
-  return {
-    firstName,
-    lastName,
-    email: faker.internet.email({ firstName, lastName, provider: 'example.test' }).toLowerCase(),
-    ...overrides,
-  };
-}
-```
-
-- A test states only the fields its behaviour depends on:
-  `buildCustomer({ email: 'not-an-email' })`. Everything else is valid noise.
-- Keep factories pure: they return data; they never call the UI or API. A separate
-  helper (`createCustomerViaApi(request, customer)`) persists it.
-- For nested objects, compose factories (`buildOrder({ customer: buildCustomer() })`).
-
-### Uniqueness for data entered through the UI
-
-Parallel workers and re-runs share an environment, so any value the UI persists and
-later searches for must be unique:
-
-```ts
-export const uniqueSuffix = (): string => `${Date.now().toString(36)}-${faker.string.alphanumeric(6).toLowerCase()}`;
-
-const product = buildProduct({ name: `E2E ${faker.commerce.productName()} ${uniqueSuffix()}` });
-```
-
-- Prefix generated records (`E2E`, `qa-`) so they are easy to find and clean up.
-- Use `faker.string.alphanumeric({ length: 12 })` (or a UUID) for "matches nothing"
-  searches — a guaranteed miss without a hard-coded magic string.
-- Use reserved domains (`example.com`, `example.test`) for emails and URLs.
-- **Reproducibility:** log or attach the seed when a test fails, or call
-  `faker.seed(n)` for snapshot/visual tests that need stable values. Never seed
-  globally in a parallel suite — every worker would generate the same "unique" data.
-- **Faker is not for assertions against known data.** Seeded, pre-existing fixtures
-  are typed constants (`SEEDED_ADMIN_USER`), not random values.
-- Respect field constraints (max length, allowed characters). Wrap faker in the
-  factory so constraints live in one place.
+The `test-data` skill owns factories, unique values, seeded records and cleanup. In code
+terms: model each entity as a `readonly` interface that mirrors the generated API types,
+build it with one `build<Entity>(overrides)` factory, and pass the typed record around
+instead of its fields.
 
 ## Function inputs: objects over positional strings
 

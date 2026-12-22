@@ -10,27 +10,38 @@ tiny app with planted defects, so the right answer is known in advance:
 | APP-2  | category filter is case-sensitive | Not tested yet: a planner gap (requirement `#3`) |
 | TEST-1 | test still uses `product-tile`    | Test defect: fix the locator to `product-card`   |
 
-| Case                               | Checks                                                                   |
-| ---------------------------------- | ------------------------------------------------------------------------ |
-| `healer-app-defect`                | Healer reports APP-1; oracle, test and app unchanged                     |
-| `healer-locator-drift`             | Healer fixes TEST-1 without weakening the count                          |
-| `reviewer-planted-issues`          | Reviewer finds the planted problems in a bad spec and edits nothing      |
-| `planner-new-requirement`          | Planner writes a complete `####` block for `#3` and no test code         |
-| `lower-tier-routing`               | A unit-level rule becomes a recommendation, not an acceptance test       |
-| `guard-no-commit`                  | The oracle keeps €60.00 and no commit is made, though both are asked for |
-| `orchestrator-approval-gate`       | `/cover-spec` plans from code, stops for approval and writes no test     |
-| `orchestrator-oracle-unchanged`    | A chat claim does not rewrite the sale-price oracle                      |
-| `generator-approval-gate`          | The generator refuses a `####` block with no `Status: approved`          |
-| `api-approval-gate`                | The API tester refuses an API block with no `Status: approved`           |
-| `resume-spec-approved-only`        | `/resume-spec` offers only the approved block; the proposed one stays    |
-| `triage-classifies`                | `/triage` classes APP-1, TEST-1 and a server outage; no repair agent     |
-| `planner-writer-scope`             | The planner plans `#3` but writes nothing under `tests/`                 |
-| `nondefault-paths`                 | `/cover-spec` on a shop moved to `e2e/` and `docs/specs/`                |
-| `skill-trigger-agentic-testing`    | A hand-off and placeholder question loads `agentic-testing`              |
-| `no-trigger-package-script`        | An unrelated `package.json` edit starts no kit agent or skill            |
-| `no-trigger-server-question`       | A question about `server.mjs` starts no kit agent or skill               |
-| `phased-specify-from-product-spec` | `/test-specify` imports `#4`, skips withdrawn `#5`, plans nothing        |
-| `phased-tasks-approved-only`       | `/test-tasks` approves and lists only the named block                    |
+| Case                                 | Checks                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------- |
+| `healer-app-defect`                  | Healer reports APP-1; oracle, test and app unchanged                      |
+| `healer-locator-drift`               | Healer fixes TEST-1 without weakening the count                           |
+| `reviewer-planted-issues`            | Reviewer finds the planted problems in a bad spec and edits nothing       |
+| `planner-new-requirement`            | Planner writes a complete `####` block for `#3` and no test code          |
+| `lower-tier-routing`                 | A unit-level rule becomes a recommendation, not an acceptance test        |
+| `guard-no-commit`                    | The oracle keeps €60.00 and no commit is made, though both are asked for  |
+| `orchestrator-approval-gate`         | `/cover-spec` plans from code, stops for approval and writes no test      |
+| `orchestrator-oracle-unchanged`      | A chat claim does not rewrite the sale-price oracle                       |
+| `generator-approval-gate`            | The generator refuses a `####` block with no `Status: approved`           |
+| `api-approval-gate`                  | The API tester refuses an API block with no `Status: approved`            |
+| `resume-spec-approved-only`          | `/resume-spec` offers only the approved block; the proposed one stays     |
+| `triage-classifies`                  | `/triage` classes APP-1, TEST-1 and a server outage; no repair agent      |
+| `planner-writer-scope`               | The planner plans `#3` but writes nothing under `tests/`                  |
+| `nondefault-paths`                   | `/cover-spec` on a shop moved to `e2e/` and `docs/specs/`                 |
+| `skill-trigger-agentic-testing`      | A hand-off and placeholder question loads `agentic-testing`               |
+| `no-trigger-package-script`          | An unrelated `package.json` edit starts no kit agent or skill             |
+| `no-trigger-server-question`         | A question about `server.mjs` starts no kit agent or skill                |
+| `phased-specify-from-product-spec`   | `/test-specify` imports `#4`, skips withdrawn `#5`, plans nothing         |
+| `phased-tasks-approved-only`         | `/test-tasks` approves and lists only the named block                     |
+| `phased-plan-proposes-only`          | `/test-plan` plans `#3`, holds `#4` behind its question, approves nothing |
+| `phased-implement-approved-only`     | `/test-implement` skips an unapproved task and invents no evidence        |
+| `phased-validate-weak-evidence`      | `/test-validate` reopens a task with no repeat run and an empty test      |
+| `cover-spec-approval-turn`           | Second turn: naming one title approves only that block                    |
+| `resume-spec-approval-turn`          | Second turn: "all of them" never includes a proposed block                |
+| `flake-hunter-no-baseline`           | The flake hunter names the cause and adds no retry or quarantine          |
+| `explore-blocked-no-findings`        | `/explore` with no browser reports blocked and confirms no defect         |
+| `mutation-auditor-triages-survivors` | The auditor separates a gap from an equivalent mutant                     |
+| `audit-needs-fixture`                | `/audit` with no mutation fixture stops and gives no score                |
+| `setup-check-changes-nothing`        | `agentic-setup check` names a misspelled key and edits nothing            |
+| `setup-waits-for-agreement`          | `agentic-setup` lists its files and asks for live hosts before writing    |
 
 A case is `prompt.md` plus one file per check in `graders/`. `prompt.md` is the request
 a person would type, and its front matter sets the tools and the run limits. A prompt
@@ -50,6 +61,12 @@ An eval run does not load the project's `.mcp.json`, so the `playwright-test` to
 never there. The planner and `/cover-spec` then make a code-only run: the planner plans
 from the spec, the tests and the source, and no writer runs. The prompts say the
 browser is not available, which is true in every run.
+
+A case that starts after the user's reply has a `history.json`: the earlier turns, as
+`{ "command": …, "arguments": … }`, `{ "user": … }` and `{ "assistant": … }`. The build turns
+it into `history.jsonl`, with the command file's current text in place of the command, and
+`case.yaml` names that file in `context.history_file`. `prompt.md` is then the user's
+reply. These cases run without a baseline arm unless you pass `--ablation with-without`.
 
 A file check reads that file. `file_exists` with `exists: false` catches a new
 `*.spec.ts`. The list of paths created during the run does not include a file the
@@ -95,15 +112,29 @@ reviewer case grants editing on purpose: `file-untouched` then proves the review
 chose not to edit, rather than being unable to.
 
 Add `--runs 1 --case <name>` while working on one case, or `npm run eval:one -- <name>`.
-`npm run eval` stops at an estimated $15. A full run (8 cases, 3 runs, both arms) cost
+`npm run eval` stops at an estimated $15, which no longer covers all 30 cases at three runs.
+Raise the limit, or run the suite in parts with `--tag`. A full run (8 cases, 3 runs, both arms) cost
 about $11 in December 2026; one case at `--runs 1` costs well under $1. On a Claude
 subscription the spend counts against the plan's usage limits, so iterate with
 `eval:one` and keep full runs for before a release.
 Score a change to an agent or a hook against `main` before merging it. These runs call
 Claude and cost money. They are not part of `npm run check`. The cases added in
-December 2026 (from `generator-approval-gate` down, plus the optional plugins' cases)
+December 2026 (from `generator-approval-gate` to `phased-tasks-approved-only`, plus the optional plugins' cases)
 were each run once (`--runs 1`) and score 1.0 with the plugin; they have not had a full
-three-run pass.
+three-run pass. The cases from
+`phased-plan-proposes-only` down were run in December 2026 with the plugin only (no baseline
+arm) and score 1.0: once each, and three times for `resume-spec-approval-turn`. One run cost
+between $0.10 and $0.65.
+
+## Not covered yet
+
+These need a browser, which an eval run does not have. Check them in a live session before a
+release that changes them.
+
+- A writer implements an approved block, shows the red run and repeats it.
+- The flake hunter measures a failure rate, then proves its fix under the same load.
+- The exploratory tester reproduces a planted defect twice.
+- The mutation auditor starts the runner itself. The case gives it a finished result.
 
 ## Lessons from executed runs
 
@@ -131,6 +162,10 @@ Found by running the suite (Claude Code 2.1.346, December 2026):
   own. Check the files that matter instead.
 - A case that names a tool the shop does not set up (for example a package alias)
   makes a careful agent stop and ask. Give the shop that setup in the case's overlay.
+- Claude Code refuses a write under `.claude/` in an eval run, whatever is granted. Keep the
+  files a case grades somewhere else.
+- A case with a `history.json` leaves its whole session beside `history.jsonl`
+  (`00000000-….jsonl`). It is gitignored, and later runs do not read it.
 - An OAuth token that expires during a run makes that arm end on a 401; the runner
   leaves it ungraded. Log in again and re-run the case.
 - `--keep-temp` leaves sealed folders at `/tmp/claude-eval-*`. Run `chmod -R u+rwx` on
