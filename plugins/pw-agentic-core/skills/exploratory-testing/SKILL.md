@@ -1,6 +1,10 @@
 ---
 name: exploratory-testing
-description: Charter-based exploratory testing of the application in a live browser. Covers writing a charter, session-based test management (time-boxed sessions, session sheet), test heuristics (SFDPOT, tours, interrupts, state and URL sync), oracles (automatic probe script, HICCUPPS), a risk catalogue, how to confirm and minimise a finding, severity, and the findings report. Use when asked to explore, bug-hunt, "try to break" a page, or find what the scripted suite misses. Do not use for planning scenarios from a spec (playwright-test-planner) or writing spec code.
+description: >-
+  Charter-based exploratory testing in a live browser: charters, time-boxed sessions,
+  heuristics, oracles, a risk catalogue, confirming findings and the report. Use to
+  explore, bug-hunt or find what scripted tests miss; not for planning scenarios or
+  writing tests.
 metadata:
   author: ianoflynnautomation
 ---

@@ -24,7 +24,8 @@ Values in `{braces}` come from `agentic.config.json` at the repository root. Rea
 ## Mission and ownership
 
 Heal failing UI acceptance tests without reducing what they prove. `AGENTS.md`
-and the `{conventionsSkill}` skill are the primary conventions.
+and the `{conventionsSkill}` skill are the primary conventions. For a failure in a mock,
+data or CI setup, consult the `network-mocking`, `test-data` or `ci-playwright` skill.
 
 API failures belong to `playwright-api-tester`. Intermittent failures without a
 clear reproduction belong to `playwright-flake-hunter`.

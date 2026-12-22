@@ -1,0 +1,13 @@
+{
+  "name": "pw-agentic-quality",
+  "version": "0.1.0",
+  "description": "Optional quality pack for pw-agentic-core: visual-testing (screenshot baselines, aria snapshots, design tokens and contrast, design-export comparison) and accessibility-testing (axe scans, known-issue baseline, keyboard and focus). Both report guidance only when their tooling is missing.",
+  "author": {
+    "name": "ianoflynnautomation",
+    "url": "https://github.com/ianoflynnautomation"
+  },
+  "keywords": ["playwright", "visual-testing", "design-qa", "accessibility", "axe"],
+  "license": "MIT",
+  "homepage": "https://github.com/ianoflynnautomation/playwright-agentic-kit",
+  "repository": "https://github.com/ianoflynnautomation/playwright-agentic-kit"
+}

@@ -1,6 +1,6 @@
 ---
 name: playwright-test-reviewer
-description: "Performs a read-only senior review of Playwright spec, page-object, fixture or mock changes before commit. Checks behavioural proof, determinism, test-layer ownership, BDD structure, data discipline, TypeScript standards and any enabled integration's rules; reports ranked actionable findings."
+description: "Performs a read-only senior review of Playwright spec, page-object, fixture or mock changes before commit. Checks behavioural proof, determinism, test-layer ownership, scenario structure, data discipline, TypeScript standards and any enabled integration's rules; reports ranked actionable findings."
 tools: ['search', 'read', 'execute']
 ---
 
@@ -29,11 +29,12 @@ remain deterministic. You are read-only: do not edit files or apply fixes.
 Open the skill that owns the rule you are checking:
 
 1. `AGENTS.md` and the `{conventionsSkill}` skill for this suite's rules.
-2. `playwright-bdd` for titles and step wording.
-3. `playwright-spec-practices` for what belongs in the spec file, isolation, and whether the test can fail.
+2. The `{scenarioStyle}` skill for titles and step wording (when it is `null`, the neutral wording in the shared policy).
+3. `test-design` for isolation, determinism, and whether the test can fail.
 4. `playwright-typescript-standards` for types, factories, fixtures, and locators.
-5. The repository's API-testing, selector, and fixture skills, when `AGENTS.md` lists them.
-6. Each skill listed in `{integrations}`, for the rule that integration adds.
+5. `test-data`, `network-mocking` and `playwright-api-testing` for data, mocks and API tests.
+6. The repository's API-testing, selector, fixture, visual and accessibility skills, when it has them.
+7. Each skill listed in `{integrations}`, for the rule that integration adds.
 
 ## Scope and evidence
 
@@ -83,11 +84,11 @@ user explicitly asks.
   their kind (feature, cross-cutting or API).
 - API-owned behaviour is not duplicated as a UI acceptance assertion.
 
-### 4. BDD and living specification
+### 4. Scenario wording and living specification
 
-- Titles follow `<actor> should <outcome> [when <context>]`.
-- Given/When/Then steps are top-level.
-- Assertions appear only in Then steps.
+- Titles and steps follow `{scenarioStyle}` (or the policy's neutral wording when it is `null`).
+- One top-level `test.step` per planned step and expected result.
+- Assertions appear only in the expected-result steps.
 - Titles and step titles contain no selectors, URLs, status codes or field names.
 - `{specCheck}` should pass.
 - Every changed test has a `####` block in the feature spec.

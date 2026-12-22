@@ -342,7 +342,7 @@ requirement issue. See the templates README in `{specTemplates}`.
 
 <!--
 Numbered titles are the Playwright test titles, in file order.
-(@smoke) marks the critical journey. (@mobile) marks a phone-only test.
+A trailing (`@tag`) notes a tag from the suite's own scheme (for example a critical-path tag).
 A data-driven title uses one <placeholder> per ${} in the test.
 -->
 
@@ -392,7 +392,7 @@ Group blocks under a ### heading when they share setup, and write that setup onc
   - Then <one observable outcome>
 - Why: <One sentence: what breaks for the visitor, and why no other test would catch it.>
 
-Test design: UI · @acceptance · `SEEDED_*` · not mocked · default seed
+Test design: UI · <tags> · `SEEDED_*` · not mocked · default seed
 
 ## Held for a product decision
 
@@ -500,7 +500,7 @@ A feature spec is the visitor-observable behaviour and the index of the tests th
 - A `####` block under `## Planned` with no numbered title is work not yet done. Keep the block after the test exists. The healer and the reviewer read it.
 - `Covers:` is the requirement issue (`#142` in your requirements tracker), or `none` with the reason. The epic (`&<n>`) stays on the **Requirements** line. Never cite an epic, and never invent an id.
 - `Oracle:` says where the expected value comes from, independently of the app. The seeded record, a rule in the app spec, or a fixed mock body. A calculation shared with the app is not an oracle. For example, if the app multiplies a per-day price by the number of days and still labels it per day, a mapper that does the same multiplication passes too.
-- `Steps:` are Given, When and And. `Expected results:` are Then and And. Each line is one `test.step` and one assertion. Three to six steps.
+- `Steps:` are the actions. `Expected results:` are the observations, one per bullet. Word them as the repository's scenario-style skill (`practices.scenarioStyle`) says; the examples here use Given/When/Then. With `specCheck.stepAgreement` `strict`, each line is one `test.step`. Three to six steps.
 - `Why:` is one sentence of visitor risk.
 - `Test design:` is one line for the generator: layer, tags, data, mock, seed. An older block may say `Layer:` instead. Selectors and pixel tolerances stay there, or in the page object.
 
@@ -520,7 +520,7 @@ Issue numbers in a new spec may be placeholders until the issues exist. Replace 
   - Then only that product is listed
 - Why: a search that returns the wrong product, or more than one, is invisible to the full-name scenario.
 
-Test design: UI · @acceptance · `SEEDED_*_PARTIAL_NAME` · not mocked · default seed
+Test design: UI · <tags> · `SEEDED_*_PARTIAL_NAME` · not mocked · default seed
 ```
 
 ## Lifecycle of a scenario
@@ -570,8 +570,8 @@ A scenario with no test is a gap in the file. It does not, by itself, make `{spe
 
 ## Rules that keep a spec honest
 
-1. **Titles are the contract.** `<actor> should <outcome> [when <context>]`. The actor is `visitor` for UI and `client` for API. A data-driven title writes `<value>` in the spec for each `${}` in the test.
-2. **Steps are declarative.** No selectors, test ids, URLs, status codes or field names. The `playwright-bdd` skill is the wording reference.
+1. **Titles are the contract.** One observable behaviour of one actor, in the form the scenario-style skill gives (for example `<actor> should <outcome> [when <context>]`). A data-driven title writes `<value>` in the spec for each `${}` in the test.
+2. **Steps are declarative.** No selectors, test ids, URLs, status codes or field names. The repository's scenario-style skill is the wording reference.
 3. **Name the oracle.** "The seeded record and the spec's rule" is an oracle. A mapper that repeats the app's formula is not.
 4. **`{acceptanceTier}` only.** This suite adds acceptance against the running app. A lower-tier rule is a recommendation for `{appRepository}`, under `## Rejected`, in the line the pyramid rule in `{conventionsSkill}` gives. Inside `{acceptanceTier}`, a UI scenario does not re-prove an API acceptance scenario. The visitor sees the result once.
 5. **Mock only what cannot be seeded.** Empty, error, multi-page and snapshot states. Say so on `Test design`.
@@ -813,10 +813,13 @@ cat > '.kit-tools/bin/spec-check.mjs' <<'KIT_EOF'
  * `*.spec.ts` under `tests/` must be claimed by exactly one spec, and must start with
  * `// spec: specs/features/<name>.md` (Playwright's test-agent convention) naming it.
  *
- * Every `####` block under `## Planned` must have `Covers:` (a GitLab issue id
- * `#142`, or `none`) and `Oracle:`. An expected-result bullet
- * that is a visitor action fails. When a block and a test share a title, the block's
- * steps then expected results must equal that test's `test.step` titles. Numbered
+ * Every `####` block under `## Planned` must have `Covers:` (one or more requirement
+ * ids, or `none`) and `Oracle:`. An id is `#142` or `group/project#142` by default;
+ * specCheck.requirementId sets another pattern (for example `[A-Z][A-Z0-9]+-\d+`).
+ * An expected-result bullet that is an action by one of specCheck.actors fails (an empty
+ * list turns this off). When a block and a test share a title, the block's steps then
+ * expected results must equal that test's `test.step` titles, unless
+ * specCheck.stepAgreement is `off`. Numbered
  * scenarios with no block are grandfathered. A spec whose scenarios are all still
  * under Planned (no numbered titles, and no *.spec.ts in the slice yet) is allowed:
  * the title is listed in the same change as its test.
@@ -850,10 +853,16 @@ const TEMPLATES_README = `${config.paths.specTemplates.replace(/\/+$/, '')}/READ
 const SPECS_DIR = path.join(ROOT, SPECS_REL);
 const TESTS_DIR = path.join(ROOT, TESTS_REL);
 const UNCLAIMED_OK = config.specCheck.unclaimedTests;
-const ONE_COVER = /(?:#\d+|(?:[\w.-]+\/)*[\w.-]+#\d+)/;
+const CUSTOM_ID = config.specCheck.requirementId;
+const ONE_COVER = CUSTOM_ID ? new RegExp(`(?:${CUSTOM_ID})`) : /(?:#\d+|(?:[\w.-]+\/)*[\w.-]+#\d+)/;
 const COVERS = new RegExp(`^(?:${ONE_COVER.source})(?:\\s*,\\s*${ONE_COVER.source})*$|^none\\b`);
-const ACTION =
-  /^(?:And|Then|But) the (?:visitor|client) (?:goes|searches|filters|chooses|switches|retries|reloads|clears|opens|follows|reads)\b/;
+const ACTORS = config.specCheck.actors.map(actor => actor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const ACTION = ACTORS.length
+  ? new RegExp(
+      `^(?:And|Then|But) the (?:${ACTORS.join('|')}) (?:goes|searches|filters|chooses|switches|retries|reloads|clears|opens|follows|reads)\\b`,
+    )
+  : null;
+const STEP_AGREEMENT = config.specCheck.stepAgreement;
 
 const args = process.argv.slice(2);
 let onlyFeature = null;
@@ -927,6 +936,7 @@ function sectionBody(md, heading) {
 }
 
 function requirementIds(text) {
+  if (CUSTOM_ID) return [...new Set([...text.matchAll(new RegExp(CUSTOM_ID, 'g'))].map(match => match[0]))];
   const ids = [];
   let rest = text;
   const range = /#(\d+)\s*[–—-]\s*#(\d+)/;
@@ -1184,14 +1194,14 @@ function blockProblems(blocks, tests) {
     seen.add(key);
     if (!block.covers) problems.push(`planned block has no Covers: "${block.title}"`);
     else if (!COVERS.test(block.covers))
-      problems.push(`Covers must be a GitLab issue (#…) or none: "${block.title}" (${block.covers})`);
+      problems.push(`Covers must be requirement ids or none: "${block.title}" (${block.covers})`);
     if (!block.oracle) problems.push(`planned block has no Oracle: "${block.title}"`);
     for (const line of block.expected) {
-      if (ACTION.test(line))
+      if (ACTION?.test(line))
         problems.push(`expected result is an action, so it belongs in Steps: "${block.title}" — ${line}`);
     }
     const test = byTitle.get(key);
-    if (!test) continue;
+    if (!test || STEP_AGREEMENT === 'off') continue;
     const wanted = [...block.steps, ...block.expected];
     const got = test.steps;
     const same =
@@ -1357,6 +1367,17 @@ export const DEFAULTS = Object.freeze({
     unclaimedTests: [],
     // Null writes no file. A repository sets a repo-relative path to opt in.
     coverage: null,
+    // One requirement id as a RegExp source. Null means `#142` or `group/project#142`, with ranges.
+    requirementId: null,
+    // Actors whose action in an expected result is a misplaced step. Empty turns the check off.
+    actors: ['visitor', 'client'],
+    // 'strict': a block's steps and expected results equal its test's test.step titles. 'off': titles only.
+    stepAgreement: 'strict',
+  },
+  // Practice skills the agents consult; the kit names no style. Null: the agents' neutral defaults.
+  practices: {
+    scenarioStyle: null,
+    specSource: null,
   },
   mutationAudit: {
     project: 'chromium',
@@ -1410,12 +1431,32 @@ function validate(config) {
   if (!Array.isArray(config.specCheck.unclaimedTests)) throw new Error('specCheck.unclaimedTests must be an array');
   config.specCheck.unclaimedTests.forEach((p, i) => assertRelative(`specCheck.unclaimedTests[${i}]`, p));
   if (config.specCheck.coverage !== null) assertRelative('specCheck.coverage', config.specCheck.coverage);
+  const { requirementId, actors, stepAgreement } = config.specCheck;
+  if (requirementId !== null) {
+    if (typeof requirementId !== 'string' || requirementId === '') {
+      throw new Error('specCheck.requirementId must be a RegExp source or null');
+    }
+    try {
+      new RegExp(requirementId);
+    } catch (error) {
+      throw new Error(`specCheck.requirementId is not a valid RegExp: ${error.message}`);
+    }
+  }
+  if (!Array.isArray(actors) || actors.some(actor => typeof actor !== 'string' || !actor)) {
+    throw new Error('specCheck.actors must be an array of names');
+  }
+  if (!['strict', 'off'].includes(stepAgreement)) throw new Error("specCheck.stepAgreement must be 'strict' or 'off'");
   if (!Array.isArray(config.protectedPaths)) throw new Error('protectedPaths must be an array');
   config.protectedPaths.forEach((entry, i) => {
     if (!isObject(entry) || typeof entry.glob !== 'string' || typeof entry.reason !== 'string') {
       throw new Error(`protectedPaths[${i}] must be { "glob": "...", "reason": "..." }`);
     }
   });
+  for (const [key, value] of Object.entries(config.practices)) {
+    if (value !== null && (typeof value !== 'string' || value === '')) {
+      throw new Error(`practices.${key} must be a skill name or null`);
+    }
+  }
   if (!Array.isArray(config.mutationAudit.allowedEnvs)) throw new Error('mutationAudit.allowedEnvs must be an array');
   if (!Array.isArray(config.integrations) || config.integrations.some(name => typeof name !== 'string' || !name)) {
     throw new Error('integrations must be an array of skill names');
@@ -1564,7 +1605,9 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
         },
         "sharedTests": {
           "type": "array",
-          "items": { "$ref": "#/$defs/relPath" },
+          "items": {
+            "$ref": "#/$defs/relPath"
+          },
           "default": [],
           "description": "Test folders outside featureTests that hold cross-cutting slices (for example layout or accessibility). The generator, API tester, healer and flake hunter may also write there."
         }
@@ -1623,8 +1666,51 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
           "description": "Test path prefixes that no feature spec has to claim."
         },
         "coverage": {
-          "anyOf": [{ "type": "null" }, { "$ref": "#/$defs/relPath" }],
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/relPath"
+            }
+          ],
           "description": "Repo-relative JSON file listing each requirement, the scenarios that cite it, the test that implements it, and the gaps. Null writes nothing. --feature still writes every feature."
+        },
+        "requirementId": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "One requirement id as a RegExp source, for Covers: lines and the Coverage table, for example \"[A-Z][A-Z0-9]+-\\d+\" for keys such as SHOP-12. Null means #142 or group/project#142, with #10–#12 ranges."
+        },
+        "actors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "default": ["visitor", "client"],
+          "description": "Actors whose action in an expected-result bullet is reported as a misplaced step. An empty list turns the check off."
+        },
+        "stepAgreement": {
+          "enum": ["strict", "off"],
+          "default": "strict",
+          "description": "strict: a planned block's steps and expected results must equal its test's test.step titles. off: only titles and traceability are checked, for suites that do not mirror steps in test.step."
+        }
+      }
+    },
+    "practices": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Practice skills the agents consult. The kit names no style: each is a skill the repository provides (in its own skills folder or from an optional plugin), or null.",
+      "properties": {
+        "scenarioStyle": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Skill for how scenario titles, steps and expected results are worded (for example a BDD or an arrange-act-assert skill). Null: titles state one observable behaviour, steps are actions and expected results are observations."
+        },
+        "specSource": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Skill describing the product specification format /test-specify imports from (for example Spec Kit or OpenSpec): where acceptance criteria and their ids are, and what marks one withdrawn. Null: the command's generic rules."
         }
       }
     },

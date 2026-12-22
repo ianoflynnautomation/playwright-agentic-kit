@@ -1,8 +1,20 @@
 {
   "plugins": {
+    "pw-agentic-bdd": {
+      "budget": 300,
+      "alwaysOn": 153
+    },
     "pw-agentic-core": {
       "budget": 3000,
-      "alwaysOn": 2806
+      "alwaysOn": 2720
+    },
+    "pw-agentic-quality": {
+      "budget": 400,
+      "alwaysOn": 264
+    },
+    "pw-agentic-specs": {
+      "budget": 400,
+      "alwaysOn": 232
     },
     "pw-agentic-squash": {
       "budget": 300,

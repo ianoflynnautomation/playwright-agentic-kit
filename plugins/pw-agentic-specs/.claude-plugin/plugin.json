@@ -1,0 +1,13 @@
+{
+  "name": "pw-agentic-specs",
+  "version": "0.1.0",
+  "description": "Optional spec-source pack for pw-agentic-core: skills that read Spec Kit and OpenSpec specifications as the source of acceptance criteria. Name one as practices.specSource in agentic.config.json.",
+  "author": {
+    "name": "ianoflynnautomation",
+    "url": "https://github.com/ianoflynnautomation"
+  },
+  "keywords": ["playwright", "spec-kit", "openspec", "spec-driven", "spec-source"],
+  "license": "MIT",
+  "homepage": "https://github.com/ianoflynnautomation/playwright-agentic-kit",
+  "repository": "https://github.com/ianoflynnautomation/playwright-agentic-kit"
+}

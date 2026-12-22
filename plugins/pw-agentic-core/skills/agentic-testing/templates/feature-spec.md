@@ -32,7 +32,7 @@ requirement issue. See the templates README in `{specTemplates}`.
 
 <!--
 Numbered titles are the Playwright test titles, in file order.
-(@smoke) marks the critical journey. (@mobile) marks a phone-only test.
+A trailing (`@tag`) notes a tag from the suite's own scheme (for example a critical-path tag).
 A data-driven title uses one <placeholder> per ${} in the test.
 -->
 
@@ -82,7 +82,7 @@ Group blocks under a ### heading when they share setup, and write that setup onc
   - Then <one observable outcome>
 - Why: <One sentence: what breaks for the visitor, and why no other test would catch it.>
 
-Test design: UI · @acceptance · `SEEDED_*` · not mocked · default seed
+Test design: UI · <tags> · `SEEDED_*` · not mocked · default seed
 
 ## Held for a product decision
 

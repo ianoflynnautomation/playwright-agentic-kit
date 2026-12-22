@@ -46,6 +46,8 @@ function* files(dir) {
  */
 const CORE_ONLY_TERMS = [
   ['optional integration named in core (use {integrations})', /squash|trace-correlat|\btempo\b/i],
+  ['practice pack named in core (use {scenarioStyle} or {specSource})', /playwright-bdd|pw-agentic-bdd|pw-agentic-specs|speckit-spec-source|openspec-spec-source|pw-agentic-quality|visual-testing|accessibility-testing/],
+  ['issue tracker named in core (say "requirement id" or "the tracker")', /\bGitLab\b|\bJira\b/],
 ];
 const CORE_PATHS = [`plugins${path.sep}pw-agentic-core${path.sep}`, `adapters${path.sep}`, `packages${path.sep}`];
 

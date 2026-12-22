@@ -8,10 +8,13 @@
  * `*.spec.ts` under `tests/` must be claimed by exactly one spec, and must start with
  * `// spec: specs/features/<name>.md` (Playwright's test-agent convention) naming it.
  *
- * Every `####` block under `## Planned` must have `Covers:` (a GitLab issue id
- * `#142`, or `none`) and `Oracle:`. An expected-result bullet
- * that is a visitor action fails. When a block and a test share a title, the block's
- * steps then expected results must equal that test's `test.step` titles. Numbered
+ * Every `####` block under `## Planned` must have `Covers:` (one or more requirement
+ * ids, or `none`) and `Oracle:`. An id is `#142` or `group/project#142` by default;
+ * specCheck.requirementId sets another pattern (for example `[A-Z][A-Z0-9]+-\d+`).
+ * An expected-result bullet that is an action by one of specCheck.actors fails (an empty
+ * list turns this off). When a block and a test share a title, the block's steps then
+ * expected results must equal that test's `test.step` titles, unless
+ * specCheck.stepAgreement is `off`. Numbered
  * scenarios with no block are grandfathered. A spec whose scenarios are all still
  * under Planned (no numbered titles, and no *.spec.ts in the slice yet) is allowed:
  * the title is listed in the same change as its test.
@@ -45,10 +48,16 @@ const TEMPLATES_README = `${config.paths.specTemplates.replace(/\/+$/, '')}/READ
 const SPECS_DIR = path.join(ROOT, SPECS_REL);
 const TESTS_DIR = path.join(ROOT, TESTS_REL);
 const UNCLAIMED_OK = config.specCheck.unclaimedTests;
-const ONE_COVER = /(?:#\d+|(?:[\w.-]+\/)*[\w.-]+#\d+)/;
+const CUSTOM_ID = config.specCheck.requirementId;
+const ONE_COVER = CUSTOM_ID ? new RegExp(`(?:${CUSTOM_ID})`) : /(?:#\d+|(?:[\w.-]+\/)*[\w.-]+#\d+)/;
 const COVERS = new RegExp(`^(?:${ONE_COVER.source})(?:\\s*,\\s*${ONE_COVER.source})*$|^none\\b`);
-const ACTION =
-  /^(?:And|Then|But) the (?:visitor|client) (?:goes|searches|filters|chooses|switches|retries|reloads|clears|opens|follows|reads)\b/;
+const ACTORS = config.specCheck.actors.map(actor => actor.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+const ACTION = ACTORS.length
+  ? new RegExp(
+      `^(?:And|Then|But) the (?:${ACTORS.join('|')}) (?:goes|searches|filters|chooses|switches|retries|reloads|clears|opens|follows|reads)\\b`,
+    )
+  : null;
+const STEP_AGREEMENT = config.specCheck.stepAgreement;
 
 const args = process.argv.slice(2);
 let onlyFeature = null;
@@ -122,6 +131,7 @@ function sectionBody(md, heading) {
 }
 
 function requirementIds(text) {
+  if (CUSTOM_ID) return [...new Set([...text.matchAll(new RegExp(CUSTOM_ID, 'g'))].map(match => match[0]))];
   const ids = [];
   let rest = text;
   const range = /#(\d+)\s*[–—-]\s*#(\d+)/;
@@ -379,14 +389,14 @@ function blockProblems(blocks, tests) {
     seen.add(key);
     if (!block.covers) problems.push(`planned block has no Covers: "${block.title}"`);
     else if (!COVERS.test(block.covers))
-      problems.push(`Covers must be a GitLab issue (#…) or none: "${block.title}" (${block.covers})`);
+      problems.push(`Covers must be requirement ids or none: "${block.title}" (${block.covers})`);
     if (!block.oracle) problems.push(`planned block has no Oracle: "${block.title}"`);
     for (const line of block.expected) {
-      if (ACTION.test(line))
+      if (ACTION?.test(line))
         problems.push(`expected result is an action, so it belongs in Steps: "${block.title}" — ${line}`);
     }
     const test = byTitle.get(key);
-    if (!test) continue;
+    if (!test || STEP_AGREEMENT === 'off') continue;
     const wanted = [...block.steps, ...block.expected];
     const got = test.steps;
     const same =

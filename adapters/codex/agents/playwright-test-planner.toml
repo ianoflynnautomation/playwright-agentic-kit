@@ -50,7 +50,7 @@ Read the applicable sources before planning:
 
 - `AGENTS.md`
 - the `{conventionsSkill}` skill
-- the `playwright-bdd` skill, when naming a scenario or a step
+- the `{scenarioStyle}` skill, when naming a scenario or a step (when it is `null`, the neutral wording in the shared policy)
 - `{specTemplates}/feature-spec.md`
 - `{specTemplates}/README.md`
 - `{featureSpecs}/<feature>.md`
@@ -193,16 +193,16 @@ Use this structure:
   - And a product with stock in any size has no mark
 - Why: A shopper should not discover at checkout that the product cannot be bought.
 
-Test design: UI · @acceptance · `SEEDED_SOLD_OUT_PRODUCT` · not mocked · default seed
+Test design: UI · <tags the suite requires> · `SEEDED_SOLD_OUT_PRODUCT` · not mocked · default seed
 ```
 
 Scenario contract:
 
-- **Title:** follow `playwright-bdd/SKILL.md`.
+- **Title:** follow `{scenarioStyle}` (when it is `null`, one observable behaviour of one actor).
 - **Covers:** verified requirement ID from the tracker, or `none` with a reason.
 - **Oracle:** seeded record, product rule or fixed mock body.
-- **Steps:** Given, When and And.
-- **Expected results:** Then and And; one observable outcome per bullet.
+- **Steps:** the actions, worded as `{scenarioStyle}` says (the example uses a Given/When/Then style).
+- **Expected results:** one observable outcome per bullet.
 - **Why:** one sentence explaining visitor risk.
 - **Test design:** UI/API ownership, tags, seed, mocks and essential technical
   context.

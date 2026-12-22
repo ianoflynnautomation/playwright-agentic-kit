@@ -6,16 +6,40 @@
   },
   "metadata": {
     "description": "Spec-driven Playwright testing agents with an orchestrator, guardrail hooks and shared skills.",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "plugins": [
     {
       "name": "pw-agentic-core",
       "source": "./plugins/pw-agentic-core",
-      "description": "Eight Playwright test agents, the cover-spec, resume-spec, triage, audit and explore orchestrators, the five test-* spec-driven phase commands, the shared agent policy and hand-off contract, guardrail hooks and six generic Playwright skills.",
-      "version": "1.2.0",
+      "description": "Eight Playwright test agents, the cover-spec, resume-spec, triage, audit and explore orchestrators, the five test-* spec-driven phase commands, the shared agent policy and hand-off contract, guardrail hooks and generic Playwright and test-design skills.",
+      "version": "1.3.0",
       "category": "testing",
       "keywords": ["playwright", "testing", "agents", "spec-driven"]
+    },
+    {
+      "name": "pw-agentic-bdd",
+      "source": "./plugins/pw-agentic-bdd",
+      "description": "Optional scenario-style pack for pw-agentic-core: declarative Given/When/Then wording (playwright-bdd).",
+      "version": "0.1.0",
+      "category": "testing",
+      "keywords": ["playwright", "bdd", "gherkin", "scenario-style"]
+    },
+    {
+      "name": "pw-agentic-specs",
+      "source": "./plugins/pw-agentic-specs",
+      "description": "Optional spec-source pack for pw-agentic-core: read Spec Kit or OpenSpec specifications as the source of acceptance criteria.",
+      "version": "0.1.0",
+      "category": "testing",
+      "keywords": ["playwright", "spec-kit", "openspec", "spec-source"]
+    },
+    {
+      "name": "pw-agentic-quality",
+      "source": "./plugins/pw-agentic-quality",
+      "description": "Optional quality pack for pw-agentic-core: visual and design QA, and accessibility testing.",
+      "version": "0.1.0",
+      "category": "testing",
+      "keywords": ["playwright", "visual-testing", "accessibility"]
     },
     {
       "name": "pw-agentic-squash",

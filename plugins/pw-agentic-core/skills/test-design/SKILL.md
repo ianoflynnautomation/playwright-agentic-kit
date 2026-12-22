@@ -1,19 +1,24 @@
 ---
-name: playwright-spec-practices
-description: How a Playwright spec file should be structured, what stays in the file, and how to tell an agent-written test would fail for real. Use when creating, splitting, or reviewing a *.spec.ts file, or when deciding where a helper, constant, or setup belongs. For scenario wording see playwright-bdd. For TypeScript types, factories, and locators see playwright-typescript-standards.
+name: test-design
+description: >-
+  Style-neutral test principles: independent oracles, tests that can fail, cheapest
+  layer, isolation, determinism, flakes, diagnostics, judging agent-written tests. Use
+  when planning, writing, healing or reviewing any test.
 metadata:
   author: ianoflynnautomation
 ---
 
-# Playwright spec file best practices
+# Test design
 
-A spec file is **documentation of behaviour that happens to execute**. A reader should
-understand what the product does from the spec alone, without opening the helpers,
-and a failure should point to a single broken behaviour.
+A test is **documentation of behaviour that happens to execute**. A reader should
+understand what the product does from the test alone, and a failure should point to a
+single broken behaviour.
 
-These guidelines are general. A repository's own conventions (AGENTS.md, local
-skills) win where they are more specific. Related skills: `playwright-typescript-standards`
-(code-level rules) and `playwright-bdd` (titles and Given/When/Then wording).
+These principles hold whatever the suite's style: BDD or arrange-act-assert wording,
+page objects or another pattern, Spec Kit, OpenSpec or no spec framework. A
+repository's own conventions (AGENTS.md, local skills) win where they are more
+specific. Related skills: `playwright-typescript-standards` (code and spec-file
+structure) and the repository's scenario-style skill (`practices.scenarioStyle`).
 
 ## Critical rules
 
@@ -28,7 +33,7 @@ skills) win where they are more specific. Related skills: `playwright-typescript
    in specs is fine if each test reads top-to-bottom on its own. Remove duplication
    by moving _mechanics_ into helpers, never by hiding the _scenario_.
 5. **Test behaviours, not pages or methods.** One test per rule or outcome; name it
-   after the behaviour (see `playwright-bdd`).
+   after the behaviour, in the suite's scenario style.
 6. **Deterministic or deleted.** A test that passes or fails without a code change is
    a defect. Fix it, quarantine it with an owner and a deadline, or delete it.
 7. **Set up through the fastest reliable channel.** Arrange via API, seeding, or
@@ -57,13 +62,14 @@ consults before deciding whether the app or the test is wrong.
   planned block without a numbered title is work not yet done. That one rule makes
   "is this covered?" a text diff instead of an opinion.
 - **Every scenario names four things**: the acceptance criterion it covers
-  (`Covers: AC-…`, or `none` with the risk), the data it uses, whether it mocks and
+  (`Covers:` its requirement id, or `none` with the risk), the data it uses, whether it mocks and
   why, and its **oracle**. Writing the oracle down is what exposes a test that would
   re-derive the expected value from the app.
 - **Steps and expected results, separately.** Each expected result is one observable
-  outcome and becomes exactly one assertion. Step wording is the `playwright-bdd`
-  skill: declarative Given/When/Then, with no selectors, URLs, status codes, or field
-  names. The generator turns each step into a `test.step` with the same wording.
+  outcome and becomes exactly one assertion. Step wording follows the suite's
+  scenario style, and is declarative in every style: no selectors, URLs, status codes,
+  or field names. When the suite mirrors steps in code, each step becomes a
+  `test.step` with the same wording.
 - **Tests point back.** A generated test starts with `// spec:` and `// seed:`
   comments naming the plan and the seed it was built from, and the drift check
   verifies the reference.
@@ -80,83 +86,6 @@ consults before deciding whether the app or the test is wrong.
   two layers do not both pay for it and no layer assumes another has it. A suite
   that owns only the top tier names the cheaper tier and the repository that
   owns it. It does not add that test.
-
-## What lives where
-
-| Belongs in the spec                                  | Moves out of the spec                                          |
-| ---------------------------------------------------- | -------------------------------------------------------------- |
-| `test.describe` / `test` blocks, titles, tags        | Page objects and component objects (`pages/`)                  |
-| `test.step` phases (Given / When / Then)             | Locators and selector strings (page objects)                   |
-| Calls to fixtures, page objects, API clients         | Data factories and faker usage (`testdata/`, `factories/`)     |
-| The specific values that make this scenario distinct | Seeded fixture constants shared by several specs               |
-| File-scoped `test.use({...})` overrides              | Route mocks and mock bodies (`mocks.ts`, JSON fixtures)        |
-| Small, file-local constants that name test intent    | Assertion helpers used by more than one spec                   |
-|                                                      | Waiting / retry / polling helpers (support layer)              |
-|                                                      | Environment config, URLs, credentials (config + env)           |
-|                                                      | Expected-value calculations (mappers, e.g. `cardFromDto(dto)`) |
-
-Rules of thumb:
-
-- **Used twice → extract it.** A helper copied into a second spec moves to the
-  feature folder; used by a second feature, it moves to a shared support module.
-- **Never export from a spec file**, and never import one spec from another. Spec
-  files are leaves; Playwright may load them in any order and on any worker.
-- **No top-level side effects** in spec files (network calls, file writes, `faker.seed`
-  at module scope). Module code runs once per worker at collection time, not per test.
-- **File-local constants are fine** when they name intent
-  (`const otherCategoryProduct = SEEDED_PRODUCT_RAIN_JACKET;`). Anything computed belongs in a mapper
-  or factory.
-- **Expected values come from the same source of truth as the inputs.** Derive the
-  expected card from the seeded record with a mapper rather than retyping strings.
-  The mapper encodes the _spec's_ rendering rule (format, label, link shape), never
-  the app's calculation. If the spec says "price per day" and the app multiplies by
-  the number of days, a mapper that also multiplies hides the bug; a literal from
-  the seeded record would have caught it.
-
-Suggested layout (adapt names to the project):
-
-```
-tests/
-  <feature>/
-    <feature>.ui.spec.ts         # behaviours only
-    <feature>.api.spec.ts
-    fixtures.ts                  # extends the base test with this feature's objects
-    mocks.ts                     # route mocks for hard-to-reproduce states
-    testdata/                    # seeded constants, factories, JSON bodies
-src/
-  pages/<feature>/               # page objects, constants, card readers, mappers
-  api/<feature>/                 # API clients, types, schemas
-  support/                       # cross-feature helpers (waits, assertions, auth)
-```
-
-## DAMP specs: readable without opening helpers
-
-```ts
-// Too DRY: the scenario is hidden in a helper; a failure says nothing.
-test('search works', async ({ page }) => {
-  await runSearchScenario(page, 'products', 'partial');
-});
-
-// Too WET: mechanics leak into the spec.
-test('visitor should find a product by part of its name', async ({ page }) => {
-  await page.goto('/products');
-  await page.getByTestId('search-input').fill('Trail');
-  await expect(page.getByTestId('products-list-item')).toHaveCount(1);
-});
-
-// DAMP: the scenario is visible; the mechanics are not.
-test('visitor should find a product by part of its name', async ({ productsPage }) => {
-  await test.step('When a visitor opens Products', () => productsPage.goTo());
-  await test.step(`And the visitor searches for "${partialName}"`, () => productsPage.searchFor(partialName));
-  await test.step('Then only that product is listed', async () => {
-    await productsPage.expectResultCount(1);
-    await productsPage.expectCardData(expectedCard);
-  });
-});
-```
-
-Do not create "scenario helpers" that run a whole test (`runSearchScenario`,
-`doCheckoutFlow`). Extract steps, not stories.
 
 ## No logic in tests
 
@@ -241,10 +170,8 @@ for (const { label, value } of invalidPageSizes) {
 
 ## Tags and test tiers
 
-- Tag at `describe` level for feature and layer (`@checkout`, `@ui`, `@api`) and at
-  test level for tier (`@smoke`, `@regression`).
-- **Smoke** = a small set of critical user journeys that must pass on every deploy.
-  Keep it small; a slow smoke tier stops being run.
+- Use the suite's own tag scheme for feature, layer and tier. Whatever the names, keep
+  the critical-path tier (often called smoke) small: a slow critical tier stops being run.
 - Select by tag with `--grep` / project `grep`; never by editing specs or using
   `test.only`.
 - `test.only` and unconditional `test.skip` are blocked by lint and CI
@@ -257,7 +184,7 @@ suite people don't trust gets ignored.
 
 - **Retries are a signal, not a fix.** Allow a small number of retries in CI and report
   "flaky" (passed on retry) as a distinct, tracked outcome.
-- **Quarantine, don't ignore.** Tag a known-flaky test (e.g. `@quarantine`), exclude it
+- **Quarantine, don't ignore.** Tag a known-flaky test as the suite defines, exclude it
   from gating runs, open a ticket with an owner, and fix or delete it within a fixed
   window. Keep the quarantine list short and visible.
 - **Fix the cause, not the timeout.** Raising a timeout or adding a retry around one
@@ -324,7 +251,7 @@ human in a hurry.
 
 | Failure mode               | What it looks like                                                                             | Check                                                            |
 | -------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Overclaiming title         | "visitor should see the product's details" but Then only checks the card is visible            | Every noun in the title has an assertion                         |
+| Overclaiming title         | "visitor should see the product's details" but the assertion only checks the card is visible   | Every noun in the title has an assertion                         |
 | Cannot fail                | `expect(list).toBeVisible()` on a container that always renders; `toHaveCount` after no action | Break the behaviour (or run a mutant) and confirm the test fails |
 | Oracle copied from the app | Expected value computed the same way the component computes it                                 | Expected values trace to the spec or the seeded record           |
 | Mocking the happy path     | `route.fulfill` so the assertion is about the mock, not the product                            | Mocks only for states that cannot be seeded                      |
@@ -342,11 +269,10 @@ audit is the most valuable review input there is.
 
 ## Spec review checklist
 
-- [ ] The title is in the living spec, character for character, with its AC-ID and oracle.
+- [ ] The title is in the living spec, character for character, with its requirement id and oracle.
 - [ ] Someone saw the test fail: against missing behaviour, a mutant, or a broken assertion.
 - [ ] Expected values trace to the spec or the seeded record, not to the app's own calculation.
-- [ ] The file only declares tests; no exported helpers, selectors, or factories.
-- [ ] Reading the spec alone explains what each test proves (DAMP).
+- [ ] Reading the test alone explains what it proves.
 - [ ] No `if` / `try` / computed expectations in test bodies; loops only generate tests.
 - [ ] Each test owns or selects its data, runs alone and in parallel, and cleans up via
       fixtures.

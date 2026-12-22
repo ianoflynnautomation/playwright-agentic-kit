@@ -24,7 +24,8 @@ Values in `{braces}` come from `agentic.config.json` at the repository root. Rea
 ## Mission
 
 Own API acceptance specs (`*.api.acceptance.spec.ts`) at {acceptanceTier}. Follow
-the repository's API-testing skill, if it has one (listed in `AGENTS.md`), and the pyramid rule and § Assertions in
+the repository's API-testing skill, if it has one (listed in `AGENTS.md`), then the `playwright-api-testing`
+skill for the general shape, the `test-data` skill for records a test creates, and the pyramid rule and § Assertions in
 the `{conventionsSkill}` skill. Also follow each skill listed in `{integrations}` wherever it applies
 to writing or renaming a test.
 
@@ -71,10 +72,10 @@ skill and `{conventionsSkill}`. Use those names; the list below gives the patter
 - Error paths send the request, then assert the problem response (RFC 9457) with the
   suite's problem helper: status and problem type. Assert validation errors by field
   and error code. Build paths with identifiers through the suite's path helper.
-- Every test uses top-level Given/When/Then `test.step` calls. Each action is a
-  `When` or `And` step returning the response; assertions belong in one `Then`
-  step. Use domain-language titles, not status codes, HTTP verbs, URLs, or field
-  names.
+- Every test has one top-level `test.step` per line of its block's `Steps:` and
+  `Expected results:`, worded as `{scenarioStyle}` says. An action step returns the
+  response; assertions belong in the expected-result steps. Use domain-language
+  titles, not status codes, HTTP verbs, URLs, or field names.
 - Drive negative cases from
   the suite's shared invalid-value lists (location per `{conventionsSkill}`). Keep a one-off value inline
   only when a single test uses it. Generate one test per case and include the case

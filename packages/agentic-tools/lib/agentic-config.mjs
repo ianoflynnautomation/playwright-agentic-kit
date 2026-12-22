@@ -42,6 +42,17 @@ export const DEFAULTS = Object.freeze({
     unclaimedTests: [],
     // Null writes no file. A repository sets a repo-relative path to opt in.
     coverage: null,
+    // One requirement id as a RegExp source. Null means `#142` or `group/project#142`, with ranges.
+    requirementId: null,
+    // Actors whose action in an expected result is a misplaced step. Empty turns the check off.
+    actors: ['visitor', 'client'],
+    // 'strict': a block's steps and expected results equal its test's test.step titles. 'off': titles only.
+    stepAgreement: 'strict',
+  },
+  // Practice skills the agents consult; the kit names no style. Null: the agents' neutral defaults.
+  practices: {
+    scenarioStyle: null,
+    specSource: null,
   },
   mutationAudit: {
     project: 'chromium',
@@ -95,12 +106,32 @@ function validate(config) {
   if (!Array.isArray(config.specCheck.unclaimedTests)) throw new Error('specCheck.unclaimedTests must be an array');
   config.specCheck.unclaimedTests.forEach((p, i) => assertRelative(`specCheck.unclaimedTests[${i}]`, p));
   if (config.specCheck.coverage !== null) assertRelative('specCheck.coverage', config.specCheck.coverage);
+  const { requirementId, actors, stepAgreement } = config.specCheck;
+  if (requirementId !== null) {
+    if (typeof requirementId !== 'string' || requirementId === '') {
+      throw new Error('specCheck.requirementId must be a RegExp source or null');
+    }
+    try {
+      new RegExp(requirementId);
+    } catch (error) {
+      throw new Error(`specCheck.requirementId is not a valid RegExp: ${error.message}`);
+    }
+  }
+  if (!Array.isArray(actors) || actors.some(actor => typeof actor !== 'string' || !actor)) {
+    throw new Error('specCheck.actors must be an array of names');
+  }
+  if (!['strict', 'off'].includes(stepAgreement)) throw new Error("specCheck.stepAgreement must be 'strict' or 'off'");
   if (!Array.isArray(config.protectedPaths)) throw new Error('protectedPaths must be an array');
   config.protectedPaths.forEach((entry, i) => {
     if (!isObject(entry) || typeof entry.glob !== 'string' || typeof entry.reason !== 'string') {
       throw new Error(`protectedPaths[${i}] must be { "glob": "...", "reason": "..." }`);
     }
   });
+  for (const [key, value] of Object.entries(config.practices)) {
+    if (value !== null && (typeof value !== 'string' || value === '')) {
+      throw new Error(`practices.${key} must be a skill name or null`);
+    }
+  }
   if (!Array.isArray(config.mutationAudit.allowedEnvs)) throw new Error('mutationAudit.allowedEnvs must be an array');
   if (!Array.isArray(config.integrations) || config.integrations.some(name => typeof name !== 'string' || !name)) {
     throw new Error('integrations must be an array of skill names');

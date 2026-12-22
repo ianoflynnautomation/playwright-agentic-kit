@@ -1,6 +1,6 @@
 ---
 name: playwright-bdd
-description: Declarative, user-perspective wording for Playwright acceptance scenarios. Use when writing or reviewing test titles, test.step titles, or .feature files. Do not use for TypeScript style (playwright-typescript-standards) or for what belongs in a spec file (playwright-spec-practices).
+description: Declarative, user-perspective wording for Playwright acceptance scenarios. Use when writing or reviewing test titles, test.step titles, or .feature files. Name it in agentic.config.json as practices.scenarioStyle to make the kit's agents use it. Do not use for TypeScript style or spec-file structure (playwright-typescript-standards) or for test-design principles (test-design).
 metadata:
   author: ianoflynnautomation
 ---

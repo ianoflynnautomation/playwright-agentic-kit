@@ -55,9 +55,12 @@ request to implement the block as its approval.
 Before writing, open one skill for the decision in front of you:
 
 - Suite rules: `AGENTS.md` and the `{conventionsSkill}` skill
-- Naming a title or a step: the `playwright-bdd` skill
-- What stays in the spec file: the `playwright-spec-practices` skill
+- Naming a title or a step: the `{scenarioStyle}` skill (when it is `null`, the neutral wording in the shared policy)
+- Whether the test can fail, isolation and determinism: the `test-design` skill
 - A factory, fixture, or locator: the `playwright-typescript-standards` skill
+- Data the test reads or creates: the `test-data` skill
+- A mock for an empty, error or multi-page state: the `network-mocking` skill
+- A screenshot, aria snapshot or accessibility scan: the repository's visual or accessibility skill, when it has one
 - Selectors or fixtures this repository defines: those skills, when `AGENTS.md` lists them
 - An enabled integration: the matching skill in `{integrations}`, for what it adds when a test is written
 

@@ -66,7 +66,7 @@ the build when the two drift apart.
 1. From your repository's root, add the marketplace and install the core plugin:
 
    ```sh
-   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.2.0" --scope project
+   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.3.0" --scope project
    claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
    ```
 
@@ -78,7 +78,7 @@ the build when the two drift apart.
 
    ```json
    {
-     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v1.2.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
+     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v1.3.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
      "paths": { "featureSpecs": "specs/features", "featureTests": "tests/features" },
      "playwright": { "uiConfig": "playwright.config.ts", "seedProject": "chromium" },
      "commands": { "specCheck": "npm run spec:check", "lint": "npm run lint" },
@@ -107,6 +107,12 @@ The agents do better with an `AGENTS.md` and two skills of your own, named in
 your environments run. See
 [what a repository provides](plugins/pw-agentic-core/README.md#what-a-repository-provides).
 
+The kit prescribes no scenario style, spec framework, design pattern or tag scheme. Name
+the skills that hold your team's choices in `practices` (`scenarioStyle`, `specSource`),
+from your own skills folder or an optional plugin such as `pw-agentic-bdd` or `pw-agentic-specs`. With none
+named, the agents use neutral defaults. The spec checker's id pattern, actors and step
+matching are set under `specCheck`.
+
 ## Agents
 
 | Agent                           | Use it to                                                          |
@@ -125,6 +131,9 @@ your environments run. See
 | Path                                                                 | Contents                                                                                                               |
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [`plugins/pw-agentic-core`](plugins/pw-agentic-core/README.md)       | Agents, `/cover-spec`, `/resume-spec`, the `/test-*` phases, `/triage`, `/audit`, `/explore`, hooks, policy and skills |
+| [`plugins/pw-agentic-bdd`](plugins/pw-agentic-bdd/README.md)         | Optional: a BDD scenario-style skill (`playwright-bdd`)                                                                |
+| [`plugins/pw-agentic-specs`](plugins/pw-agentic-specs/README.md)     | Optional: spec-source skills for Spec Kit and OpenSpec                                                                 |
+| [`plugins/pw-agentic-quality`](plugins/pw-agentic-quality/README.md) | Optional: visual and design QA, and accessibility testing                                                              |
 | [`plugins/pw-agentic-squash`](plugins/pw-agentic-squash/README.md)   | Optional: Squash TM test-management integration                                                                        |
 | [`plugins/pw-agentic-tracing`](plugins/pw-agentic-tracing/README.md) | Optional: join failed attempts to backend traces or logs                                                               |
 | [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic-spec-check` and `agentic-mutation-audit` CLIs                                                             |

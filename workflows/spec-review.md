@@ -41,7 +41,7 @@ Read, in this order:
    (`references/policy.md` in the `agentic-testing` skill).
 2. `AGENTS.md`, then the shared agent policy.
 3. `.github/aw/instructions.md`, if present: this repository's extra review rules.
-4. The `{conventionsSkill}` skill and the `playwright-bdd` skill.
+4. The `{conventionsSkill}` skill and the `{scenarioStyle}` skill, when set.
 5. `{featureSpecs}/<feature>.md` for each touched feature, and its tests under
    `{featureTests}/<feature>/`.
 

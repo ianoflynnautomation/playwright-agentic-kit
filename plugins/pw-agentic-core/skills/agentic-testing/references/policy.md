@@ -61,6 +61,8 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 | `{mutationAudit}`           | `commands.mutationAudit`                      | Mutation audit runner                         |
 | `{integrations}`            | `integrations`                                | Enabled optional integration skills           |
 | `{conventionsSkill}`        | `project.conventionsSkill`                    | Skill with this suite's test conventions      |
+| `{scenarioStyle}`           | `practices.scenarioStyle`                     | Skill for scenario wording (or `null`)        |
+| `{specSource}`              | `practices.specSource`                        | Skill for the product spec format             |
 | `{environmentsSkill}`       | `project.environmentsSkill`                   | Skill with environments, health checks and CI |
 | `{acceptanceTier}`          | `project.acceptanceTier`                      | The only test tier this suite adds            |
 | `{appRepository}`           | `project.appRepository`                       | Where lower-tier recommendations go           |
@@ -69,11 +71,15 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 
 Preflight commands are listed in `project.preflight` (missing means none); the required repeat count is `project.repeatEach`. If a value an instruction needs is missing or `null`, stop and report it instead of guessing.
 
-Four values are optional, and `null` means the repository has none:
+Six values are optional, and `null` means the repository has none:
 
 - `{conventionsSkill}` or `{environmentsSkill}` is `null`: the repository has no overlay skill of that kind. Follow `AGENTS.md`, the repository's own documentation and the kit's skills instead, and do not stop. Where an instruction needs a fact only that skill would give (for example, a health check), say in the hand-off that it was not available.
 - `{issueRepository}` is `null`: do not file an issue. Report a confirmed application defect in the hand-off.
 - `{appSpecs}` is `null`: there is no separate application specification. Use the feature spec and the application source.
+- `{scenarioStyle}` is `null`: word scenarios neutrally. A title states one observable behaviour of one actor; steps are actions; each expected result is one observation; nothing names a selector, URL or implementation detail. Follow `AGENTS.md` and `{conventionsSkill}` where they say more.
+- `{specSource}` is `null`: read a product specification by its own headings. Take each acceptance criterion with the id the document gives it, and treat one the document marks withdrawn, removed or superseded as withdrawn.
+
+The kit prescribes no scenario style, spec format, design pattern or tag scheme. Those choices belong to the repository: a skill it names in `practices`, its `{conventionsSkill}`, or `AGENTS.md`.
 
 ## 2b. Optional integrations
 

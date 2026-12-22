@@ -18,7 +18,7 @@ A feature spec is the visitor-observable behaviour and the index of the tests th
 - A `####` block under `## Planned` with no numbered title is work not yet done. Keep the block after the test exists. The healer and the reviewer read it.
 - `Covers:` is the requirement issue (`#142` in your requirements tracker), or `none` with the reason. The epic (`&<n>`) stays on the **Requirements** line. Never cite an epic, and never invent an id.
 - `Oracle:` says where the expected value comes from, independently of the app. The seeded record, a rule in the app spec, or a fixed mock body. A calculation shared with the app is not an oracle. For example, if the app multiplies a per-day price by the number of days and still labels it per day, a mapper that does the same multiplication passes too.
-- `Steps:` are Given, When and And. `Expected results:` are Then and And. Each line is one `test.step` and one assertion. Three to six steps.
+- `Steps:` are the actions. `Expected results:` are the observations, one per bullet. Word them as the repository's scenario-style skill (`practices.scenarioStyle`) says; the examples here use Given/When/Then. With `specCheck.stepAgreement` `strict`, each line is one `test.step`. Three to six steps.
 - `Why:` is one sentence of visitor risk.
 - `Test design:` is one line for the generator: layer, tags, data, mock, seed. An older block may say `Layer:` instead. Selectors and pixel tolerances stay there, or in the page object.
 
@@ -38,7 +38,7 @@ Issue numbers in a new spec may be placeholders until the issues exist. Replace 
   - Then only that product is listed
 - Why: a search that returns the wrong product, or more than one, is invisible to the full-name scenario.
 
-Test design: UI · @acceptance · `SEEDED_*_PARTIAL_NAME` · not mocked · default seed
+Test design: UI · <tags> · `SEEDED_*_PARTIAL_NAME` · not mocked · default seed
 ```
 
 ## Lifecycle of a scenario
@@ -88,8 +88,8 @@ A scenario with no test is a gap in the file. It does not, by itself, make `{spe
 
 ## Rules that keep a spec honest
 
-1. **Titles are the contract.** `<actor> should <outcome> [when <context>]`. The actor is `visitor` for UI and `client` for API. A data-driven title writes `<value>` in the spec for each `${}` in the test.
-2. **Steps are declarative.** No selectors, test ids, URLs, status codes or field names. The `playwright-bdd` skill is the wording reference.
+1. **Titles are the contract.** One observable behaviour of one actor, in the form the scenario-style skill gives (for example `<actor> should <outcome> [when <context>]`). A data-driven title writes `<value>` in the spec for each `${}` in the test.
+2. **Steps are declarative.** No selectors, test ids, URLs, status codes or field names. The repository's scenario-style skill is the wording reference.
 3. **Name the oracle.** "The seeded record and the spec's rule" is an oracle. A mapper that repeats the app's formula is not.
 4. **`{acceptanceTier}` only.** This suite adds acceptance against the running app. A lower-tier rule is a recommendation for `{appRepository}`, under `## Rejected`, in the line the pyramid rule in `{conventionsSkill}` gives. Inside `{acceptanceTier}`, a UI scenario does not re-prove an API acceptance scenario. The visitor sees the result once.
 5. **Mock only what cannot be seeded.** Empty, error, multi-page and snapshot states. Say so on `Test design`.

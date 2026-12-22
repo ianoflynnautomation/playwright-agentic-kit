@@ -1,6 +1,9 @@
 ---
 name: devtools
-description: Diagnose a slow, janky, or timing-out page through the pinned Playwright CLI and CDP, including the boot path, Web Vitals, throttling, JS weight, and listener leaks. Use when a test times out on a cold or throttled environment, a charter is about performance or mobile networks, or a heal depends on what the page did over time. Chromium only. Do not use for locators or for backend spans.
+description: >-
+  Diagnose a slow, janky or timing-out page with the Playwright CLI and CDP: boot path,
+  Web Vitals, throttling, JS weight, listener leaks. Use when a test times out on a cold
+  or throttled environment. Chromium only.
 metadata:
   author: ianoflynnautomation
 ---

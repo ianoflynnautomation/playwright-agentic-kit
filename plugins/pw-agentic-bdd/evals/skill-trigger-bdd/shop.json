@@ -1,0 +1,7 @@
+{
+  "config": {
+    "practices": {
+      "scenarioStyle": "playwright-bdd"
+    }
+  }
+}

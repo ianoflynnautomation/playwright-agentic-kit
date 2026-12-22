@@ -33,11 +33,12 @@ With no source: when the feature spec exists, reconcile it against the sources o
 
 - `{featureSpecs}/<slug>.md`, if it exists.
 - The source, and the files its header points to.
+- The `{specSource}` skill, when it is set: it says where this repository's spec format (for example Spec Kit or OpenSpec) keeps acceptance criteria and their ids, and what marks one withdrawn. When it is `null`, read the source by its own headings.
 - `{specTemplates}/feature-spec.md` and `{specTemplates}/README.md`.
 
 ## 3. Extract the criteria
 
-A criterion is one acceptance criterion with its own requirement id, as the source names it (an issue such as `#142`, or the acceptance id the repository uses for `Covers:`).
+A criterion is one acceptance criterion with its own requirement id, as the source names it (an issue such as `#142`, or the acceptance id the repository uses for `Covers:`; `specCheck.requirementId` gives its pattern when set).
 
 - Never invent an id. A criterion without one goes to Open questions as "needs an id", and gets no Coverage row.
 - Skip criteria the source marks withdrawn, superseded or out of scope. List them in the report.

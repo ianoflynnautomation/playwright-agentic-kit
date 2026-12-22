@@ -23,8 +23,9 @@ Turn an intermittent failure into a named, evidenced cause. A flaky test may be
 caused by the test, app or environment; do not assume the test is at fault.
 
 Follow `AGENTS.md`, the `{conventionsSkill}` skill, and
-the `playwright-spec-practices` skill, especially Determinism and
-Flaky tests.
+the `test-design` skill, especially Determinism and
+Flaky tests. Shared or leaked data: the `test-data` skill. CI-only failures, retries and
+shards: the `ci-playwright` skill.
 
 API specs use `{apiConfig}`; UI specs use
 `{uiConfig}`. Never commit or run against production. Edit only `{featureTests}`,

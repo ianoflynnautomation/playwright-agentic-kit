@@ -1,6 +1,9 @@
 ---
 name: playwright-typescript-standards
-description: TypeScript rules for Playwright suites, including strict types, collections, factories, page objects, fixtures, locators, and web-first assertions. Use when writing or refactoring specs, page objects, fixtures, or helpers. A repository's own conventions win where they are more specific. For scenario wording see playwright-bdd. For what belongs in a spec file see playwright-spec-practices.
+description: >-
+  TypeScript and spec-file rules for Playwright: strict types, factories, what lives in
+  a spec, page objects (the default), fixtures, locators, web-first assertions. Use when
+  writing or refactoring specs, page objects, fixtures or helpers.
 metadata:
   author: ianoflynnautomation
 ---
@@ -23,10 +26,88 @@ conventions (AGENTS.md, local skills) win where they are more specific.
    built by factories, and passed as one object.
 5. **Unique UI-entered data is generated** (faker + a unique suffix). Fixed, known data
    comes from seeded fixtures or constants, never from faker.
-6. **Specs never construct page objects or hold raw selectors.** Fixtures provide page
-   objects; page objects own locators.
+6. **Specs never hold raw selectors.** Locators live in the suite's UI abstraction:
+   page objects by default (provided by fixtures, never constructed in a spec), or the
+   pattern the suite uses instead, such as screenplay tasks or component helpers.
 7. **Tests are independent.** Each test creates or selects its own data, runs in any
    order, and can run in parallel.
+
+## Spec files: what lives where
+
+| Belongs in the spec                                  | Moves out of the spec                                      |
+| ---------------------------------------------------- | ---------------------------------------------------------- |
+| `test.describe` / `test` blocks, titles, tags        | Page objects and component objects (`pages/`)              |
+| `test.step` phases of the scenario                   | Locators and selector strings (page objects)               |
+| Calls to fixtures, page objects, API clients         | Data factories and faker usage (`testdata/`, `factories/`) |
+| The specific values that make this scenario distinct | Seeded fixture constants shared by several specs           |
+| File-scoped `test.use({...})` overrides              | Route mocks and mock bodies (`mocks.ts`, JSON fixtures)    |
+| Small, file-local constants that name test intent    | Assertion helpers used by more than one spec               |
+|                                                      | Waiting / retry / polling helpers (support layer)          |
+|                                                      | Environment config, URLs, credentials (config + env)       |
+|                                                      | Expected-value calculations (mappers from seeded records)  |
+
+Rules of thumb:
+
+- **Used twice → extract it.** A helper copied into a second spec moves to the
+  feature folder; used by a second feature, it moves to a shared support module.
+- **Never export from a spec file**, and never import one spec from another. Spec
+  files are leaves; Playwright may load them in any order and on any worker.
+- **No top-level side effects** in spec files (network calls, file writes, `faker.seed`
+  at module scope). Module code runs once per worker at collection time, not per test.
+- **File-local constants are fine** when they name intent
+  (`const otherCategoryProduct = SEEDED_PRODUCT_RAIN_JACKET;`). Anything computed belongs in a mapper
+  or factory.
+- **Expected values come from the same source of truth as the inputs.** Derive the
+  expected card from the seeded record with a mapper rather than retyping strings.
+  The mapper encodes the _spec's_ rendering rule (format, label, link shape), never
+  the app's calculation. If the spec says "price per day" and the app multiplies by
+  the number of days, a mapper that also multiplies hides the bug; a literal from
+  the seeded record would have caught it.
+
+Suggested layout (adapt names to the project):
+
+```
+tests/
+  <feature>/
+    <feature>.ui.spec.ts         # behaviours only
+    <feature>.api.spec.ts
+    fixtures.ts                  # extends the base test with this feature's objects
+    mocks.ts                     # route mocks for hard-to-reproduce states
+    testdata/                    # seeded constants, factories, JSON bodies
+src/
+  pages/<feature>/               # page objects, constants, card readers, mappers
+  api/<feature>/                 # API clients, types, schemas
+  support/                       # cross-feature helpers (waits, assertions, auth)
+```
+
+## DAMP specs: readable without opening helpers
+
+```ts
+// Too DRY: the scenario is hidden in a helper; a failure says nothing.
+test('search works', async ({ page }) => {
+  await runSearchScenario(page, 'products', 'partial');
+});
+
+// Too WET: mechanics leak into the spec.
+test('visitor should find a product by part of its name', async ({ page }) => {
+  await page.goto('/products');
+  await page.getByTestId('search-input').fill('Trail');
+  await expect(page.getByTestId('products-list-item')).toHaveCount(1);
+});
+
+// DAMP: the scenario is visible; the mechanics are not.
+test('visitor should find a product by part of its name', async ({ productsPage }) => {
+  await test.step('When a visitor opens Products', () => productsPage.goTo());
+  await test.step(`And the visitor searches for "${partialName}"`, () => productsPage.searchFor(partialName));
+  await test.step('Then only that product is listed', async () => {
+    await productsPage.expectResultCount(1);
+    await productsPage.expectCardData(expectedCard);
+  });
+});
+```
+
+Do not create "scenario helpers" that run a whole test (`runSearchScenario`,
+`doCheckoutFlow`). Extract steps, not stories.
 
 ## Choosing the right collection
 
@@ -165,6 +246,10 @@ Rules:
 
 ## Page objects
 
+Page objects are the default here. A suite that uses another abstraction (screenplay,
+component helpers, app actions) keeps the same goal: specs read as behaviour and
+locators live in one place. Apply the rules below to that abstraction.
+
 - One class per page/component, constructor takes `page: Page` (or a root `Locator`
   for a component). No other mutable state.
 - Locators are `readonly` properties or getters, defined once.
@@ -253,11 +338,11 @@ export { expect } from '@playwright/test';
 
 ## Structure and readability
 
-- Group with `test.describe`; tag suites and tests (`{ tag: ['@smoke'] }`) instead of
-  encoding tags in titles.
-- Wrap each Given/When/Then phase in `test.step` (see the `playwright-bdd` skill).
-- What belongs in a spec file versus helpers, isolation, and flaky-test policy: see
-  the `playwright-spec-practices` skill.
+- Group with `test.describe`; tag suites and tests with the suite's tag scheme
+  (`{ tag: [...] }`) instead of encoding tags in titles.
+- Wrap each phase of the scenario in `test.step`, worded as the suite's scenario-style
+  skill says.
+- Isolation, determinism, and flaky-test policy: see the `test-design` skill.
 - Data-driven tests: iterate a typed `readonly` array of records and put the case in
   the title.
 

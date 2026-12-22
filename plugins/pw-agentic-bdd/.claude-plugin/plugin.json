@@ -1,0 +1,13 @@
+{
+  "name": "pw-agentic-bdd",
+  "version": "0.1.0",
+  "description": "Optional scenario-style pack for pw-agentic-core: the playwright-bdd skill for declarative Given/When/Then wording. Name it as practices.scenarioStyle in agentic.config.json.",
+  "author": {
+    "name": "ianoflynnautomation",
+    "url": "https://github.com/ianoflynnautomation"
+  },
+  "keywords": ["playwright", "bdd", "gherkin", "scenario-style"],
+  "license": "MIT",
+  "homepage": "https://github.com/ianoflynnautomation/playwright-agentic-kit",
+  "repository": "https://github.com/ianoflynnautomation/playwright-agentic-kit"
+}

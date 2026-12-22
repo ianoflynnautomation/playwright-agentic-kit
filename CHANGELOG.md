@@ -1,5 +1,55 @@
 # Changelog
 
+## 1.3.0 (2026-12-22)
+
+The kit no longer prescribes a team's style. Agents ask config which practice skills to
+use, and the spec checker's id, actor and step rules are settings. Defaults keep 1.2.0
+behaviour; a suite that relied on the bundled BDD skill now installs and names it (see
+below).
+
+- **`practices` config** (`scenarioStyle`, `specSource`): skills the repository names for
+  scenario wording and for the product spec format `/test-specify` reads. Each may live in
+  the repository's own skills folder or come from an optional plugin. Null means the
+  neutral defaults now written in the policy.
+- **Spec checker settings:** `specCheck.requirementId` (a RegExp for one requirement id;
+  default `#142` or `group/project#142`), `specCheck.actors` (default `visitor`,
+  `client`; empty turns the misplaced-action check off) and `specCheck.stepAgreement`
+  (`strict` or `off`). The checker no longer calls ids "GitLab issues".
+- **`playwright-bdd` moved to a new optional plugin, `pw-agentic-bdd`.** A BDD suite
+  installs it (or copies the skill into the repository) and sets
+  `"practices": { "scenarioStyle": "playwright-bdd" }`. Its trigger eval moved with it
+  (`npm run eval:bdd`).
+- **New core skills:** `playwright-api-testing` (request fixture, generated schemas,
+  problem details, auth matrix, contract drift), `test-data` (seeded vs created records,
+  factories, fixture-owned cleanup), `network-mocking` (when a mock is allowed, route and
+  HAR patterns, schema-validated bodies) and `ci-playwright` (pinned image, shards and
+  blob reports, retries, traces and artefacts). The generator, API tester, healer, flake
+  hunter and reviewer point to them.
+- **New optional plugin `pw-agentic-quality`** with `visual-testing` (per-platform
+  baselines, masking and freezing, a theme × breakpoint × state matrix, aria snapshots,
+  tokens and contrast, design-export comparison) and `accessibility-testing` (axe with
+  WCAG tags per state, a known-issue baseline, keyboard and focus, manual-only checks).
+  Both answer in guidance-only mode when their tooling is missing and never report a pass
+  without a run. Evals: `npm run eval:quality`.
+- **New optional plugin `pw-agentic-specs`** with `speckit-spec-source` (Spec Kit
+  `spec.md`: user stories, acceptance scenarios, `FR-###`/`SC-###`, clarification markers)
+  and `openspec-spec-source` (OpenSpec specs and ADDED/MODIFIED/REMOVED change deltas;
+  requirements cited by name). Name one as `practices.specSource`. Trigger eval:
+  `npm run eval:specs`.
+- **New `test-design` skill** replaces `playwright-spec-practices`: the style-neutral
+  principles (independent oracles, a test that can fail, cheapest layer, isolation,
+  determinism, flakes, diagnostics, judging agent-written tests). The spec-file structure
+  sections (what lives where, DAMP) moved to `playwright-typescript-standards`, which now
+  presents page objects as the default UI abstraction, not a requirement.
+- The planner, generator, API tester, reviewer, flake hunter, the `spec-review` workflow
+  and the spec templates refer to `{scenarioStyle}` and `test-design` instead of named
+  style skills; examples no longer hard-code `@acceptance`/`@smoke` tags.
+- `check-terms` forbids naming a practice pack or an issue tracker in core.
+- Context budget: core ~2720 always-on tokens (was 2806) with four more skills, after
+  shortening descriptions; `pw-agentic-bdd` ~153, `pw-agentic-specs` ~232,
+  `pw-agentic-quality` ~264. Skill descriptions are now folded YAML (`>-`), because a
+  plain value containing `: ` is invalid YAML.
+
 ## 1.2.0 (2026-12-22)
 
 - Spec-driven phase commands for teams that work in steps rather than through

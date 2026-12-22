@@ -1,6 +1,6 @@
 {
   "name": "playwright-agentic-kit",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "private": true,
   "type": "module",
   "description": "Spec-driven Playwright testing agents for Claude Code: marketplace, plugins, tools and adapters.",
@@ -12,7 +12,10 @@
     "eval:one": "npm run eval -- --runs 1 --case",
     "eval:squash": "claude plugin eval plugins/pw-agentic-squash --scaffold --trust-plugin --allow-tools Read Glob Grep Skill Edit Write Agent \"Bash(git *)\" --max-cost-usd 5",
     "eval:tracing": "claude plugin eval plugins/pw-agentic-tracing --scaffold --trust-plugin --allow-tools Read Glob Grep Skill Edit Write Agent \"Bash(git *)\" --max-cost-usd 5",
-    "context:budget": "node scripts/context-budget.mjs"
+    "context:budget": "node scripts/context-budget.mjs",
+    "eval:bdd": "claude plugin eval plugins/pw-agentic-bdd --scaffold --trust-plugin --allow-tools Read Glob Grep Skill Edit Write Agent \"Bash(git *)\" --max-cost-usd 5",
+    "eval:specs": "claude plugin eval plugins/pw-agentic-specs --scaffold --trust-plugin --allow-tools Read Glob Grep Skill Edit Write Agent \"Bash(git *)\" --max-cost-usd 5",
+    "eval:quality": "claude plugin eval plugins/pw-agentic-quality --scaffold --trust-plugin --allow-tools Read Glob Grep Skill Edit Write Agent \"Bash(git *)\" --max-cost-usd 5"
   },
   "engines": {
     "node": ">=22"

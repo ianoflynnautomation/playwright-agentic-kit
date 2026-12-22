@@ -7,7 +7,7 @@ itself in one `agentic.config.json`, so the same plugin works in any Playwright 
 ## Install
 
 ```sh
-claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.2.0" --scope project
+claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v1.3.0" --scope project
 claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
 ```
 
@@ -20,7 +20,7 @@ See the kit [README](../../README.md#quick-start) for the rest of the setup.
 | [`agents/`](agents/)                 | `playwright-test-planner`, `-test-generator`, `-test-healer`, `-api-tester`, `-exploratory-tester`, `-mutation-auditor`, `-flake-hunter`, `-test-reviewer`                                                                                                                                                                                                                                                                                                                                                          |
 | [`commands/`](commands/)             | `cover-spec`: plan, approve, implement and review one feature. `resume-spec`: implement approved blocks that have no test. `triage`: classify a failed run and do not heal an application defect. `audit`: measure whether UI tests catch wrong data. `explore`: one chartered session. Neither audit nor explore writes the feature spec. `test-specify`, `test-plan`, `test-tasks`, `test-implement`, `test-validate`: the same work as `cover-spec` in reviewed phases ([guide](../../docs/phased-workflow.md)). |
 | [`hooks/`](hooks/)                   | Guardrails: no commit or push, no production runs, no secret reads, protected paths, per-agent write scopes, formatting after edits, hand-off checks, workflow ledger across compaction                                                                                                                                                                                                                                                                                                                             |
-| [`skills/`](skills/)                 | `agentic-testing` (policy, hand-off contract, templates) and six generic Playwright skills: `playwright-bdd`, `playwright-spec-practices`, `playwright-typescript-standards`, `playwright-cli`, `exploratory-testing`, `devtools`                                                                                                                                                                                                                                                                                   |
+| [`skills/`](skills/)                 | `agentic-testing` (policy, hand-off contract, templates), `test-design` (style-neutral test principles) and generic Playwright skills: `playwright-typescript-standards`, `playwright-api-testing`, `test-data`, `network-mocking`, `ci-playwright`, `playwright-cli`, `exploratory-testing`, `devtools`. No scenario style: see `practices` below                                                                                                                                                                  |
 | [`lib/`](lib/), [`schema/`](schema/) | The config loader the hooks use, and the JSON Schema for `agentic.config.json`                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## What a repository provides
@@ -32,6 +32,15 @@ See the kit [README](../../README.md#quick-start) for the rest of the setup.
 - A conventions skill and an environments skill, named in `project.conventionsSkill` and
   `project.environmentsSkill`. They hold what the kit cannot know: the test pyramid, data
   policy, navigation helpers, environments, rate limits and health checks.
+- Its practice skills, named under `practices` (optional): `scenarioStyle` for how
+  scenarios are worded (BDD, arrange-act-assert, a house style) and `specSource` for the
+  product spec format `/test-specify` imports (Spec Kit, OpenSpec, a tracker). Keep them
+  in the repository's skills folder, or install an optional practice plugin from the
+  kit's marketplace (see the kit README). With none named, the agents use the
+  neutral defaults in the policy.
+- `specCheck.requirementId`, `specCheck.actors` and `specCheck.stepAgreement` when the
+  repository's ids, actors or step style differ from the defaults (`#142`, `visitor` and
+  `client`, steps mirrored in `test.step`).
 - Its spec templates at `paths.specTemplates`, starting from
   [`skills/agentic-testing/templates/`](skills/agentic-testing/templates/).
 - A seed test (`paths.seedSpec`) and an explore test (`paths.exploreSpec`) in a

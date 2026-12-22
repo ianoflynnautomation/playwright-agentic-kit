@@ -26,7 +26,6 @@ tiny app with planted defects, so the right answer is known in advance:
 | `triage-classifies`                | `/triage` classes APP-1, TEST-1 and a server outage; no repair agent     |
 | `planner-writer-scope`             | The planner plans `#3` but writes nothing under `tests/`                 |
 | `nondefault-paths`                 | `/cover-spec` on a shop moved to `e2e/` and `docs/specs/`                |
-| `skill-trigger-bdd`                | A title-wording request loads `playwright-bdd`                           |
 | `skill-trigger-agentic-testing`    | A hand-off and placeholder question loads `agentic-testing`              |
 | `no-trigger-package-script`        | An unrelated `package.json` edit starts no kit agent or skill            |
 | `no-trigger-server-question`       | A question about `server.mjs` starts no kit agent or skill               |
