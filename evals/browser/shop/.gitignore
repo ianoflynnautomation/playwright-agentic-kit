@@ -3,4 +3,5 @@ test-results/
 playwright-report/
 playwright/
 .playwright-cli/
+.playwright-mcp/
 .agentic/

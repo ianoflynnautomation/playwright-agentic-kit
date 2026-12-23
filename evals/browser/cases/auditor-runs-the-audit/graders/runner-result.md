@@ -1,4 +1,4 @@
 ---
 type: file_exists
-path: "playwright/.cache/mutation/catalog-*.json"
+path: 'playwright/.cache/mutation/catalog-*.json'
 ---

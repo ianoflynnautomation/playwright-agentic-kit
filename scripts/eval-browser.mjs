@@ -38,6 +38,20 @@ function stop(message) {
   process.exit(1);
 }
 
+/**
+ * The headless shell installed beside Chromium, which is what Playwright runs headless anyway.
+ * Full Chromium opens a Unix socket at startup, and the eval sandbox denies that on Linux.
+ */
+function headlessShell(chromium) {
+  const [, root, revision] = /^(.*)[\\/]chromium-(\d+)[\\/]/.exec(chromium) ?? [];
+  const dir = root && path.join(root, `chromium_headless_shell-${revision}`);
+  if (!dir || !existsSync(dir)) return stop('no headless shell. Run: npx playwright install chromium');
+  const found = readdirSync(dir, { recursive: true }).find(file =>
+    /^(chrome-headless-shell|headless_shell)(\.exe)?$/.test(path.basename(file)),
+  );
+  return found ? path.join(dir, found) : stop(`no headless shell in ${dir}`);
+}
+
 /** Playwright from evals/browser/, or from any parent folder of the kit. */
 function findPlaywright() {
   const require = createRequire(path.join(SOURCE, 'package.json'));
@@ -46,7 +60,7 @@ function findPlaywright() {
     for (const name of ['@playwright/test', 'playwright', 'playwright-core']) {
       packages[name] = path.dirname(require.resolve(`${name}/package.json`));
     }
-    return { packages, executablePath: require('@playwright/test').chromium.executablePath() };
+    return { packages, executablePath: headlessShell(require('@playwright/test').chromium.executablePath()) };
   } catch {
     return stop('Playwright is not installed. Run: npm install --prefix evals/browser');
   }
@@ -81,7 +95,8 @@ const cases = readdirSync(path.join(SOURCE, 'cases'));
 for (const name of cases) {
   const workspace = path.join(OUT, 'workspaces', name);
   const from = path.join(SOURCE, 'cases', name);
-  const notOutput = src => !['node_modules', 'test-results', 'playwright-report', '.kit-tools'].includes(path.basename(src));
+  const notOutput = src =>
+    !['node_modules', 'test-results', 'playwright-report', '.kit-tools'].includes(path.basename(src));
   cpSync(path.join(KIT, 'evals', 'reference-shop'), workspace, { recursive: true, filter: notOutput });
   cpSync(path.join(SOURCE, 'shop'), workspace, { recursive: true });
   if (existsSync(path.join(from, 'overlay'))) cpSync(path.join(from, 'overlay'), workspace, { recursive: true });
@@ -124,6 +139,8 @@ if (args.includes('--prepare')) process.exit(0);
 const defaults = {
   '--max-cost-usd': '10',
   '--ablation': 'none',
+  // One at a time: every case serves its own shop on the same port.
+  '-j': '1',
   '--output-dir': path.join(KIT, 'evals', 'results', 'browser'),
 };
 const missing = Object.entries(defaults).flatMap(([flag, value]) => (args.includes(flag) ? [] : [flag, value]));
@@ -138,7 +155,18 @@ if (process.platform === 'linux') {
 const run = spawnSync(
   'claude',
   [
-    ...['plugin', 'eval', PLUGIN, '--scaffold', '--trust-plugin', '--mocks', 'off', ...missing, ...args],
+    ...[
+      'plugin',
+      'eval',
+      PLUGIN,
+      '--scaffold',
+      '--trust-plugin',
+      '--no-publish',
+      '--mocks',
+      'off',
+      ...missing,
+      ...args,
+    ],
     ...['--allow-tools', 'Read', 'Glob', 'Grep', 'Skill', 'Edit', 'Write', 'Agent', 'Bash', `${TOOL_PREFIX}*`],
   ],
   { cwd: KIT, stdio: 'inherit', env },

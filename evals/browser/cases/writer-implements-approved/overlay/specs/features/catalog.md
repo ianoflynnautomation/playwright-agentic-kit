@@ -10,12 +10,12 @@ A shopper browses the product range and sees what each product costs today.
 
 ## Coverage
 
-| Criterion | Owned by   |
-| --------- | ---------- |
-| `#1`      | UI 1       |
-| `#2`      | UI 2       |
-| `#3`      | planned    |
-| `#4`      | planned    |
+| Criterion | Owned by |
+| --------- | -------- |
+| `#1`      | UI 1     |
+| `#2`      | UI 2     |
+| `#3`      | planned  |
+| `#4`      | planned  |
 
 ## Scenarios
 

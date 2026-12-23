@@ -41,6 +41,9 @@
   `/test-plan`, `/test-implement`, `/test-validate`, `/explore`, `/audit`, the flake hunter, the
   mutation auditor and `agentic-setup`. A case can now start on a later turn: `history.json` in
   the case folder becomes the conversation the run resumes.
+- `npm run eval:browser`: evals with a real browser, for the writer, the flake hunter and the
+  mutation auditor. The script gives each run Playwright, this machine's headless Chromium, the
+  `playwright-test` server and a shell. The plugin teams install does not change.
 - `docs/org-rollout.md`.
 
 ### Changed

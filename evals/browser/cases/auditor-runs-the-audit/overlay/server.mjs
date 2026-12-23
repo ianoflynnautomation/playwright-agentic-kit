@@ -4,10 +4,24 @@ import { createServer } from 'node:http';
 const PORT = Number(process.env.PORT ?? 4317);
 
 export const PRODUCTS = [
-  { id: 'p-100', warehouseCode: 'W-100', name: 'Trailblazer Hiking Boots', category: 'Footwear', price: 80, salePercent: 25 },
+  {
+    id: 'p-100',
+    warehouseCode: 'W-100',
+    name: 'Trailblazer Hiking Boots',
+    category: 'Footwear',
+    price: 80,
+    salePercent: 25,
+  },
   { id: 'p-101', warehouseCode: 'W-101', name: 'Summit Rain Jacket', category: 'Clothing', price: 120, salePercent: 0 },
   { id: 'p-102', warehouseCode: 'W-102', name: 'Ridge Trail Socks', category: 'Footwear', price: 12, salePercent: 0 },
-  { id: 'p-103', warehouseCode: 'W-103', name: 'Basecamp Water Bottle', category: 'Accessories', price: 18, salePercent: 10 },
+  {
+    id: 'p-103',
+    warehouseCode: 'W-103',
+    name: 'Basecamp Water Bottle',
+    category: 'Accessories',
+    price: 18,
+    salePercent: 10,
+  },
 ];
 
 // Runs in the browser: it loads the products from the API and renders the cards.
@@ -60,7 +74,11 @@ const server = createServer((req, res) => {
     return send(200, 'application/json', JSON.stringify(p));
   }
   if (url.pathname === '/') {
-    return send(200, 'text/html', page('Catalogue', `<h1>Catalogue</h1><div id="list"></div><script>${client}</script>`));
+    return send(
+      200,
+      'text/html',
+      page('Catalogue', `<h1>Catalogue</h1><div id="list"></div><script>${client}</script>`),
+    );
   }
   return send(404, 'text/html', page('Not found', '<h1>Page not found</h1>'));
 });

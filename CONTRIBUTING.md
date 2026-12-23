@@ -54,6 +54,7 @@ app with planted defects. Each case runs with and without the plugin.
 ```sh
 npm run eval:one -- healer-app-defect   # one case, one run, while you iterate
 npm run eval                            # every case, 3 runs each
+npm run eval:browser                    # the cases that need a real browser, one run each
 ```
 
 Evals start real Claude Code sessions on your own credentials and cost money, so they

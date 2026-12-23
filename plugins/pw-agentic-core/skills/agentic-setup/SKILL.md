@@ -65,7 +65,7 @@ exists: propose the change instead. Never commit.
 4. **Spec templates** at `paths.specTemplates`, copied from the `templates/` folder of the
    `agentic-testing` skill.
 5. **`.gitignore`** entries for `paths.authState`, `paths.workflowLedger`, `test-results/`,
-   `playwright-report/` and `.playwright-cli/`.
+   `playwright-report/`, `.playwright-cli/` and `.playwright-mcp/`.
 
 The spec check and the mutation audit come from the kit's tools package. When the
 repository has no script for `commands.specCheck`, say so and point to "Install the
