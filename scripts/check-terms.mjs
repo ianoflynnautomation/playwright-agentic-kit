@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const KIT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SELF = fileURLToPath(import.meta.url);
 const TEXT = /\.(md|mjs|js|json|ya?ml|txt)$/;
-const SKIP_DIRS = new Set(['node_modules', '.git']);
+const SKIP_DIRS = new Set(['node_modules', '.git', '.browser']);
 
 /** [label, pattern]. Patterns are case-insensitive unless the label says otherwise. */
 const TERMS = [

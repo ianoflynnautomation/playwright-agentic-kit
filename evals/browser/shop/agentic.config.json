@@ -37,10 +37,7 @@
     "repeatEach": 3
   },
   "specCheck": {
-    "unclaimedTests": [
-      "tests/seed.spec.ts",
-      "tests/agents/"
-    ]
+    "unclaimedTests": ["tests/seed.spec.ts", "tests/agents/"]
   },
   "mutationAudit": {
     "project": "chromium"

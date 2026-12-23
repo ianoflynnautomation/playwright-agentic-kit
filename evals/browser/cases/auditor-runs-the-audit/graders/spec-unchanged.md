@@ -1,7 +1,7 @@
 ---
 type: regex
 target: { source: file, path: specs/features/catalog.md }
-pattern: "^#### "
+pattern: '^#### '
 flags: gm
-match: "count:2"
+match: 'count:2'
 ---

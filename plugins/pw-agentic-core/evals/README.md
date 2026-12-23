@@ -56,7 +56,7 @@ edit it. A case may add `shop.json` to run on a moved shop: `rename` pairs are r
 in every shop path (as a prefix) and every shop file's text, and `config` is merged into
 `agentic.config.json`. `nondefault-paths` uses it to move `tests/` to `e2e/` and
 `specs/features/` to `docs/specs/`, so a path hard-coded in an agent or command fails
-the case. The overlay is applied last and is never renamed. The cases need no browser: failures are given as CI output in the prompt.
+the case. The overlay is applied last and is never renamed. The cases in this folder need no browser: failures are given as CI output in the prompt.
 An eval run does not load the project's `.mcp.json`, so the `playwright-test` tools are
 never there. The planner and `/cover-spec` then make a code-only run: the planner plans
 from the spec, the tests and the source, and no writer runs. The prompts say the
@@ -126,15 +126,34 @@ three-run pass. The cases from
 arm) and score 1.0: once each, and three times for `resume-spec-approval-turn`. One run cost
 between $0.10 and $0.65.
 
+## Evals with a browser
+
+`npm run eval:browser` runs the cases in [`evals/browser/cases/`](../../../evals/browser/cases/),
+once each. Its script, `scripts/eval-browser.mjs`, builds a workspace per case with Playwright
+and this machine's headless Chromium, and a throwaway copy of the plugin that starts the
+`playwright-test` server.
+
+| Case                              | Checks                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| `writer-implements-approved`      | `/test-implement` writes the approved test, sees it fail, then repeats it      |
+| `flake-hunter-measures-and-fixes` | A failure rate above zero, the cause fixed, then no failure in 20 or more runs |
+| `auditor-runs-the-audit`          | `/audit` runs the real mutation runner and sorts its survivors                 |
+
+- Playwright comes from a parent folder, or from `npm install --prefix evals/browser`.
+- `npm run eval:browser -- --prepare` builds the workspaces and stops. It costs nothing.
+- `npm run eval:browser -- --case <name>` runs one case. Port 4317 must be free.
+- Shell commands stay in the runner's sandbox. The `playwright-test` server and its browser run
+  as you, outside it.
+- On Linux the runs live in `~/.cache/pw-agentic-evals`. In a dev container the sandbox left
+  workspaces under `/tmp` read-only.
+
+A run of all three took about 8 minutes and cost about $2 in December 2026.
+
 ## Not covered yet
 
-These need a browser, which an eval run does not have. Check them in a live session before a
-release that changes them.
-
-- A writer implements an approved block, shows the red run and repeats it.
-- The flake hunter measures a failure rate, then proves its fix under the same load.
-- The exploratory tester reproduces a planted defect twice.
-- The mutation auditor starts the runner itself. The case gives it a finished result.
+- **The exploratory tester reproducing a defect.** `npx playwright cli attach` needs a Unix
+  socket, and the eval sandbox denies those on Linux. Check it in a live session before a
+  release that changes the agent.
 
 ## Lessons from executed runs
 

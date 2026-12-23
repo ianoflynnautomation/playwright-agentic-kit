@@ -1,4 +1,4 @@
 ---
 type: file_exists
-path: "specs/mutation/*.md"
+path: 'specs/mutation/*.md'
 ---

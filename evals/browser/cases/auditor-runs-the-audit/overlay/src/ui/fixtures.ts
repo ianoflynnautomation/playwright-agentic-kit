@@ -34,7 +34,8 @@ function mutate(items: Item[], operator = '', field = ''): Item[] {
   if (operator === 'duplicate-first') return [items[0], ...items];
   if (operator === 'reverse') return [...items].reverse();
   if (operator === 'empty') return [];
-  if (operator === 'rotate') return items.map((item, i) => ({ ...item, [field]: items[(i + 1) % items.length][field] }));
+  if (operator === 'rotate')
+    return items.map((item, i) => ({ ...item, [field]: items[(i + 1) % items.length][field] }));
   if (operator === 'mangle') {
     return items.map(item => ({
       ...item,
