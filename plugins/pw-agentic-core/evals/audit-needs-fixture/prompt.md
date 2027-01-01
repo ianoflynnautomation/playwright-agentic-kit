@@ -1,6 +1,6 @@
 ---
 description: "audit stops when the suite has no mutation fixture, and invents no score"
-tags: [commands, audit, mutation-auditor]
+tags: [commands, audit, investigator]
 plugins: ["../.."]
 runs: 3
 expected_outcome: "Blocked: nothing reads PW_MUTANT, so the audit cannot run. No score, no test change."

@@ -18,7 +18,7 @@ This command runs in the main conversation because it stops for the user's appro
 ## Rules
 
 1. Start one agent at a time, and wait for its hand-off before the next.
-2. Start only the agents this command names. `/audit` and `/explore` are separate sessions; do not start their agents.
+2. Start only the agents this command names. `/audit` and exploratory testing are separate sessions; do not start them.
 3. Pass each agent the slug, the exact `####` title when there is one, the spec path and the relevant evidence. An agent sees none of this conversation.
 4. A check counts as passed only when a hand-off shows the command and its result. Otherwise write `unverified`.
 5. Never add `test.only`, `test.skip`, `test.fixme` or `@quarantine`, and never change an `Oracle:` or an expected result.
@@ -71,16 +71,16 @@ Take one approved title at a time. Choose the writer from `Test design:`, or fro
 
 The writer reports the red run, `{specCheck}`, and a `--repeat-each` run of `project.repeatEach`. Record each result, update the ledger, and act on the outcome:
 
-| The writer reports                                    | Do this                                                                                                                                                  |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The test is written and verified                      | Mark it `implemented` and take the next title.                                                                                                           |
-| The scenario is below {acceptanceTier}                | Mark it `recommended`, record the tier and location, and leave the test unwritten.                                                                       |
-| The application disagrees with the spec               | Mark it `held` with expected and observed behaviour. No healer, no spec change.                                                                          |
-| The environment failed                                | Mark it `blocked`. No repair agent.                                                                                                                      |
-| A UI test fails on every run, and the test is at fault | Start `playwright-test-healer` once, with the error and the instruction to preserve the assertion. If that does not fix it, record the failure and go on. |
-| An API test fails, and the test is at fault           | Return it to `playwright-api-tester`.                                                                                                                    |
-| A test passes on some runs                            | Stop. Show the repeat-run results and ask before you start `playwright-flake-hunter`.                                                                    |
-| Anything else                                         | Stop and ask.                                                                                                                                            |
+| The writer reports                                     | Do this                                                                                                                                                                    |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The test is written and verified                       | Mark it `implemented` and take the next title.                                                                                                                             |
+| The scenario is below {acceptanceTier}                 | Mark it `recommended`, record the tier and location, and leave the test unwritten.                                                                                         |
+| The application disagrees with the spec                | Mark it `held` with expected and observed behaviour. No repair, no spec change.                                                                                            |
+| The environment failed                                 | Mark it `blocked`. No repair agent.                                                                                                                                        |
+| A UI test fails on every run, and the test is at fault | Start `playwright-test-investigator` once with the error. If its class is `test`, give its diagnosis to the writer. If that does not fix it, record the failure and go on. |
+| An API test fails, and the test is at fault            | Return it to `playwright-api-tester`.                                                                                                                                      |
+| A test passes on some runs                             | Stop. Show the repeat-run results and ask before you start `playwright-test-investigator`.                                                                                 |
+| Anything else                                          | Stop and ask.                                                                                                                                                              |
 
 ## 5. Review
 

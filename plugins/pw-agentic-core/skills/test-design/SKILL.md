@@ -54,7 +54,7 @@ structure) and the repository's scenario-style skill (`practices.scenarioStyle`)
 
 Specs come before, or with, the tests. A living spec file per feature (Markdown in
 the repo, beside the code, reviewed in the same pull request) is what a planner
-writes to, a generator implements from, a reviewer checks against, and a healer
+writes to, a generator implements from, a reviewer checks against, and an investigator
 consults before deciding whether the app or the test is wrong.
 
 - **Titles are the contract.** The spec's scenario titles are the test titles, character for
@@ -212,7 +212,7 @@ A failing test should be debuggable from the CI report alone.
   to backend logs.
 - Keep the failure artefacts an agent can read without a browser: the aria snapshot
   Playwright writes on failure (`error-context.md`), the trace, the request log. A
-  healer that can reproduce from those alone is a healer that can run in CI.
+  investigator that can reproduce from those alone can run in CI.
 
 ## Ownership and maintenance
 

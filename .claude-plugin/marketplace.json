@@ -12,7 +12,7 @@
     {
       "name": "pw-agentic-core",
       "source": "./plugins/pw-agentic-core",
-      "description": "Eight Playwright test agents, the cover-spec, resume-spec, triage, audit and explore orchestrators, the five test-* spec-driven phase commands, the shared agent policy and hand-off contract, guardrail hooks and generic Playwright and test-design skills.",
+      "description": "Five Playwright test agents, the cover-spec, resume-spec, triage and audit orchestrators, the five test-* spec-driven phase commands, the shared agent policy and hand-off contract, guardrail hooks and generic Playwright and test-design skills.",
       "version": "3.0.0",
       "category": "testing",
       "keywords": ["playwright", "testing", "agents", "spec-driven"]
@@ -32,6 +32,14 @@
       "version": "0.1.0",
       "category": "testing",
       "keywords": ["playwright", "spec-kit", "openspec", "spec-source"]
+    },
+    {
+      "name": "pw-agentic-explore",
+      "source": "./plugins/pw-agentic-explore",
+      "description": "Optional exploratory-testing pack for pw-agentic-core: the explore command, its agent and its skill.",
+      "version": "0.1.0",
+      "category": "testing",
+      "keywords": ["playwright", "exploratory-testing"]
     },
     {
       "name": "pw-agentic-quality",

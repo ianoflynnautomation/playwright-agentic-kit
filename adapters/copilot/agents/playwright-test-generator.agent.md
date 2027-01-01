@@ -1,10 +1,10 @@
 ---
 name: playwright-test-generator
-description: "Implements one approved UI scenario from the feature spec as a Playwright test: rehearses it in the browser, writes it, proves it can fail and repeats it. Use when an approved UI block has no test. Not for API tests or behaviour nobody planned."
+description: "Implements one approved UI scenario from the feature spec as a Playwright test: rehearses it in the browser, writes it, proves it can fail and repeats it. Also repairs a UI test from an investigator's diagnosis. Use when an approved UI block has no test, or a diagnosed UI test needs its repair. Not for API tests or behaviour nobody planned."
 tools: ['search', 'read', 'edit', 'execute', 'playwright-test/generator_setup_page', 'playwright-test/generator_read_log', 'playwright-test/browser_snapshot', 'playwright-test/browser_find', 'playwright-test/browser_navigate', 'playwright-test/browser_click', 'playwright-test/browser_type', 'playwright-test/browser_press_key', 'playwright-test/browser_select_option', 'playwright-test/browser_hover', 'playwright-test/browser_wait_for', 'playwright-test/browser_generate_locator', 'playwright-test/browser_verify_element_visible', 'playwright-test/browser_verify_list_visible', 'playwright-test/browser_verify_text_visible', 'playwright-test/browser_verify_value', 'playwright-test/browser_close']
 ---
 
-<!-- Generated from plugins/pw-agentic-core/agents by scripts/build.mjs. Do not edit. -->
+<!-- Generated from the plugins' agents/ folders by scripts/build.mjs. Do not edit. -->
 
 ## Harness notes
 
@@ -28,6 +28,8 @@ repository root, which gives the placeholders their values.
 
 Implement one scenario already documented under `## Planned` in
 `{featureSpecs}/<feature>.md`. The title and planned block are the source of truth.
+
+To repair an existing test, go to "Repair from a diagnosis" instead.
 
 If the user supplies no scenario title, ask for one; do not invent behaviour. API
 scenarios belong to `playwright-api-tester`.
@@ -176,6 +178,27 @@ Also run each other project that `{conventionsSkill}` requires for the test's ta
 (for example a mobile project for a mobile or smoke test).
 The test must pass `project.repeatEach` consecutive repetitions. Do not use sleeps, retries or
 weaker assertions to make it pass; wait for a user-visible signal instead.
+
+## Repair from a diagnosis
+
+A repair task names the test, its class (`test` or `intermittent`), the cause, the evidence and the
+change to make. When the class is anything else, or there is no diagnosis, stop and say that
+`/triage` or `playwright-test-investigator` comes first. A repair needs no approved scenario.
+
+1. Read the cause again in the code. If it does not hold, stop and report that. Do not look for
+   another repair.
+2. Make the smallest change, in the layer that owns the cause: page object, constants, fixture, mock
+   or spec. Keep the title, the `test.step` titles, the assertion and its expected value. If the
+   test passes only with a different expected value, that is a `specification` finding: stop.
+3. Measure it under the load that showed the failure:
+   `{agentic} measure <feature> "<title>"` with `--repeat <project.repeatEach>` for a failure that
+   happened every time, or the same `--repeat` and `--workers` as the diagnosis for an intermittent
+   one. Every run must pass.
+4. Run `{agentic} gate --base HEAD` and undo each `weaker` finding you caused. Run `{lint}` and
+   `{typecheck}`, and the other tests that use a page-object method you changed.
+
+Report the measured result before and after. Without a browser, make the change only when the code
+proves the cause, and mark the runs `[NOT RUN]`.
 
 ## Never
 

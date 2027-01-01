@@ -13,16 +13,14 @@ repository's `agentic.config.json`. They need Node.js and nothing else.
 
 ## Agent scopes
 
-| Agent              | May write under                                             | May run                                                                 |
-| ------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Planner            | `featureSpecs`                                              | No shell                                                                |
-| Generator          | `featureTests`, `featureSpecs`, `uiSources`, `sharedTests`  | Configured `commands`, `npx playwright test`, `npx playwright cli`      |
-| API tester         | `featureTests`, `featureSpecs`, `apiSources`, `sharedTests` | Configured `commands`, `npx playwright test`                            |
-| Healer             | `featureTests`, `uiSources`, `sharedTests`                  | Same as the generator, and `gh issue list`, `view`, `create`, `comment` |
-| Flake hunter       | `featureTests`, `uiSources`, `apiSources`, `sharedTests`    | Same as the generator                                                   |
-| Exploratory tester | `explorationReports`                                        | `npx playwright cli`, the explore test, read-only `curl`, `gh issue`    |
-| Mutation auditor   | `mutationReports`                                           | `commands.mutationAudit`, `npx playwright test`, `npx playwright cli`   |
-| Reviewer           | Nothing                                                     | Read-only git, lint, type check, spec check, `playwright test --list`   |
+| Agent                                | May write under                              | May run                                                               |
+| ------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------- |
+| Planner                              | `featureSpecs`                               | No shell                                                              |
+| Generator                            | `featureTests`, `uiSources`, `sharedTests`   | Configured `commands`, `npx playwright test`, `npx playwright cli`    |
+| API tester                           | `featureTests`, `apiSources`, `sharedTests`  | Configured `commands`, `npx playwright test`                          |
+| Investigator                         | `mutationReports`, for a mutation audit only | Same as the generator, and `gh issue list` and `view`                 |
+| Exploratory tester (optional plugin) | `explorationReports`                         | `npx playwright cli`, the explore test, read-only `curl`, `gh issue`  |
+| Reviewer                             | Nothing                                      | Read-only git, lint, type check, spec check, `playwright test --list` |
 
 The folder names are keys under `paths`. Every scope except the planner's also allows read
 commands such as `grep` and `cat`. For a scoped agent the guard refuses command chaining,
@@ -35,10 +33,10 @@ changed `--timeout`, and options that write a file or run another program. `gh i
 
 A write inside an agent's folders is still refused when it breaks one of these rules:
 
-| Agent                                          | Refused                                                                                                                                        |
-| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Planner                                        | Changing or removing a block that has a record in `paths.approvals`.                                                                           |
-| Generator, API tester, healer and flake hunter | In test code: a new `.skip`, `.only`, `.fixme` or `.fail`, `@quarantine`, `waitForTimeout`, `networkidle`, `force: true` or a `retries` value. |
+| Agent                    | Refused                                                                                                                                        |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Planner                  | Changing or removing a block that has a record in `paths.approvals`.                                                                           |
+| Generator and API tester | In test code: a new `.skip`, `.only`, `.fixme` or `.fail`, `@quarantine`, `waitForTimeout`, `networkidle`, `force: true` or a `retries` value. |
 
 Only the planner may write a feature spec. No scoped agent may run `agentic approve`, `revoke`,
 `accept` or `migrate`, and nobody may edit `paths.approvals` by hand.

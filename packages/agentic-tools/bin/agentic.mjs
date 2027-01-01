@@ -8,6 +8,9 @@
  *   agentic revoke <feature> <id>...         remove their approval
  *   agentic prove <feature> <scenario> --red | --green [--project <name>]
  *                                            run the test and record the result as evidence
+ *   agentic measure <feature> <scenario> [--repeat 20] [--workers <n>] [--project <name>] [--json]
+ *                                            run the test many times and report its failure rate
+ *   agentic classify [report.json] [--json]  group a run's failures and explain the obvious ones
  *   agentic gate --base <ref> [--strict] [--evidence] [--json]
  *                                            does this change make the tests weaker?
  *   agentic accept <finding> --base <ref> --reason "<why>"
@@ -27,7 +30,10 @@
  * prove --red: run it while the assertion is broken on purpose; the test must fail on that
  * assertion. prove --green: run it after the repair; every repeat must pass.
  *
- * Exit codes: 0 done, 1 not proven or (--strict) weaker, 2 the command could not run.
+ * measure and classify change nothing. classify reads test-results/results.json by default and only
+ * names a cause that the report itself shows; the rest it calls unresolved.
+ *
+ * Exit codes: 0 done, 1 not proven, a run failed (measure) or (--strict) weaker, 2 the command could not run.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -47,6 +53,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { CONFIG_FILE, asDir, escapeRegExp, loadConfig } from '../lib/agentic-config.mjs';
 import { byLevel, compareChange } from '../lib/gate.mjs';
+import { classifyReport, plain, readReport } from '../lib/report.mjs';
 import { findTests, scan } from '../lib/source.mjs';
 import {
   contractHash,
@@ -273,9 +280,7 @@ function codeHash() {
   return hash.digest('hex').slice(0, 16);
 }
 
-const plain = text => text.replace(/\u001b\[[0-9;]*m/g, '');
-
-function runTest({ file, title }, { project, repeat }) {
+function runTest({ file, title }, { project, repeat, workers = null, trace = false }) {
   const dir = mkdtempSync(path.join(tmpdir(), 'agentic-prove-'));
   const report = path.join(dir, 'report.json');
   const isApi = /\.api\./.test(path.basename(file));
@@ -288,6 +293,8 @@ function runTest({ file, title }, { project, repeat }) {
   const args = [
     ...['playwright', 'test', '-c', isApi ? playwright.apiConfig : playwright.uiConfig, escapeRegExp(file)],
     ...(target ? [`--project=${target}`] : []),
+    ...(workers ? [`--workers=${workers}`] : []),
+    ...(trace ? ['--trace=retain-on-failure'] : []),
     ...['-g', pattern, '--reporter=json', '--retries=0', '--max-failures=0', `--repeat-each=${repeat}`],
   ];
   try {
@@ -300,20 +307,13 @@ function runTest({ file, title }, { project, repeat }) {
     if (!existsSync(report)) stop('Playwright wrote no report; run the test by itself to see why');
     const json = JSON.parse(readFileSync(report, 'utf8'));
     const title_ = new RegExp(`^${pattern}$`);
-    const results = [];
-    const visit = suite => {
-      for (const spec of suite.specs ?? []) {
-        if (!title_.test(spec.title)) continue;
-        for (const item of spec.tests ?? []) results.push({ status: item.status, last: item.results?.at(-1) });
-      }
-      for (const child of suite.suites ?? []) visit(child);
-    };
-    for (const suite of json.suites ?? []) visit(suite);
+    const rows = readReport(json).filter(row => title_.test(row.title));
+    const results = rows.map(row => ({ status: row.status, last: row.attempts.at(-1) }));
     if (results.length === 0) {
       const why = json.errors?.[0]?.message;
       stop(`the test did not run${why ? `: ${plain(why).split('\n')[0]}` : '; check the title, file and project'}`);
     }
-    return { results, project: target };
+    return { results, project: target, json };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -325,11 +325,15 @@ function failingStep(steps = []) {
   return failed ? (failingStep(failed.steps) ?? failed.title) : null;
 }
 
+/** The test for a scenario id or title. */
+function testFor(spec, title) {
+  const named = [...spec.blocks, ...spec.numbered].find(item => item.id === title)?.title ?? title;
+  return pick(sliceTests(spec), named, 'tests') ?? stop(`no test in ${spec.slice ?? 'the slice'} matches "${title}"`);
+}
+
 function prove(feature, title, { red, project }) {
   const spec = featureSpec(feature);
-  const named = spec.blocks.find(item => item.id === title)?.title ?? title;
-  const test = pick(sliceTests(spec), named, 'tests');
-  if (!test) stop(`no test in ${spec.slice ?? 'the slice'} matches "${title}"`);
+  const test = testFor(spec, title);
   const block = spec.blocks.find(item => normalise(item.title) === normalise(test.title));
   const file = evidenceFile(feature, test.title);
   const repeat = red ? 1 : config.project.repeatEach;
@@ -390,6 +394,73 @@ function evidenceProblem(evidence, test) {
     return 'the same code failed and then passed, so the red run does not show what it proves';
   }
   return null;
+}
+
+// --- measure and classify ---
+
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function printGroups(groups) {
+  for (const group of groups) {
+    console.log(`\n${group.hint ?? 'unresolved'}${group.why ? ` (${group.why})` : ''}: ${group.signature}`);
+    for (const test of group.tests) {
+      const where = `${test.file}${test.line ? `:${test.line}` : ''}${test.project ? ` [${test.project}]` : ''}`;
+      console.log(`  ${test.failed} of ${count(test.attempts, 'attempt')} failed: ${test.title}\n    ${where}`);
+    }
+  }
+}
+
+function measure(feature, title, { repeat = '20', workers, project, json }) {
+  const number = (name, text, most) => {
+    if (!/^[1-9]\d*$/.test(text) || Number(text) > most) stop(`--${name} must be a number from 1 to ${most}`);
+    return Number(text);
+  };
+  const runs = number('repeat', repeat, 200);
+  const parallel = workers === undefined ? null : number('workers', workers, 16);
+  const test = testFor(featureSpec(feature), title);
+  const run = runTest(test, { project, repeat: runs, workers: parallel, trace: true });
+  const ran = run.results.filter(item => item.status !== 'skipped');
+  if (ran.length === 0) stop('every run was skipped');
+  const failed = ran.filter(item => item.status !== 'expected').length;
+  const groups = failed === 0 ? [] : classifyReport(run.json);
+  if (json) {
+    const result = { version: 1, title: test.title, file: test.file, project: run.project, workers: parallel };
+    console.log(JSON.stringify({ ...result, runs: ran.length, failed, groups }, null, 2));
+  } else {
+    const load = parallel ? `, ${count(parallel, 'worker')}` : '';
+    console.log(
+      `${failed} of ${count(ran.length, 'run')} failed (${Math.round((failed / ran.length) * 100)}%${load}): ${test.title}`,
+    );
+    printGroups(groups);
+  }
+  if (failed > 0) process.exitCode = 1;
+}
+
+function classify(file = 'test-results/results.json', { json }) {
+  const target = path.resolve(ROOT, file);
+  const inside = path.relative(ROOT, target);
+  if (path.isAbsolute(file) || inside.startsWith('..')) stop('give a report path inside the repository');
+  if (!isFile(inside)) stop(`no report at ${file}; run the tests with the json reporter, or give its path`);
+  const report = (() => {
+    try {
+      return JSON.parse(read(inside));
+    } catch {
+      return null;
+    }
+  })();
+  if (!Array.isArray(report?.suites)) stop(`${file} is not a Playwright JSON report`);
+  const groups = classifyReport(report);
+  // A run that never started has no failed test, and must not read as a green one.
+  const errors = (report.errors ?? []).map(error => plain(error.message ?? '').split('\n')[0]);
+  const total = groups.reduce((sum, group) => sum + group.tests.length, 0);
+  const passed = readReport(report).filter(row => ['expected', 'flaky'].includes(row.status)).length;
+  if (json) {
+    console.log(JSON.stringify({ version: 1, report: file, failures: total, passed, errors, groups }, null, 2));
+    return;
+  }
+  console.log(`agentic classify: ${count(total, 'failing test')} in ${count(groups.length, 'group')} (${file})`);
+  for (const error of errors) console.log(`\nrun error: ${error}`);
+  printGroups(groups);
 }
 
 // --- gate ---
@@ -589,6 +660,8 @@ const USAGE = `usage:
   agentic approve <feature> <scenario>...
   agentic revoke <feature> <id>...
   agentic prove <feature> <scenario> --red | --green [--project <name>]
+  agentic measure <feature> <scenario> [--repeat 20] [--workers <n>] [--project <name>] [--json]
+  agentic classify [report.json] [--json]
   agentic gate --base <ref> [--strict] [--evidence] [--json]
   agentic accept <finding> --base <ref> --reason "<why>"
   agentic migrate [--write]
@@ -603,6 +676,8 @@ const { values, positionals } = (() => {
         red: { type: 'boolean', default: false },
         green: { type: 'boolean', default: false },
         project: { type: 'string' },
+        repeat: { type: 'string' },
+        workers: { type: 'string' },
         base: { type: 'string' },
         evidence: { type: 'boolean', default: false },
         strict: { type: 'boolean', default: false },
@@ -628,6 +703,10 @@ if (command === 'status' && !title) {
   revoke(feature, names);
 } else if (command === 'prove' && title && values.red !== values.green) {
   prove(feature, title, values);
+} else if (command === 'measure' && title) {
+  measure(feature, title, values);
+} else if (command === 'classify' && !title) {
+  classify(feature, values);
 } else if (command === 'gate' && values.base && !feature) {
   gate(values);
 } else if (command === 'accept' && feature && !title && values.base && values.reason?.trim()) {

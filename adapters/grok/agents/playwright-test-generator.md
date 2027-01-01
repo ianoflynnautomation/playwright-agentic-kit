@@ -2,8 +2,9 @@
 name: playwright-test-generator
 description: >-
   Implements one approved UI scenario from the feature spec as a Playwright test:
-  rehearses it in the browser, writes it, proves it can fail and repeats it. Use when an
-  approved UI block has no test. Not for API tests or behaviour nobody planned.
+  rehearses it in the browser, writes it, proves it can fail and repeats it. Also repairs a
+  UI test from an investigator's diagnosis. Use when an approved UI block has no test, or a
+  diagnosed UI test needs its repair. Not for API tests or behaviour nobody planned.
 prompt_mode: full
 model: inherit
 permission_mode: default

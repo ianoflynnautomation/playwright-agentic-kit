@@ -12,7 +12,7 @@
  * - each eval case's scaffold.sh and history.jsonl  from the reference shop, the case's
  *   overlay/ and history.json, and the command files
  * - adapters/grok/agents/<agent>.md front matter     name and description from the
- *   core plugin's agents/. The adapter body (tool names, harness notes) is written
+ *   plugins' agents/. The adapter body (tool names, harness notes) is written
  *   by hand and kept as it is.
  */
 import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -62,8 +62,14 @@ put(
 const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n/;
 const DESCRIPTION = /^description:[^\n]*(?:\n[ \t]+[^\n]*)*/m;
 
-for (const file of readdirSync(path.join(CORE, 'agents')).filter(f => f.endsWith('.md'))) {
-  const source = readFileSync(path.join(CORE, 'agents', file), 'utf8');
+// Every plugin's agents, by file name.
+const AGENTS = readdirSync(path.join(KIT, 'plugins'))
+  .map(plugin => path.join(KIT, 'plugins', plugin, 'agents'))
+  .filter(dir => existsSync(dir))
+  .flatMap(dir => readdirSync(dir).map(file => ({ file, source: readFileSync(path.join(dir, file), 'utf8') })))
+  .filter(({ file }) => file.endsWith('.md'));
+
+for (const { file, source } of AGENTS) {
   const sourceMatter = FRONT_MATTER.exec(source)?.[1];
   const description = sourceMatter && DESCRIPTION.exec(sourceMatter)?.[0];
   if (!description) {
@@ -128,7 +134,7 @@ function parseAgent(source) {
 }
 
 const yamlString = text => JSON.stringify(text);
-const GENERATED = 'Generated from plugins/pw-agentic-core/agents by scripts/build.mjs. Do not edit.';
+const GENERATED = "Generated from the plugins' agents/ folders by scripts/build.mjs. Do not edit.";
 
 function harnessNotes(agent, toolWords) {
   const writes = agent.tools.some(t => t === 'Edit' || t === 'Write');
@@ -154,8 +160,18 @@ function harnessNotes(agent, toolWords) {
     .join('\n');
 }
 
-for (const file of readdirSync(path.join(CORE, 'agents')).filter(f => f.endsWith('.md'))) {
-  const agent = parseAgent(readFileSync(path.join(CORE, 'agents', file), 'utf8'));
+// An adapter whose agent is gone would still be offered by that harness.
+for (const dir of [GROK, COPILOT, CODEX]) {
+  for (const file of readdirSync(dir).filter(name => name.startsWith('playwright-'))) {
+    const name = file.replace(/(\.agent)?\.(md|toml)$/, '');
+    if (!AGENTS.some(agent => agent.file === `${name}.md`)) {
+      drift.push(`${path.relative(KIT, path.join(dir, file))}: no such agent; delete it`);
+    }
+  }
+}
+
+for (const { file, source } of AGENTS) {
+  const agent = parseAgent(source);
   if (!agent.name || !agent.description) {
     drift.push(`agents/${file}: name or description missing`);
     continue;
@@ -344,7 +360,7 @@ function historyTranscript(caseDir, plugin) {
       const files = new Map([...shopVariant(shopFiles, caseDir), ...toolFiles, ...overlayFiles]);
       const script = [
         '#!/usr/bin/env bash',
-        `# ${GENERATED.replace('plugins/pw-agentic-core/agents', 'evals/reference-shop and overlay/')}`,
+        `# ${GENERATED.replace("the plugins' agents/ folders", 'evals/reference-shop and overlay/')}`,
         '# Writes the reference shop into the eval workspace and commits it as the baseline.',
         'set -euo pipefail',
         '',

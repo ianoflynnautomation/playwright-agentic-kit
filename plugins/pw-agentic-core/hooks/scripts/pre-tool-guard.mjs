@@ -52,15 +52,17 @@ function buildPolicies(config) {
   // No agent may approve a scenario or accept a finding: those are the user's.
   const agentic = (...subcommands) =>
     new RegExp(`^${escapeRegExp(commands.agentic.trim())}\\s+(?:${subcommands.join('|')})(?=\\s|$)`);
-  configuredCommands.push(agentic('status', 'show', 'prove', 'gate'));
+  configuredCommands.push(agentic('status', 'show', 'prove', 'measure', 'classify', 'gate'));
 
   // Only the planner writes feature specs: no writer may edit what judges its test.
   // `tests: true` also refuses constructs that hide a failure.
   const agents = {
     'playwright-test-reviewer': { write: null, shell: 'readonly' },
     'playwright-test-planner': { write: configuredSpecs, shell: 'none' },
+    // From the optional explore plugin.
     'playwright-exploratory-tester': { write: asDir(paths.explorationReports), shell: 'playwright-cli' },
-    'playwright-mutation-auditor': { write: asDir(paths.mutationReports), shell: 'mutation-audit' },
+    // It decides who is at fault, so it cannot change a test: only a mutation audit's report.
+    'playwright-test-investigator': { write: asDir(paths.mutationReports), shell: 'investigate' },
     'playwright-test-generator': {
       write: roots('featureTests', 'uiSources'),
       tests: true,
@@ -70,12 +72,6 @@ function buildPolicies(config) {
       write: roots('featureTests', 'apiSources'),
       tests: true,
       shell: 'api-test',
-    },
-    'playwright-test-healer': { write: roots('featureTests', 'uiSources'), tests: true, shell: 'healer' },
-    'playwright-flake-hunter': {
-      write: roots('featureTests', 'uiSources', 'apiSources'),
-      tests: true,
-      shell: 'playwright-test',
     },
   };
 
@@ -99,22 +95,16 @@ function buildPolicies(config) {
       /^gh issue (list|view|create|comment)\b/,
       readCommands,
     ],
-    'mutation-audit': [
-      commandPattern(commands.mutationAudit),
-      /^npx playwright cli\b/,
-      exploreSeed,
-      /^npx playwright test\b/,
-      readCommands,
-    ],
     // Every command the repo listed, plus one Playwright invocation.
     // stageProblem() refuses snapshot updates, added retries and other write-shaped flags.
     'playwright-test': [...configuredCommands, /^npx playwright test\b/, /^npx playwright cli\b/, readCommands],
     'api-test': [...configuredCommands, /^npx playwright test\b/, readCommands],
-    healer: [
+    // Diagnoses, so it runs tests and reads issues, but files none.
+    investigate: [
       ...configuredCommands,
       /^npx playwright test\b/,
       /^npx playwright cli\b/,
-      /^gh issue (list|view|create|comment)\b/,
+      /^gh issue (list|view)\b/,
       readCommands,
     ],
   };

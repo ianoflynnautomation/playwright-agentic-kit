@@ -13,7 +13,7 @@ Load the `agentic-testing` skill first: it holds the shared policy, the meaning 
 
 This is step 5 of `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. It checks what step 4 produced, and records a verdict under `## Validation` in `{featureTasks}/<feature>.md`.
 
-Validation fixes nothing. You MUST NOT edit a test, page object, fixture, mock or feature spec, and you MUST NOT spawn a writer, the healer or the flake hunter. The only files you edit are the task list and `{workflowLedger}`. Do not commit or push.
+Validation fixes nothing. You MUST NOT edit a test, page object, fixture, mock or feature spec, and you MUST NOT spawn a writer or the investigator. The only files you edit are the task list and `{workflowLedger}`. Do not commit or push.
 
 Read and follow the `{environmentsSkill}` skill.
 

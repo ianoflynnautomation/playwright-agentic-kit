@@ -3,7 +3,7 @@
 ## 3.0.0 (unreleased)
 
 Makes approval a record that can be checked, and lets a merge check block a weaker test. The spec
-format changes: follow [Move a suite from 2.x to 3.0](docs/migrate-to-3.md). Every command keeps its
+format changes, and eight agents become five: follow [Move a suite from 2.x to 3.0](docs/migrate-to-3.md). Every command keeps its
 name and its steps, the `/test-*` phases included.
 
 ### Breaking
@@ -18,6 +18,14 @@ name and its steps, the `/test-*` phases included.
 - **The generator and the API tester cannot write feature specs.** A scenario with a block needs no
   line under `## Scenarios` any more.
 - **`commands.agentic` is required** and defaults to `npm run agentic --`.
+- **The healer and the flake hunter are now `playwright-test-investigator`,** which finds the cause
+  and cannot change a test. `playwright-test-generator` or `playwright-api-tester` makes the repair
+  from its diagnosis. One agent used to decide that the test was wrong and then rewrite it.
+- **The mutation auditor is now the `mutation-audit` skill,** which the investigator follows. `/audit`
+  works as before.
+- **`/explore`, its agent and its skill moved to the optional plugin `pw-agentic-explore`.** Install it
+  to keep them.
+- The old agent names have no alias. `agentic-doctor` warns when your instructions still name one.
 - Nobody may edit `paths.approvals` by hand in a session, and no scoped agent may run `approve`,
   `revoke`, `accept` or `migrate`.
 
@@ -31,6 +39,9 @@ name and its steps, the `/test-*` phases included.
 - **`agentic approve`, `revoke` and `migrate`.**
 - **`agentic prove`** runs one test and records the red or green run. A red run counts only when an
   assertion failed in one of the scenario's expected results. `gate --evidence` checks the records.
+- **`agentic classify`** groups a run's failures by error and marks the ones the report itself explains
+  (no connection, a rate limit, passed and failed). `/triage` starts from it.
+- **`agentic measure`** runs one test many times and reports the failure rate.
 - **`agentic status`** and **`agentic show`** say where each scenario stands, and print one block.
 - Config keys with defaults: `paths.approvals`, `paths.evidence`, `gate.assertionHelper`.
 

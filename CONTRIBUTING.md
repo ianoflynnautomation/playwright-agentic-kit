@@ -8,7 +8,7 @@ start; small fixes can go straight to a pull request.
 Node.js 22 or later and Claude Code are the only requirements. There are no npm
 dependencies to install.
 
-The agents in `plugins/pw-agentic-core/agents/` are the single source. After changing an
+The agents in each plugin's `agents/` folder are the single source. After changing an
 agent, the policy or the hand-off contract, regenerate the adapters and the
 `agentic-testing` skill body:
 
@@ -39,6 +39,10 @@ when", an agent missing from a hook or a list, and versions that differ.
 - Start the description with what it does, then "Use when". Claude chooses by that text alone,
   and every session pays for it.
 - Preload `agentic-testing` in each agent, and do not repeat the policy in the body.
+  Preload a second skill only when every run of that agent follows it, as the API tester does with
+  `playwright-api-testing`. A preloaded skill is in the context from the start of every run, so a skill
+  for some runs is named in the body and loaded when it is needed. A name that is not installed is
+  skipped without an error, so the body still says which skill to follow.
 - A command that waits for the user's answer runs in the main conversation. Do not give it
   `context: fork`: the fork ends, and the answer reaches a conversation that never saw the rules.
 - Keep `SKILL.md` under 500 lines. Give each rule one owner, and link to it from other skills.
@@ -52,7 +56,7 @@ Changes to an agent, a hook or the policy are scored with
 app with planted defects. Each case runs with and without the plugin.
 
 ```sh
-npm run eval:one -- healer-app-defect   # one case, one run, while you iterate
+npm run eval:one -- investigator-app-defect   # one case, one run, while you iterate
 npm run eval                            # every case, 3 runs each
 npm run eval:browser                    # the cases that need a real browser, one run each
 ```
@@ -72,7 +76,8 @@ The kit follows [Semantic Versioning](https://semver.org). Keep the same version
 - **Minor:** a new agent, skill, hook, command or config key with a default.
 - **Patch:** wording changes and fixes.
 
-A release is a `vX.Y.Z` git tag on `main`.
+A release is a `vX.Y.Z` git tag on `main`, and a `pw-agentic-core--vX.Y.Z` tag on the same commit:
+Claude Code reads that form to resolve the version range in `pw-agentic-explore`'s `dependencies`.
 
 ## License
 

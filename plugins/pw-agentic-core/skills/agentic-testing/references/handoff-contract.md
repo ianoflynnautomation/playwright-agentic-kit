@@ -1,6 +1,6 @@
 # Playwright agent handoff contract
 
-All eight Playwright specialist agents must finish with this exact structure. Keep it concise, factual, and specific to the assigned task. The `SubagentStop` hook checks that the sections exist; it does **not** prove that claims or test results are true.
+Every Playwright specialist agent must finish with this exact structure. Keep it concise, factual, and specific to the assigned task. The `SubagentStop` hook checks that the sections exist; it does **not** prove that claims or test results are true.
 
 Copy the headings below at these levels.
 
@@ -65,13 +65,11 @@ Do not report `[PASS]` unless the command actually ran and passed. Distinguish g
 
 ## Agent-specific interpretation
 
-| Agent                           | Findings should focus on                                                            | Verification evidence                                      |
-| ------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `playwright-test-planner`       | Requirement traceability, scenario coverage, assumptions, approval-needed decisions | Spec validation, if run; otherwise `[NOT RUN]`             |
-| `playwright-test-generator`     | Generated scenarios, assertions, fixtures, traceability                             | Exact test command and result; clearly say if not executed |
-| `playwright-api-tester`         | API status/schema/filters/paging/order/get-by-id behaviour                          | API acceptance command, report, repeat count if run        |
-| `playwright-test-reviewer`      | Defects, missing coverage, weak assertions, maintainability risks                   | Files/lines and rationale; review is not test execution    |
-| `playwright-test-healer`        | Root cause, minimal repair, preservation of test intent                             | Before/after failure and rerun evidence                    |
-| `playwright-flake-hunter`       | Intermittency, reproduction rate, environmental signals                             | Exact repeat count, pass/fail distribution, traces         |
-| `playwright-mutation-auditor`   | Mutants/behavioural gaps and whether tests detect them                              | Mutation command, killed/survived results                  |
-| `playwright-exploratory-tester` | Observed workflows, unexpected behaviour, evidence                                  | Environment/seed details and reproducible steps            |
+| Agent                           | Findings should focus on                                                                                           | Verification evidence                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `playwright-test-planner`       | Requirement traceability, scenario coverage, assumptions, approval-needed decisions                                | Spec validation, if run; otherwise `[NOT RUN]`             |
+| `playwright-test-generator`     | Generated scenarios, assertions, fixtures, traceability                                                            | Exact test command and result; clearly say if not executed |
+| `playwright-api-tester`         | API status/schema/filters/paging/order/get-by-id behaviour                                                         | API acceptance command, report, repeat count if run        |
+| `playwright-test-reviewer`      | Defects, missing coverage, weak assertions, maintainability risks                                                  | Files/lines and rationale; review is not test execution    |
+| `playwright-test-investigator`  | Class, cause, failure rate, the repair to make and who makes it; for an audit, gaps and killed or survived mutants | `measure` result, traces, audit command                    |
+| `playwright-exploratory-tester` | Observed workflows, unexpected behaviour, evidence                                                                 | Environment/seed details and reproducible steps            |

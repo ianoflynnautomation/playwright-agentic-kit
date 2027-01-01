@@ -22,12 +22,11 @@ which may be `null` and what `null` means.
 
 A repository's own skills win over a kit skill where they are more specific.
 
-| Template                                                             | Starting point for                         |
-| -------------------------------------------------------------------- | ------------------------------------------ |
-| [`templates/README.md`](templates/README.md)                         | The feature spec contract and lifecycle    |
-| [`templates/feature-spec.md`](templates/feature-spec.md)             | `{featureSpecs}/<feature>.md`              |
-| [`templates/exploration-report.md`](templates/exploration-report.md) | `{explorationReports}/<date>-<charter>.md` |
-| [`templates/mutation-report.md`](templates/mutation-report.md)       | `{mutationReports}/<date>-<feature>.md`    |
+| Template                                                       | Starting point for                      |
+| -------------------------------------------------------------- | --------------------------------------- |
+| [`templates/README.md`](templates/README.md)                   | The feature spec contract and lifecycle |
+| [`templates/feature-spec.md`](templates/feature-spec.md)       | `{featureSpecs}/<feature>.md`           |
+| [`templates/mutation-report.md`](templates/mutation-report.md) | `{mutationReports}/<date>-<feature>.md` |
 
 A repository keeps its own copy at `paths.specTemplates`, and the agents read that copy.
 
@@ -195,7 +194,7 @@ Action:
 - Report observed behaviour.
 - Include relevant evidence.
 - Do not weaken or rewrite the test.
-- Do not send the issue to the test healer as a test defect.
+- Do not route it to a repair as a test defect.
 
 #### Deterministic test failure
 
@@ -204,7 +203,7 @@ The same test fails consistently, and the failure is attributable to test implem
 Action:
 
 - Provide reproducible evidence.
-- Route to the authorised test healer or original writer.
+- Have `playwright-test-investigator` confirm the cause, then route its diagnosis to the writer that owns the file.
 - Preserve the intended assertion.
 
 #### Intermittent test failure
@@ -215,7 +214,7 @@ Action:
 
 - Do not immediately rewrite the test.
 - Collect repeat-run evidence.
-- Route to the flake hunter only when authorised by the invoking workflow.
+- Route to `playwright-test-investigator` only when authorised by the invoking workflow. The writer that owns the file makes the repair.
 
 #### Environmental failure
 
@@ -272,7 +271,7 @@ The orchestrator, not an individual specialist, determines whether the overall w
 
 ## Playwright agent handoff contract
 
-All eight Playwright specialist agents must finish with this exact structure. Keep it concise, factual, and specific to the assigned task. The `SubagentStop` hook checks that the sections exist; it does **not** prove that claims or test results are true.
+Every Playwright specialist agent must finish with this exact structure. Keep it concise, factual, and specific to the assigned task. The `SubagentStop` hook checks that the sections exist; it does **not** prove that claims or test results are true.
 
 Copy the headings below at these levels.
 
@@ -337,13 +336,11 @@ Do not report `[PASS]` unless the command actually ran and passed. Distinguish g
 
 ### Agent-specific interpretation
 
-| Agent                           | Findings should focus on                                                            | Verification evidence                                      |
-| ------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `playwright-test-planner`       | Requirement traceability, scenario coverage, assumptions, approval-needed decisions | Spec validation, if run; otherwise `[NOT RUN]`             |
-| `playwright-test-generator`     | Generated scenarios, assertions, fixtures, traceability                             | Exact test command and result; clearly say if not executed |
-| `playwright-api-tester`         | API status/schema/filters/paging/order/get-by-id behaviour                          | API acceptance command, report, repeat count if run        |
-| `playwright-test-reviewer`      | Defects, missing coverage, weak assertions, maintainability risks                   | Files/lines and rationale; review is not test execution    |
-| `playwright-test-healer`        | Root cause, minimal repair, preservation of test intent                             | Before/after failure and rerun evidence                    |
-| `playwright-flake-hunter`       | Intermittency, reproduction rate, environmental signals                             | Exact repeat count, pass/fail distribution, traces         |
-| `playwright-mutation-auditor`   | Mutants/behavioural gaps and whether tests detect them                              | Mutation command, killed/survived results                  |
-| `playwright-exploratory-tester` | Observed workflows, unexpected behaviour, evidence                                  | Environment/seed details and reproducible steps            |
+| Agent                           | Findings should focus on                                                                                           | Verification evidence                                      |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| `playwright-test-planner`       | Requirement traceability, scenario coverage, assumptions, approval-needed decisions                                | Spec validation, if run; otherwise `[NOT RUN]`             |
+| `playwright-test-generator`     | Generated scenarios, assertions, fixtures, traceability                                                            | Exact test command and result; clearly say if not executed |
+| `playwright-api-tester`         | API status/schema/filters/paging/order/get-by-id behaviour                                                         | API acceptance command, report, repeat count if run        |
+| `playwright-test-reviewer`      | Defects, missing coverage, weak assertions, maintainability risks                                                  | Files/lines and rationale; review is not test execution    |
+| `playwright-test-investigator`  | Class, cause, failure rate, the repair to make and who makes it; for an audit, gaps and killed or survived mutants | `measure` result, traces, audit command                    |
+| `playwright-exploratory-tester` | Observed workflows, unexpected behaviour, evidence                                                                 | Environment/seed details and reproducible steps            |

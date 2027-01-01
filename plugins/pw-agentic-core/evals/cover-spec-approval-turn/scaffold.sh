@@ -278,62 +278,6 @@ A shopper browses the product range and sees what each product costs today.
 KIT_EOF
 
 mkdir -p 'specs/templates'
-cat > 'specs/templates/exploration-report.md' <<'KIT_EOF'
-# Exploration: <charter in one line>
-
-- **Date**: YYYY-MM-DD · **Environment**: environment name / `BASE_URL` · **App ref**: <image tag or commit, if known>
-- **Charter**: Explore <target> with <resources> to discover <information>
-- **Budget**: <actions used> / <budget> actions · <minutes> min
-- **Effort**: design and execution <n>% · bug investigation <n>% · setup <n>%
-- **Coverage**: routes, viewports, colour schemes and tours actually exercised
-
-## Findings
-
-Severity is the visitor's: **S1** blocks the purpose, **S2** is a wrong result with a workaround, **S3** is a degraded experience, **S4** is cosmetic. The full scale is in the exploratory-testing skill.
-
-HICCUPPS names the oracle when no spec line applies: **H**istory, **I**mage, **C**omparable products, **C**laims, **U**ser expectations, **P**roduct, **P**urpose, **S**tatutes. Write the letter.
-
-### F1 · S2 · <one-line summary in visitor language>
-
-- **Steps** (from a fresh load of `<start URL>`):
-  1. …
-  2. …
-- **Expected**: … (claim: `{featureSpecs}/<f>.md`, or HICCUPPS letter)
-- **Actual**: …
-- **Reproduced**: 2/2 from a fresh load
-- **Oracle**: probe field and value, or the console error
-- **Evidence**: `.playwright-cli/<file>.png`, trace path
-- **Issue**: `https://github.com/{issueRepository}/issues/<n>`
-
-## Questions for the product owner
-
-Behaviour the specs do not settle. Not bugs.
-
-## Environment notes
-
-429s, cold starts, missing seed records: anything that limited the session.
-
-## Candidate scenarios
-
-`{acceptanceTier}` only, for `playwright-test-planner` to accept or reject. Not yet in `{featureSpecs}/`. A lower tier is a recommendation, not a candidate.
-
-- `visitor should … when …` · Layer: UI · Why: covers F1; no `{acceptanceTier}` test owns this today
-- `client should … when …` · Layer: API · Why: …
-
-## Recommend for the app repo
-
-- <what to prove> · <lower tier> · #142 · `orders-page.integration.test.tsx` · Why not `{acceptanceTier}`: the page test already owns the query string
-
-## Follow-up charters
-
-- Explore … with … to discover …
-
-## Session notes
-
-Terse, in order: what was tried, what was seen. Enough for someone else to rerun the session.
-KIT_EOF
-
-mkdir -p 'specs/templates'
 cat > 'specs/templates/feature-spec.md' <<'KIT_EOF'
 # Acceptance spec: <Feature>
 
@@ -440,7 +384,7 @@ mkdir -p 'specs/templates'
 cat > 'specs/templates/mutation-report.md' <<'KIT_EOF'
 # Mutation audit: <feature> (<YYYY-MM-DD>)
 
-<Written by `playwright-mutation-auditor` after `{mutationAudit} -- --feature <f>`.
+<Written by `playwright-test-investigator` after `{mutationAudit} -- --feature <f>`.
 One question: which wrong data would a visitor see while every test stays green?
 Previous report, if any: `{mutationReports}/<date>-<feature>.md` (keep it; this one says
 what moved).>
@@ -513,13 +457,10 @@ cat > 'specs/templates/README.md' <<'KIT_EOF'
 
 Copy a template, fill it, and delete the HTML comments. The agents read these files as they are, from `{specTemplates}` in the repository that uses the kit. There is one filled block below. Do not copy a living feature spec as the pattern. Several of them predate this shape.
 
-| Template                                         | Produces                                   | Written by                              |
-| ------------------------------------------------ | ------------------------------------------ | --------------------------------------- |
-| [`feature-spec.md`](feature-spec.md)             | `{featureSpecs}/<feature>.md`              | You, or `playwright-test-planner`       |
-| [`exploration-report.md`](exploration-report.md) | `{explorationReports}/<date>-<charter>.md` | `playwright-exploratory-tester`, or you |
-| [`mutation-report.md`](mutation-report.md)       | `{mutationReports}/<date>-<feature>.md`    | `playwright-mutation-auditor`           |
-
-`exploration-report.md` is a symlink to the exploratory-testing skill, so there is one copy.
+| Template                                   | Produces                                | Written by                        |
+| ------------------------------------------ | --------------------------------------- | --------------------------------- |
+| [`feature-spec.md`](feature-spec.md)       | `{featureSpecs}/<feature>.md`           | You, or `playwright-test-planner` |
+| [`mutation-report.md`](mutation-report.md) | `{mutationReports}/<date>-<feature>.md` | `playwright-test-investigator`    |
 
 ## The contract
 
@@ -527,7 +468,7 @@ A feature spec is the visitor-observable behaviour and the index of the tests th
 
 - Every scenario has an id and a title: `UI-14 · shopper should pay`. The id never changes and is never reused, so a withdrawn scenario keeps its line (`- UI-9 withdrawn YYYY-MM-DD: "title" (why)`). The prefix is usually the layer.
 - The title, without the id, is the Playwright `test()` title. That links the two.
-- A `####` block under `## Planned` with no test is work not yet done. Keep the block after the test exists. The healer and the reviewer read it.
+- A `####` block under `## Planned` with no test is work not yet done. Keep the block after the test exists. The investigator and the reviewer read it.
 - A line under `## Scenarios` (`- UI-14 · title · #142`) is an optional index entry. List a title only when its test exists.
 - `Covers:` is the requirement issue (`#142` in your requirements tracker), or `none` with the reason. The epic (`&<n>`) stays on the **Requirements** line. Never cite an epic, and never invent an id.
 - `Oracle:` says where the expected value comes from, independently of the app. The seeded record, a rule in the app spec, or a fixed mock body. A calculation shared with the app is not an oracle. For example, if the app multiplies a per-day price by the number of days and still labels it per day, a mapper that does the same multiplication passes too.
@@ -680,6 +621,9 @@ cat > '.kit-tools/bin/agentic.mjs' <<'KIT_EOF'
  *   agentic revoke <feature> <id>...         remove their approval
  *   agentic prove <feature> <scenario> --red | --green [--project <name>]
  *                                            run the test and record the result as evidence
+ *   agentic measure <feature> <scenario> [--repeat 20] [--workers <n>] [--project <name>] [--json]
+ *                                            run the test many times and report its failure rate
+ *   agentic classify [report.json] [--json]  group a run's failures and explain the obvious ones
  *   agentic gate --base <ref> [--strict] [--evidence] [--json]
  *                                            does this change make the tests weaker?
  *   agentic accept <finding> --base <ref> --reason "<why>"
@@ -699,7 +643,10 @@ cat > '.kit-tools/bin/agentic.mjs' <<'KIT_EOF'
  * prove --red: run it while the assertion is broken on purpose; the test must fail on that
  * assertion. prove --green: run it after the repair; every repeat must pass.
  *
- * Exit codes: 0 done, 1 not proven or (--strict) weaker, 2 the command could not run.
+ * measure and classify change nothing. classify reads test-results/results.json by default and only
+ * names a cause that the report itself shows; the rest it calls unresolved.
+ *
+ * Exit codes: 0 done, 1 not proven, a run failed (measure) or (--strict) weaker, 2 the command could not run.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -719,6 +666,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { CONFIG_FILE, asDir, escapeRegExp, loadConfig } from '../lib/agentic-config.mjs';
 import { byLevel, compareChange } from '../lib/gate.mjs';
+import { classifyReport, plain, readReport } from '../lib/report.mjs';
 import { findTests, scan } from '../lib/source.mjs';
 import {
   contractHash,
@@ -945,9 +893,7 @@ function codeHash() {
   return hash.digest('hex').slice(0, 16);
 }
 
-const plain = text => text.replace(/\u001b\[[0-9;]*m/g, '');
-
-function runTest({ file, title }, { project, repeat }) {
+function runTest({ file, title }, { project, repeat, workers = null, trace = false }) {
   const dir = mkdtempSync(path.join(tmpdir(), 'agentic-prove-'));
   const report = path.join(dir, 'report.json');
   const isApi = /\.api\./.test(path.basename(file));
@@ -960,6 +906,8 @@ function runTest({ file, title }, { project, repeat }) {
   const args = [
     ...['playwright', 'test', '-c', isApi ? playwright.apiConfig : playwright.uiConfig, escapeRegExp(file)],
     ...(target ? [`--project=${target}`] : []),
+    ...(workers ? [`--workers=${workers}`] : []),
+    ...(trace ? ['--trace=retain-on-failure'] : []),
     ...['-g', pattern, '--reporter=json', '--retries=0', '--max-failures=0', `--repeat-each=${repeat}`],
   ];
   try {
@@ -972,20 +920,13 @@ function runTest({ file, title }, { project, repeat }) {
     if (!existsSync(report)) stop('Playwright wrote no report; run the test by itself to see why');
     const json = JSON.parse(readFileSync(report, 'utf8'));
     const title_ = new RegExp(`^${pattern}$`);
-    const results = [];
-    const visit = suite => {
-      for (const spec of suite.specs ?? []) {
-        if (!title_.test(spec.title)) continue;
-        for (const item of spec.tests ?? []) results.push({ status: item.status, last: item.results?.at(-1) });
-      }
-      for (const child of suite.suites ?? []) visit(child);
-    };
-    for (const suite of json.suites ?? []) visit(suite);
+    const rows = readReport(json).filter(row => title_.test(row.title));
+    const results = rows.map(row => ({ status: row.status, last: row.attempts.at(-1) }));
     if (results.length === 0) {
       const why = json.errors?.[0]?.message;
       stop(`the test did not run${why ? `: ${plain(why).split('\n')[0]}` : '; check the title, file and project'}`);
     }
-    return { results, project: target };
+    return { results, project: target, json };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -997,11 +938,15 @@ function failingStep(steps = []) {
   return failed ? (failingStep(failed.steps) ?? failed.title) : null;
 }
 
+/** The test for a scenario id or title. */
+function testFor(spec, title) {
+  const named = [...spec.blocks, ...spec.numbered].find(item => item.id === title)?.title ?? title;
+  return pick(sliceTests(spec), named, 'tests') ?? stop(`no test in ${spec.slice ?? 'the slice'} matches "${title}"`);
+}
+
 function prove(feature, title, { red, project }) {
   const spec = featureSpec(feature);
-  const named = spec.blocks.find(item => item.id === title)?.title ?? title;
-  const test = pick(sliceTests(spec), named, 'tests');
-  if (!test) stop(`no test in ${spec.slice ?? 'the slice'} matches "${title}"`);
+  const test = testFor(spec, title);
   const block = spec.blocks.find(item => normalise(item.title) === normalise(test.title));
   const file = evidenceFile(feature, test.title);
   const repeat = red ? 1 : config.project.repeatEach;
@@ -1062,6 +1007,73 @@ function evidenceProblem(evidence, test) {
     return 'the same code failed and then passed, so the red run does not show what it proves';
   }
   return null;
+}
+
+// --- measure and classify ---
+
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+function printGroups(groups) {
+  for (const group of groups) {
+    console.log(`\n${group.hint ?? 'unresolved'}${group.why ? ` (${group.why})` : ''}: ${group.signature}`);
+    for (const test of group.tests) {
+      const where = `${test.file}${test.line ? `:${test.line}` : ''}${test.project ? ` [${test.project}]` : ''}`;
+      console.log(`  ${test.failed} of ${count(test.attempts, 'attempt')} failed: ${test.title}\n    ${where}`);
+    }
+  }
+}
+
+function measure(feature, title, { repeat = '20', workers, project, json }) {
+  const number = (name, text, most) => {
+    if (!/^[1-9]\d*$/.test(text) || Number(text) > most) stop(`--${name} must be a number from 1 to ${most}`);
+    return Number(text);
+  };
+  const runs = number('repeat', repeat, 200);
+  const parallel = workers === undefined ? null : number('workers', workers, 16);
+  const test = testFor(featureSpec(feature), title);
+  const run = runTest(test, { project, repeat: runs, workers: parallel, trace: true });
+  const ran = run.results.filter(item => item.status !== 'skipped');
+  if (ran.length === 0) stop('every run was skipped');
+  const failed = ran.filter(item => item.status !== 'expected').length;
+  const groups = failed === 0 ? [] : classifyReport(run.json);
+  if (json) {
+    const result = { version: 1, title: test.title, file: test.file, project: run.project, workers: parallel };
+    console.log(JSON.stringify({ ...result, runs: ran.length, failed, groups }, null, 2));
+  } else {
+    const load = parallel ? `, ${count(parallel, 'worker')}` : '';
+    console.log(
+      `${failed} of ${count(ran.length, 'run')} failed (${Math.round((failed / ran.length) * 100)}%${load}): ${test.title}`,
+    );
+    printGroups(groups);
+  }
+  if (failed > 0) process.exitCode = 1;
+}
+
+function classify(file = 'test-results/results.json', { json }) {
+  const target = path.resolve(ROOT, file);
+  const inside = path.relative(ROOT, target);
+  if (path.isAbsolute(file) || inside.startsWith('..')) stop('give a report path inside the repository');
+  if (!isFile(inside)) stop(`no report at ${file}; run the tests with the json reporter, or give its path`);
+  const report = (() => {
+    try {
+      return JSON.parse(read(inside));
+    } catch {
+      return null;
+    }
+  })();
+  if (!Array.isArray(report?.suites)) stop(`${file} is not a Playwright JSON report`);
+  const groups = classifyReport(report);
+  // A run that never started has no failed test, and must not read as a green one.
+  const errors = (report.errors ?? []).map(error => plain(error.message ?? '').split('\n')[0]);
+  const total = groups.reduce((sum, group) => sum + group.tests.length, 0);
+  const passed = readReport(report).filter(row => ['expected', 'flaky'].includes(row.status)).length;
+  if (json) {
+    console.log(JSON.stringify({ version: 1, report: file, failures: total, passed, errors, groups }, null, 2));
+    return;
+  }
+  console.log(`agentic classify: ${count(total, 'failing test')} in ${count(groups.length, 'group')} (${file})`);
+  for (const error of errors) console.log(`\nrun error: ${error}`);
+  printGroups(groups);
 }
 
 // --- gate ---
@@ -1261,6 +1273,8 @@ const USAGE = `usage:
   agentic approve <feature> <scenario>...
   agentic revoke <feature> <id>...
   agentic prove <feature> <scenario> --red | --green [--project <name>]
+  agentic measure <feature> <scenario> [--repeat 20] [--workers <n>] [--project <name>] [--json]
+  agentic classify [report.json] [--json]
   agentic gate --base <ref> [--strict] [--evidence] [--json]
   agentic accept <finding> --base <ref> --reason "<why>"
   agentic migrate [--write]
@@ -1275,6 +1289,8 @@ const { values, positionals } = (() => {
         red: { type: 'boolean', default: false },
         green: { type: 'boolean', default: false },
         project: { type: 'string' },
+        repeat: { type: 'string' },
+        workers: { type: 'string' },
         base: { type: 'string' },
         evidence: { type: 'boolean', default: false },
         strict: { type: 'boolean', default: false },
@@ -1300,6 +1316,10 @@ if (command === 'status' && !title) {
   revoke(feature, names);
 } else if (command === 'prove' && title && values.red !== values.green) {
   prove(feature, title, values);
+} else if (command === 'measure' && title) {
+  measure(feature, title, values);
+} else if (command === 'classify' && !title) {
+  classify(feature, values);
 } else if (command === 'gate' && values.base && !feature) {
   gate(values);
 } else if (command === 'accept' && feature && !title && values.base && values.reason?.trim()) {
@@ -1367,6 +1387,28 @@ function checkConfig() {
   } catch (error) {
     report('FAIL', 'config', error.message, 'Until this is fixed, the hooks refuse every other edit.');
     return defaultConfig();
+  }
+}
+
+/** Agents that 3.0 replaced. Instructions that still name one send work to nobody. */
+const RETIRED = {
+  'playwright-test-healer': 'playwright-test-investigator',
+  'playwright-flake-hunter': 'playwright-test-investigator',
+  'playwright-mutation-auditor': 'playwright-test-investigator (with the mutation-audit skill)',
+};
+
+function checkRetiredAgents() {
+  const listed = ['.github/workflows', '.github/aw', '.claude/commands', '.claude/rules'].flatMap(dir =>
+    has(dir)
+      ? readdirSync(path.join(root, dir))
+          .filter(name => name.endsWith('.md'))
+          .map(name => `${dir}/${name}`)
+      : [],
+  );
+  const files = ['AGENTS.md', 'CLAUDE.md', '.claude/settings.json', ...listed].filter(has);
+  for (const [name, replacement] of Object.entries(RETIRED)) {
+    const where = files.filter(file => readFileSync(path.join(root, file), 'utf8').includes(name));
+    if (where.length > 0) report('WARN', 'retired agent', `${name} in ${where.join(', ')}`, `Use ${replacement}.`);
   }
 }
 
@@ -1538,6 +1580,7 @@ else report('FAIL', 'node', `${process.versions.node} is too old`, 'Use Node.js 
 
 const config = checkConfig();
 checkPlaywright(config);
+checkRetiredAgents();
 checkPaths(config);
 checkCommands(config);
 checkSkills(config);
@@ -2835,6 +2878,109 @@ export function compareChange({ files, specs, allSpecs, helper, isData = () => f
 KIT_EOF
 
 mkdir -p '.kit-tools/lib'
+cat > '.kit-tools/lib/report.mjs' <<'KIT_EOF'
+// Reads a Playwright JSON report: which tests failed, how, and what a rule can say about why.
+
+export const plain = text => text.replace(/\u001b\[[0-9;]*m/g, '');
+
+/** Every test in the report, one row for each project and repeat. */
+export function readReport(json) {
+  const rows = [];
+  const visit = (suite, parent) => {
+    const file = suite.file ?? parent;
+    for (const spec of suite.specs ?? []) {
+      for (const item of spec.tests ?? []) {
+        rows.push({
+          title: spec.title,
+          file: spec.file ?? file,
+          line: spec.line ?? null,
+          project: item.projectName ?? null,
+          status: item.status,
+          attempts: item.results ?? [],
+        });
+      }
+    }
+    for (const child of suite.suites ?? []) visit(child, file);
+  };
+  for (const suite of json.suites ?? []) visit(suite, null);
+  return rows;
+}
+
+const FAILED = new Set(['failed', 'timedOut', 'interrupted']);
+const messageOf = attempt => plain(attempt.error?.message ?? attempt.errors?.[0]?.message ?? '');
+
+/**
+ * What a failure looks like without the parts that change from run to run: its first line, and
+ * the locator it waited for.
+ */
+export function signature(message) {
+  const lines = message.split('\n').map(line => line.trim());
+  const locator = lines.find(line => /^(Locator:|waiting for |- waiting for )/.test(line));
+  return [lines.find(Boolean) ?? 'no error message', locator]
+    .filter(Boolean)
+    .join(' | ')
+    .replace(/\b\d+(?:\.\d+)?m?s\b/g, '<time>')
+    .replace(/:\d{4,5}\b/g, ':<port>')
+    .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27}\b/gi, '<id>');
+}
+
+// Only what Playwright or the network stack says. A 5xx may be the product's own defect.
+const ENVIRONMENT = [
+  [
+    /\bERR_(?:CONNECTION_\w+|NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|ADDRESS_UNREACHABLE|NETWORK_CHANGED)\b/,
+    'no connection',
+  ],
+  [/\bE(?:CONNREFUSED|CONNRESET|NOTFOUND|AI_AGAIN|HOSTUNREACH)\b/, 'no connection'],
+  [/\b(?:status(?: code)?|received|HTTP)\b[^\n]{0,20}\b429\b|\bToo Many Requests\b/i, 'rate limited'],
+  [/Executable doesn't exist|browserType\.launch:/, 'the browser did not start'],
+];
+
+/**
+ * The failures, grouped by signature, largest first. A rule gives a group a `hint` only when the
+ * report alone shows it: 'environment', or 'intermittent' when every test in it also passed.
+ * Everything else is null: somebody has to read the spec and the page.
+ */
+export function classifyReport(json) {
+  const tests = new Map();
+  for (const row of readReport(json)) {
+    const key = [row.file, row.title, row.project].join('\0');
+    const test = tests.get(key) ?? { ...row, attempts: [] };
+    test.attempts.push(...row.attempts);
+    tests.set(key, test);
+  }
+  const groups = new Map();
+  for (const { title, file, line, project, status, attempts } of tests.values()) {
+    // A test marked test.fail() is expected to fail.
+    const failed = attempts.filter(attempt => FAILED.has(attempt.status));
+    if (failed.length === 0 || (status === 'expected' && !attempts.some(attempt => attempt.status === 'passed')))
+      continue;
+    const message = messageOf(failed.at(-1));
+    const key = signature(message);
+    const group = groups.get(key) ?? { signature: key, hint: null, why: null, tests: [], message };
+    group.tests.push({
+      title,
+      file,
+      line,
+      project,
+      attempts: attempts.length,
+      failed: failed.length,
+      passed: attempts.filter(attempt => attempt.status === 'passed').length,
+    });
+    groups.set(key, group);
+  }
+  for (const group of groups.values()) {
+    const environment = ENVIRONMENT.find(([pattern]) => pattern.test(group.message));
+    if (environment) [group.hint, group.why] = ['environment', environment[1]];
+    else if (group.tests.every(test => test.passed > 0)) {
+      [group.hint, group.why] = ['intermittent', 'the same test failed and passed in this run'];
+    }
+    delete group.message;
+  }
+  return [...groups.values()].sort((a, b) => b.tests.length - a.tests.length);
+}
+KIT_EOF
+
+mkdir -p '.kit-tools/lib'
 cat > '.kit-tools/lib/source.mjs' <<'KIT_EOF'
 // Reads Playwright test code without a TypeScript parser: the kit has no dependencies, and
 // the TypeScript version differs per suite. It finds tests, steps, functions and assertions
@@ -3468,7 +3614,7 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
         },
         "mutationReports": {
           "$ref": "#/$defs/relPath",
-          "description": "The mutation auditor writes only here."
+          "description": "Mutation audit reports. The investigator writes only here."
         },
         "tests": {
           "$ref": "#/$defs/relPath",
@@ -3500,11 +3646,11 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
         },
         "uiSources": {
           "$ref": "#/$defs/relPath",
-          "description": "UI page objects and fixtures. The generator, healer and flake hunter may write here."
+          "description": "UI page objects and fixtures. The generator may write here."
         },
         "apiSources": {
           "$ref": "#/$defs/relPath",
-          "description": "API clients. The API tester and flake hunter may write here. Protected paths still apply."
+          "description": "API clients. The API tester may write here. Protected paths still apply."
         },
         "sharedTests": {
           "type": "array",
@@ -3512,7 +3658,7 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
             "$ref": "#/$defs/relPath"
           },
           "default": [],
-          "description": "Test folders outside featureTests that hold cross-cutting slices (for example layout or accessibility). The generator, API tester, healer and flake hunter may also write there."
+          "description": "Test folders outside featureTests that hold cross-cutting slices (for example layout or accessibility). The generator and API tester may also write there."
         }
       }
     },
@@ -3532,7 +3678,7 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
         },
         "testProject": {
           "type": "string",
-          "description": "Playwright project a writer or healer runs one test on by default (red run, verification and repeat runs). Other projects a test's tags need come from the conventions skill."
+          "description": "Playwright project a writer or the investigator runs one test on by default (red run, verification and repeat runs). Other projects a test's tags need come from the conventions skill."
         }
       }
     },

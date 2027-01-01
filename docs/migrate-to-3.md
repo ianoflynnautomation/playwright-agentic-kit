@@ -28,3 +28,20 @@
 The pull request that migrates reports one `approval-added` finding for each feature and no `weaker` one.
 Open branches that add scenarios need `migrate` again after they merge the base. Two branches can take
 the same id; `spec:check` reports that.
+
+## Agents
+
+| In 2.x                          | In 3.0                                                                             |
+| ------------------------------- | ---------------------------------------------------------------------------------- |
+| `playwright-test-healer`        | `playwright-test-investigator`, then `playwright-test-generator`                   |
+| `playwright-flake-hunter`       | `playwright-test-investigator`, then the generator or `playwright-api-tester`      |
+| `playwright-mutation-auditor`   | `playwright-test-investigator` with the `mutation-audit` skill. `/audit` starts it |
+| `playwright-exploratory-tester` | The same agent, in the optional plugin `pw-agentic-explore`, with `/explore`       |
+
+- To keep `/explore`, run
+  `claude plugin install pw-agentic-explore@playwright-agentic-kit --scope project`. Its full name is now
+  `/pw-agentic-explore:explore`.
+- Replace the old names in your `AGENTS.md`, your workflows and any hook matcher you copied. The
+  doctor lists the files it finds.
+- If you use the `playwright-fix` workflow, take the new copy and compile it. It needs the added
+  `npm run agentic` lines under `tools.bash`.

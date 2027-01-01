@@ -576,3 +576,100 @@ describe('reading test code', () => {
   test('a conditional skip inside a test is not a test', () =>
     assert.equal(findTests(scan("test('a', async () => { test.skip(!on, 'why'); });")).length, 1));
 });
+
+describe('agentic classify and measure', () => {
+  const TITLE = 'shopper should see the total';
+  const attempt = (status, message) => ({ status, ...(message ? { error: { message } } : {}) });
+  const item = (...results) => ({
+    projectName: 'chromium',
+    status: results.at(-1).status === 'passed' ? (results.length > 1 ? 'flaky' : 'expected') : 'unexpected',
+    results,
+  });
+  const report = (specs, errors = []) => ({
+    errors,
+    suites: [{ file: TEST, specs: Object.entries(specs).map(([title, tests]) => ({ title, line: 3, tests })) }],
+  });
+  const WRONG = 'Error: expect(locator).toHaveText(expected) failed\n\nLocator: getByTestId("total")\nReceived: 1';
+
+  function classify(json) {
+    const dir = suite();
+    put(dir, 'run.json', JSON.stringify(json));
+    const run = agentic(dir, ['classify', 'run.json', '--json']);
+    assert.equal(run.status, 0, run.stderr);
+    return JSON.parse(run.stdout);
+  }
+  const hint = (...attempts) => classify(report({ a: [item(...attempts)] })).groups.map(group => group.hint);
+
+  test('a refused connection is the environment', () =>
+    assert.deepEqual(
+      hint(attempt('failed', 'Error: page.goto: net::ERR_CONNECTION_REFUSED at http://localhost:3000/')),
+      ['environment'],
+    ));
+  test('a rate limit is the environment', () =>
+    assert.deepEqual(hint(attempt('failed', 'Error: API answered with status 429')), ['environment']));
+  test('a 429 in the product data is not a rate limit', () =>
+    assert.deepEqual(hint(attempt('failed', 'Error: expect(a).toHaveText(b)\nExpected: "429 EUR"')), [null]));
+  test('a server error is left to a reader: it can be the product', () =>
+    assert.deepEqual(hint(attempt('failed', 'Error: API answered with status 500')), [null]));
+  test('a failed assertion is unresolved', () => assert.deepEqual(hint(attempt('failed', WRONG)), [null]));
+  test('a failure that passed on retry is intermittent', () =>
+    assert.deepEqual(hint(attempt('failed', WRONG), attempt('passed')), ['intermittent']));
+  test('repeats of one test are counted together', () => {
+    const { groups } = classify(report({ a: [item(attempt('failed', WRONG)), item(attempt('passed'))] }));
+    assert.equal(groups[0].hint, 'intermittent');
+    assert.deepEqual([groups[0].tests[0].failed, groups[0].tests[0].attempts], [1, 2]);
+  });
+  test('failures with one cause share a group, whatever their timings', () => {
+    const late = ms => [item(attempt('timedOut', `Timeout ${ms}ms exceeded.\n  - waiting for getByRole('list')`))];
+    const { groups, failures } = classify(report({ a: late(5000), b: late(250), c: [item(attempt('failed', WRONG))] }));
+    assert.equal(failures, 3);
+    assert.deepEqual(
+      groups.map(group => group.tests.length),
+      [2, 1],
+    );
+  });
+  test('a run that never started does not read as green', () => {
+    const result = classify(report({}, [{ message: 'Error: Timed out waiting 60000ms from config.webServer.' }]));
+    assert.match(result.errors[0], /webServer/);
+  });
+  test('a path outside the repository or a file that is no report is refused', () => {
+    const dir = suite();
+    put(dir, 'x.json', '{}');
+    for (const file of ['../x.json', path.join(dir, 'x.json'), 'x.json', 'missing.json']) {
+      assert.equal(agentic(dir, ['classify', file]).status, 2, file);
+    }
+  });
+
+  function measure(tests, ...args) {
+    const dir = suite();
+    put(dir, 'bin/report.json', JSON.stringify(report({ [TITLE]: tests })));
+    put(
+      dir,
+      'bin/npx',
+      `#!/bin/sh\nprintf '%s\\n' "$@" > "${dir}/bin/args"\ncp "${dir}/bin/report.json" "$PLAYWRIGHT_JSON_OUTPUT_NAME"\n`,
+    );
+    chmodSync(path.join(dir, 'bin/npx'), 0o755);
+    const run = agentic(dir, ['measure', 'orders', 'UI-1', ...args], {
+      PATH: `${path.join(dir, 'bin')}${path.delimiter}${process.env.PATH}`,
+    });
+    return { ...run, args: () => readFileSync(path.join(dir, 'bin/args'), 'utf8').split('\n') };
+  }
+  test('measure reports the failure rate and exits 1', () => {
+    const fail = item(attempt('failed', WRONG));
+    const pass = item(attempt('passed'));
+    const run = measure([fail, pass, pass, pass], '--repeat', '4', '--workers', '2');
+    assert.equal(run.status, 1);
+    assert.match(run.stdout, /^1 of 4 runs failed \(25%, 2 workers\): shopper should see the total/);
+    assert.match(run.stdout, /intermittent/);
+    const args = run.args();
+    assert.ok(args.includes('--repeat-each=4') && args.includes('--workers=2') && args.includes('--retries=0'));
+  });
+  test('measure exits 0 when every run passed', () => {
+    const run = measure([item(attempt('passed'))]);
+    assert.equal(run.status, 0);
+    assert.match(run.stdout, /^0 of 1 run failed/);
+  });
+  test('measure refuses a repeat count that is not a sane number', () => {
+    for (const repeat of ['0', 'x', '5000']) assert.equal(measure([], '--repeat', repeat).status, 2, repeat);
+  });
+});

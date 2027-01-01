@@ -4,7 +4,7 @@ description: "Reviews Playwright spec, page-object, fixture or mock changes, rea
 tools: ['search', 'read', 'execute']
 ---
 
-<!-- Generated from plugins/pw-agentic-core/agents by scripts/build.mjs. Do not edit. -->
+<!-- Generated from the plugins' agents/ folders by scripts/build.mjs. Do not edit. -->
 
 ## Harness notes
 

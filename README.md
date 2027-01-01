@@ -12,17 +12,19 @@ Copilot, OpenAI Codex and Grok are included.
 
 ## Features
 
-- **Eight specialist agents:** planner, UI test generator, API tester, healer, flake
-  hunter, exploratory tester, mutation auditor and an independent read-only reviewer.
+- **Five specialist agents:** planner, UI test generator, API tester, investigator and an
+  independent read-only reviewer. An agent exists only where the permissions or the context must
+  differ: the investigator finds the cause of a failure and cannot change the test, and the
+  generator or the API tester then makes the repair.
 - **Guided setup:** `/pw-agentic-core:agentic-setup` writes the config and the seed tests, and a doctor
   script says what is still missing.
-- **Five orchestrator commands:** `/cover-spec <feature>` plans scenarios, waits for
+- **Orchestrator commands:** `/cover-spec <feature>` plans scenarios, waits for
   your approval, implements them and has them reviewed. `/resume-spec <feature>`
   implements scenarios already marked approved that still have no test. `/triage`
-  classifies a failed run before any repair, and it does not heal an application defect.
-  `/audit <feature>` measures whether the UI tests catch wrong data. `/explore` runs
-  one chartered session. Those two stay outside `/cover-spec`: a candidate title is
-  accepted later, in the planner or `/cover-spec`.
+  classifies a failed run before any repair, and never repairs an application defect.
+  `/audit <feature>` measures whether the UI tests catch wrong data. `/explore`,
+  from the optional `pw-agentic-explore` plugin, runs one chartered session. Those two stay
+  outside `/cover-spec`: a candidate title is accepted later, in the planner or `/cover-spec`.
 - **A phased, spec-driven flow:** for teams that work in Spec Kit style phases,
   `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`
   does the same work as `/cover-spec` one reviewed artifact at a time. See
@@ -42,14 +44,14 @@ Copilot, OpenAI Codex and Grok are included.
 ```text
 feature spec ─▶ planner ─▶ you approve ─▶ generator or API tester ─▶ reviewer ─▶ you merge
 
-failed run ─▶ /triage classifies ─▶ you approve a test defect ─▶ healer or flake hunter
-                                └── application defect: report only, no heal
+failed run ─▶ /triage classifies ─▶ you approve ─▶ investigator ─▶ generator or API tester
+                                └── application defect: report only, no repair
 
 approved backlog ─▶ /resume-spec ─▶ you confirm ─▶ generator or API tester ─▶ reviewer
 
 product spec ─▶ /test-specify ─▶ /test-plan ─▶ /test-tasks (you approve) ─▶ /test-implement ─▶ /test-validate
 
-/audit <feature> ─▶ mutation auditor ─▶ you accept a gap ─▶ /cover-spec
+/audit <feature> ─▶ investigator       ─▶ you accept a gap ─▶ /cover-spec
 /explore         ─▶ exploratory tester ─▶ you accept a candidate ─▶ /cover-spec
 ```
 
@@ -126,30 +128,29 @@ To bring in several teams, see [Roll the kit out across a company](docs/org-roll
 
 ## Agents
 
-| Agent                           | Use it to                                                          |
-| ------------------------------- | ------------------------------------------------------------------ |
-| `playwright-test-planner`       | Turn requirements into scenarios in the feature spec               |
-| `playwright-test-generator`     | Implement an approved UI scenario after rehearsing it in a browser |
-| `playwright-api-tester`         | Write or repair API acceptance tests                               |
-| `playwright-test-healer`        | Diagnose a failing test, then fix the test or report the app bug   |
-| `playwright-flake-hunter`       | Measure and fix an intermittent failure                            |
-| `playwright-exploratory-tester` | Run a chartered bug hunt, including a layout or design charter     |
-| `playwright-mutation-auditor`   | Check that the tests catch corrupted data                          |
-| `playwright-test-reviewer`      | Review test changes read-only and rank the findings                |
+| Agent                           | Use it to                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------- |
+| `playwright-test-planner`       | Turn requirements into scenarios in the feature spec                                  |
+| `playwright-test-generator`     | Implement an approved UI scenario, or repair a diagnosed UI test                      |
+| `playwright-api-tester`         | Write or repair API acceptance tests                                                  |
+| `playwright-test-investigator`  | Find why a test fails or is flaky, or what wrong data the tests miss; changes no test |
+| `playwright-exploratory-tester` | Run a chartered bug hunt (optional plugin `pw-agentic-explore`)                       |
+| `playwright-test-reviewer`      | Review test changes read-only and rank the findings                                   |
 
 ## What's in the repository
 
-| Path                                                                 | Contents                                                                                                               |
-| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [`plugins/pw-agentic-core`](plugins/pw-agentic-core/README.md)       | Agents, `/cover-spec`, `/resume-spec`, the `/test-*` phases, `/triage`, `/audit`, `/explore`, hooks, policy and skills |
-| [`plugins/pw-agentic-bdd`](plugins/pw-agentic-bdd/README.md)         | Optional: a BDD scenario-style skill (`playwright-bdd`)                                                                |
-| [`plugins/pw-agentic-specs`](plugins/pw-agentic-specs/README.md)     | Optional: spec-source skills for Spec Kit and OpenSpec                                                                 |
-| [`plugins/pw-agentic-quality`](plugins/pw-agentic-quality/README.md) | Optional: visual and design QA, and accessibility testing                                                              |
-| [`plugins/pw-agentic-squash`](plugins/pw-agentic-squash/README.md)   | Optional: Squash TM test-management integration                                                                        |
-| [`plugins/pw-agentic-tracing`](plugins/pw-agentic-tracing/README.md) | Optional: join failed attempts to backend traces or logs                                                               |
-| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic`, `agentic-spec-check`, `agentic-mutation-audit` and `agentic-doctor` CLIs                                         |
-| [`adapters/`](adapters/README.md)                                    | The agents for GitHub Copilot, OpenAI Codex and Grok                                                                   |
-| [`workflows/`](workflows/README.md)                                  | GitHub Agentic Workflows for spec review and test repair in CI                                                         |
+| Path                                                                 | Contents                                                                                                   |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| [`plugins/pw-agentic-core`](plugins/pw-agentic-core/README.md)       | Agents, `/cover-spec`, `/resume-spec`, the `/test-*` phases, `/triage`, `/audit`, hooks, policy and skills |
+| [`plugins/pw-agentic-bdd`](plugins/pw-agentic-bdd/README.md)         | Optional: a BDD scenario-style skill (`playwright-bdd`)                                                    |
+| [`plugins/pw-agentic-specs`](plugins/pw-agentic-specs/README.md)     | Optional: spec-source skills for Spec Kit and OpenSpec                                                     |
+| [`plugins/pw-agentic-explore`](plugins/pw-agentic-explore/README.md) | Optional: `/explore`, the exploratory tester and its skill                                                 |
+| [`plugins/pw-agentic-quality`](plugins/pw-agentic-quality/README.md) | Optional: visual and design QA, and accessibility testing                                                  |
+| [`plugins/pw-agentic-squash`](plugins/pw-agentic-squash/README.md)   | Optional: Squash TM test-management integration                                                            |
+| [`plugins/pw-agentic-tracing`](plugins/pw-agentic-tracing/README.md) | Optional: join failed attempts to backend traces or logs                                                   |
+| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic`, `agentic-spec-check`, `agentic-mutation-audit` and `agentic-doctor` CLIs                    |
+| [`adapters/`](adapters/README.md)                                    | The agents for GitHub Copilot, OpenAI Codex and Grok                                                       |
+| [`workflows/`](workflows/README.md)                                  | GitHub Agentic Workflows for spec review and test repair in CI                                             |
 
 Optional integrations are separate plugins. To turn one on, install it and list its skill
 under `"integrations"` in `agentic.config.json`. The core plugin never depends on one.

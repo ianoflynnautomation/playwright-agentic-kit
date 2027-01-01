@@ -1,4 +1,4 @@
-# Generated from plugins/pw-agentic-core/agents by scripts/build.mjs. Do not edit.
+# Generated from the plugins' agents/ folders by scripts/build.mjs. Do not edit.
 name = "playwright-exploratory-tester"
 description = "Runs one chartered, time-boxed exploratory session in a live browser and reports confirmed defects. Use when asked to explore, bug-hunt or check a page's layout, theme or design by hand. Writes one report; never writes tests or feature specs."
 developer_instructions = '''

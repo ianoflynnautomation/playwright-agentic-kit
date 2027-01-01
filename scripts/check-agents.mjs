@@ -98,7 +98,8 @@ function checkKit() {
           .filter(entry => entry.isDirectory())
           .map(entry => entry.name)
       : [];
-  const markdown = rel => readdirSync(path.join(KIT, rel)).filter(file => file.endsWith('.md'));
+  const markdown = rel =>
+    existsSync(path.join(KIT, rel)) ? readdirSync(path.join(KIT, rel)).filter(file => file.endsWith('.md')) : [];
   const problems = [];
   const add = (where, list) => problems.push(...list.map(problem => `${where}: ${problem}`));
 
@@ -117,12 +118,18 @@ function checkKit() {
     ),
   };
 
-  const agents = markdown(`${core}/agents`).map(file => file.slice(0, -3));
-  for (const id of agents) {
-    add(`${core}/agents/${id}.md`, checkFile('agent', id, read(`${core}/agents/${id}.md`), known));
-  }
-  for (const file of markdown(`${core}/commands`)) {
-    add(`${core}/commands/${file}`, checkFile('command', file.slice(0, -3), read(`${core}/commands/${file}`), known));
+  const agents = plugins.flatMap(plugin =>
+    markdown(`plugins/${plugin}/agents`).map(file => ({ plugin, id: file.slice(0, -3) })),
+  );
+  for (const plugin of plugins) {
+    // A plugin may preload its own skills and the core plugin's.
+    const own = { ...known, skills: new Set([...known.skills, ...skillsOf(plugin)]) };
+    for (const kind of ['agent', 'command']) {
+      for (const file of markdown(`plugins/${plugin}/${kind}s`)) {
+        const rel = `plugins/${plugin}/${kind}s/${file}`;
+        add(rel, checkFile(kind, file.slice(0, -3), read(rel), own));
+      }
+    }
   }
   for (const plugin of plugins) {
     for (const id of skillsOf(plugin)) {
@@ -145,8 +152,8 @@ function checkKit() {
     [`${core}/skills/agentic-testing/references/handoff-contract.md`]: id => new RegExp(`^\\| \`${id}\``, 'm'),
     'README.md': id => new RegExp(`^\\| \`${id}\``, 'm'),
   };
-  for (const id of agents) {
-    if (!matcher.test(`pw-agentic-core:${id}`)) add(`${core}/hooks/hooks.json`, [`SubagentStop does not match ${id}`]);
+  for (const { plugin, id } of agents) {
+    if (!matcher.test(`${plugin}:${id}`)) add(`${core}/hooks/hooks.json`, [`SubagentStop does not match ${id}`]);
     for (const [file, pattern] of Object.entries(lists)) {
       if (!pattern(id).test(read(file))) add(file, [`does not list ${id}`]);
     }

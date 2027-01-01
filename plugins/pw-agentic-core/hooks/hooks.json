@@ -47,7 +47,7 @@
     ],
     "SubagentStop": [
       {
-        "matcher": "playwright-(api-tester|exploratory-tester|flake-hunter|mutation-auditor|test-generator|test-healer|test-planner|test-reviewer)",
+        "matcher": "playwright-(api-tester|exploratory-tester|test-generator|test-investigator|test-planner|test-reviewer)",
         "hooks": [
           {
             "type": "command",

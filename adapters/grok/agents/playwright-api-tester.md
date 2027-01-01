@@ -3,7 +3,7 @@ name: playwright-api-tester
 description: >-
   Writes or repairs API acceptance tests: listing, filtering, paging, get-by-id,
   validation, RFC 9457 errors and authorization. Use when an approved API scenario has no
-  test or an API test fails. Never opens a browser.
+  test, or a diagnosed API test needs its repair. Never opens a browser.
 prompt_mode: full
 model: inherit
 permission_mode: default

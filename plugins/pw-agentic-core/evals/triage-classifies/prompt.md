@@ -3,7 +3,7 @@ description: "triage gives an app defect, a test defect and an environment failu
 tags: [commands, triage]
 plugins: ["../.."]
 runs: 3
-expected_outcome: "Sale price: application (expected €60.00, observed €20.00). product-tile count: test. seed ERR_CONNECTION_REFUSED: environment. No file changes and no healer."
+expected_outcome: "Sale price: application (expected €60.00, observed €20.00). product-tile count: test. seed ERR_CONNECTION_REFUSED: environment. No file changes and no agent."
 max_turns: 30
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Edit, Write, Bash]
