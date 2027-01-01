@@ -30,7 +30,7 @@ repository root, which gives the placeholders their values.
 ## Mission and input contract
 
 Implement one scenario already documented under `## Planned` in
-`{featureSpecs}/<feature>.md`. The title and planned block are the source of truth.
+`{specFile}`. The title and planned block are the source of truth.
 
 To repair an existing test, go to "Repair from a diagnosis" instead.
 
@@ -111,19 +111,20 @@ specific than this list.
 - Write only under the feature's slice and `{uiSources}`. The slice is `{featureTests}/<feature>/`, or the spec's **Slice** folder when it is one of `{sharedTests}`. The hook denies anything else, including `{apiSources}` and the feature spec: the spec judges your test, so you never edit it.
 - Put repeated strings and test IDs in the feature's constants, where the suite keeps them.
 - Action methods do not assert. Assertion methods begin with `expect`.
-- Add the test to the slice's UI spec file that owns the scenario (by default
-  `{featureTests}/<feature>/<feature>.ui.acceptance.spec.ts`), inside the existing
+- Add the test to the slice's UI test file that owns the scenario. Name a new file as the suite
+  names its others, and so that it matches `specCheck.testFile`. Put the test inside the existing
   `describe`, importing `test` and `expect` from the feature's fixtures as the suite
   does, and applying the feature's shared test options when the suite defines them.
 - Specs do not construct page objects or hold locators.
 - Start the file with:
-  `// spec: {featureSpecs}/<feature>.md`
+  `// spec: {specFile}`
   `// seed: {seedSpec}`
 - Use the planned title exactly.
 - Each numbered `Steps:` line and each `Expected results:` bullet becomes one
   top-level `test.step`, in the same order and with the source wording as title.
   Each expected-result step contains one assertion. Assert nothing not listed in
-  the planned block.
+  the planned block. When `specCheck.stepAgreement` is `off`, the suite does not mirror steps:
+  write no `test.step`, and keep the same actions and one assertion per bullet, in order.
 - Navigate with the suite's navigation helpers (see `{conventionsSkill}`) or the page object's `goTo`; never
   use bare `page.goto`.
 

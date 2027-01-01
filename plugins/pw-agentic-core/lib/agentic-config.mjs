@@ -10,6 +10,8 @@ export const CONFIG_FILE = 'agentic.config.json';
 export const DEFAULTS = Object.freeze({
   paths: {
     featureSpecs: 'specs/features',
+    // One feature's spec inside featureSpecs: '{feature}.md', or '{feature}/spec.md' for a folder each.
+    specFile: '{feature}.md',
     featureTasks: 'specs/tasks',
     // Who approved which scenario, as content hashes. Put this folder under CODEOWNERS.
     approvals: 'specs/approvals',
@@ -44,8 +46,12 @@ export const DEFAULTS = Object.freeze({
     mutationAudit: 'npm run mutation:audit',
     // The `agentic` tool, up to its subcommand.
     agentic: 'npm run agentic --',
+    // Formats the files an agent writes, given as arguments. Null: Prettier, when it is installed.
+    format: null,
   },
   specCheck: {
+    // File names that hold tests, as a RegExp source.
+    testFile: '\\.spec\\.[cm]?tsx?$',
     unclaimedTests: [],
     // Null writes no file. A repository sets a repo-relative path to opt in.
     coverage: null,
@@ -68,7 +74,7 @@ export const DEFAULTS = Object.freeze({
   mutationAudit: {
     project: 'chromium',
     allowedEnvs: ['local'],
-    specPattern: '{featureTests}/{feature}/{feature}.ui.acceptance.spec.ts',
+    specPattern: '{featureTests}/{feature}/{feature}.spec.ts',
   },
   protectedPaths: [],
   integrations: [],
@@ -115,16 +121,27 @@ function validate(config) {
   for (const [key, value] of Object.entries(config.paths)) {
     if (key !== 'sharedTests') assertRelative(`paths.${key}`, value);
   }
+  // With a fixed name, every feature would share one spec and one set of approvals.
+  if (!/^[^{}]*\{feature\}[^{}]*\.md$/.test(config.paths.specFile)) {
+    throw new Error("paths.specFile must name {feature} once and end in .md, such as '{feature}/spec.md'");
+  }
   if (!Array.isArray(config.paths.sharedTests)) throw new Error('paths.sharedTests must be an array');
   config.paths.sharedTests.forEach((p, i) => assertRelative(`paths.sharedTests[${i}]`, p));
   for (const [key, value] of Object.entries(config.playwright)) assertRelative(`playwright.${key}`, value);
   for (const [key, value] of Object.entries(config.commands)) {
+    if (key === 'format' && value === null) continue;
     if (typeof value !== 'string' || value.trim() === '') throw new Error(`commands.${key} must be a command`);
   }
   if (!Array.isArray(config.specCheck.unclaimedTests)) throw new Error('specCheck.unclaimedTests must be an array');
   config.specCheck.unclaimedTests.forEach((p, i) => assertRelative(`specCheck.unclaimedTests[${i}]`, p));
   if (config.specCheck.coverage !== null) assertRelative('specCheck.coverage', config.specCheck.coverage);
-  const { requirementId, actors, stepAgreement } = config.specCheck;
+  const { requirementId, actors, stepAgreement, testFile } = config.specCheck;
+  try {
+    if (typeof testFile !== 'string' || !testFile) throw new Error('empty');
+    new RegExp(testFile);
+  } catch (error) {
+    throw new Error(`specCheck.testFile is not a valid RegExp source: ${error.message}`);
+  }
   if (requirementId !== null) {
     if (typeof requirementId !== 'string' || requirementId === '') {
       throw new Error('specCheck.requirementId must be a RegExp source or null');
@@ -200,6 +217,16 @@ export function productionHostPattern(hosts) {
 
 /** A directory path with exactly one trailing slash, for prefix checks. */
 export const asDir = p => `${p.replace(/\/+$/, '')}/`;
+
+/** The repo-relative spec file of one feature. */
+export const specPath = (paths, feature) =>
+  `${asDir(paths.featureSpecs)}${paths.specFile.replace('{feature}', () => feature)}`;
+
+/** The feature a repo-relative file is the spec of, or null when it is not a feature spec. */
+export function specFeature(paths, file) {
+  const [before, after] = `${asDir(paths.featureSpecs)}${paths.specFile}`.split('{feature}');
+  return new RegExp(`^${escapeRegExp(before)}([\\w.-]+)${escapeRegExp(after)}$`).exec(file)?.[1] ?? null;
+}
 
 /** Escapes a literal string for use inside a RegExp. */
 export const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

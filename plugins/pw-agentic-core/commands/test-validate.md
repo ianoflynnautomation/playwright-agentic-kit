@@ -19,7 +19,7 @@ Read and follow the `{environmentsSkill}` skill.
 
 ## 1. Argument
 
-The first word of `$ARGUMENTS` is the feature slug. Read `{featureSpecs}/<slug>.md` and `{featureTasks}/<slug>.md`. If the task list is missing, stop and direct the user to `/test-tasks <slug>`.
+The first word of `$ARGUMENTS` is the feature slug. Read `{specFile}` and `{featureTasks}/<slug>.md`. If the task list is missing, stop and direct the user to `/test-tasks <slug>`.
 
 ## 2. Checks
 
@@ -29,8 +29,8 @@ Record each as `[PASS]`, `[FAIL]`, `[NOT RUN]` or `[BLOCKED]` with the command o
 2. **Static checks:** `{lint}` and `{typecheck}`.
 3. **Evidence:** every `done` task has a red run that failed for the right reason and a repeat run of at least `project.repeatEach`. A missing or `unverified` result fails this check for that task. Run `{agentic} gate --base HEAD --evidence` instead of trusting the task list: a `not-proven` or other `weaker` finding on a `done` task's test fails this check. Use the branch the work started from as the base when the work is already committed.
 4. **Traceability:** each `done` task's scenario is `implemented` with `approval: approved` in `{agentic} status <slug> --json`, and its `Covers:` is a criterion in `## Coverage`. A spec with no `## Coverage` section (an older format) passes on the status alone; say that the criterion could not be checked.
-5. **Run once:** when `project.preflight` passes, run the spec files the `done` tasks changed, once, on `{testProject}`:
-   `PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} <files> --project={testProject}` (use `{apiConfig}` for API specs). When preflight fails, this check is `[BLOCKED]`. The check is about the `done` tasks' own tests: it passes when each of them passes. A failure in another test of those files, one no `done` task added or changed, does not fail the check or reopen a task. List it under outstanding with its error, and recommend `/triage`.
+5. **Run once:** when `project.preflight` passes, run the spec files the `done` tasks changed, once, each in the project that runs it. That is `{testProject}`, or for another kind of test the `project` in its file under `{agentic} prove`'s evidence folder (`paths.evidence`):
+   `PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} <files> --project=<project>` (use `{apiConfig}` for API specs). When preflight fails, this check is `[BLOCKED]`. The check is about the `done` tasks' own tests: it passes when each of them passes. A failure in another test of those files, one no `done` task added or changed, does not fail the check or reopen a task. List it under outstanding with its error, and recommend `/triage`.
 6. **Review:** spawn `playwright-test-reviewer` once, read-only, on the files the `done` tasks changed and their titles. Wait for it.
 7. **Coverage:** when the spec has a `## Coverage` section, for each Coverage row, say whether a test owns it, the app repository owns it, or it is a gap. Held, blocked, proposed and open-question criteria are gaps. Without one, list the spec's untested Planned blocks as the gaps.
 

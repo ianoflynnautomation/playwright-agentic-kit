@@ -262,3 +262,36 @@ describe('coverage file', () => {
     }, /specCheck\.coverage/);
   });
 });
+
+describe('a repository that is only starting', () => {
+  test('a missing specs folder is a message, not a crash', () => {
+    const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'spec-check-')));
+    made.push(dir);
+    const result = run(dir);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^spec:check: no specs\/features\/ folder/);
+  });
+  test('a folder per feature: the spec is checked and the header names it', () => {
+    const dir = repo({
+      paths: { featureSpecs: 'specs', specFile: '{feature}/spec.md' },
+      specCheck: { unclaimedTests: ['tests/features/billing/', 'tests/features/orders/'] },
+    });
+    mkdirSync(path.join(dir, 'specs', 'orders'));
+    writeFileSync(
+      path.join(dir, 'specs', 'orders', 'spec.md'),
+      readFileSync(path.join(dir, 'specs/features/orders.md')),
+    );
+    const result = run(dir, ['--feature', 'orders']);
+    assert.match(result.stdout, /✗ specs\/orders\/spec\.md/);
+    assert.match(result.stdout, /must start with `\/\/ spec: specs\/orders\/spec\.md`/);
+  });
+  test('an exempt test stays exempt in a slice that gets a spec, until it has a header', () => {
+    const old = 'tests/features/orders/old.spec.ts';
+    const dir = repo({ specCheck: { unclaimedTests: [old] } });
+    const before = run(dir).stdout;
+    writeFileSync(path.join(dir, old), "test('an old test', async () => {});\n");
+    assert.equal(run(dir).stdout, before);
+    writeFileSync(path.join(dir, old), "// spec: specs/features/orders.md\ntest('an old test', async () => {});\n");
+    assert.match(run(dir).stdout, /an old test/);
+  });
+});

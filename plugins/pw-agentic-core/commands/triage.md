@@ -70,7 +70,7 @@ One failure has one class. A group of failures that share one signature may shar
 
 - Empty. Read `test-results/results.json` from the last local run.
 - A repository-relative path to a Playwright JSON report. Refuse an absolute path, a `..` segment, and any path under `{authState}`.
-- A repository-relative `*.spec.ts` path, optionally with `:line`. Select failures from `test-results/results.json` whose file (and line, when given) match.
+- A repository-relative test file path, optionally with `:line`. Select failures from `test-results/results.json` whose file (and line, when given) match.
 - A single test title. Select matching failures in `test-results/results.json`.
 
 Anything else: stop and state the four forms above. A spec path still reads the last report. It does not run the test.
@@ -115,7 +115,7 @@ Correlation never authorises an edit.
 
 ## 6. Expected behaviour
 
-For each failing title, open the feature spec that owns it. Prefer the spec named by the test file's `// spec:` comment, otherwise `{featureSpecs}/<feature>.md` for the feature folder that holds the test.
+For each failing title, open the feature spec that owns it. Prefer the spec named by the test file's `// spec:` comment, otherwise `{specFile}` for the feature folder that holds the test.
 
 Record expected behaviour from the spec's oracle and expected results. Record observed behaviour from the error, the page evidence, and the correlation output. Keep them separate.
 

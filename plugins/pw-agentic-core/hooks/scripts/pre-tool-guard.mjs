@@ -3,7 +3,14 @@
 // Folders and commands come from agentic.config.json, so the same rules fit any repo.
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
-import { asDir, defaultConfig, escapeRegExp, loadConfig, productionHostPattern } from '../../lib/agentic-config.mjs';
+import {
+  asDir,
+  defaultConfig,
+  escapeRegExp,
+  loadConfig,
+  productionHostPattern,
+  specFeature,
+} from '../../lib/agentic-config.mjs';
 import { hiddenFailure, predictChange, specProblem } from '../../lib/change-rules.mjs';
 import { parseCommand, splitAssignments, stageProblem, targetsProduction } from '../../lib/shell-words.mjs';
 
@@ -49,7 +56,7 @@ function buildPolicies(config) {
   const roots = (...keys) => [...keys.map(key => asDir(paths[key])), ...shared];
   const configuredSpecs = asDir(paths.featureSpecs);
   const configuredCommands = Object.entries(commands)
-    .filter(([name]) => name !== 'agentic')
+    .filter(([name]) => name !== 'agentic' && name !== 'format') // The hook runs the formatter.
     .map(([, command]) => commandPattern(command));
   // No agent may approve a scenario or accept a finding: those are the user's.
   const agentic = (...subcommands) =>
@@ -113,6 +120,7 @@ function buildPolicies(config) {
       /^npx playwright test\b/,
       /^npx playwright cli\b/,
       /^gh issue (list|view)\b/,
+      /^curl\b/, // Read-only, like the explorer's: is the application up?
       readGit,
       readCommands,
     ],
@@ -126,6 +134,7 @@ function buildPolicies(config) {
     authInPath: new RegExp(`(^|/)${auth}`),
     productionHost: productionHostPattern(config.project.productionHosts),
     specs: configuredSpecs,
+    featureOf: file => specFeature(paths, file),
     approvals: asDir(paths.approvals),
     issueRepository: config.project.issueRepository,
   };
@@ -194,6 +203,7 @@ const {
   authInPath,
   productionHost,
   specs,
+  featureOf,
   approvals,
   issueRepository,
 } = buildPolicies(readConfig(root));
@@ -201,7 +211,9 @@ const policy = AGENT_POLICIES[agent];
 
 /** The ids with an approval record for one feature spec. */
 function approvedIds(spec) {
-  const file = path.join(root, approvals, `${path.basename(spec, '.md')}.json`);
+  const feature = featureOf(spec);
+  if (feature === null) return new Set();
+  const file = path.join(root, approvals, `${feature}.json`);
   if (!existsSync(file)) return new Set();
   try {
     return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')).scenarios));

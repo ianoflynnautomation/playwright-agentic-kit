@@ -40,7 +40,7 @@ Read and follow the `{environmentsSkill}` skill.
 
 ## 2. Argument
 
-`$ARGUMENTS` must be one feature slug: one word, no path, the basename of `{featureSpecs}/<slug>.md`.
+`$ARGUMENTS` must be one feature slug: one word, no path, the `{feature}` in `{specFile}`.
 
 If the spec file is missing, stop. Do not create it. Creating a spec is `/cover-spec`.
 

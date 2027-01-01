@@ -11,7 +11,7 @@ context: fork
 
 Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
-This is step 2 of `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. It reads `{featureSpecs}/<feature>.md`, records the user's answers, and has `playwright-test-planner` add proposed `####` blocks. It stops before anything is approved.
+This is step 2 of `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. It reads `{specFile}`, records the user's answers, and has `playwright-test-planner` add proposed `####` blocks. It stops before anything is approved.
 
 You are the orchestrator. You MUST NOT write a `####` block, an `Oracle:`, an approval, or a test yourself, and you MUST NOT spawn a writer (`playwright-test-generator`, `playwright-api-tester`). The only spec edits you make are under `## Clarifications` and `## Open questions`. Do not commit or push.
 
@@ -19,7 +19,7 @@ Read and follow the `{conventionsSkill}` skill and the `{environmentsSkill}` ski
 
 ## 1. Argument
 
-The first word of `$ARGUMENTS` is the feature slug. If `{featureSpecs}/<slug>.md` is missing, stop and direct the user to `/test-specify <slug> <source>`. Do not create it.
+The first word of `$ARGUMENTS` is the feature slug. If `{specFile}` is missing, stop and direct the user to `/test-specify <slug> <source>`. Do not create it.
 
 The text after the slug is the user's answers. It is never approval of a scenario, and it never changes an existing `Oracle:` or expected result. An answer that contradicts an existing oracle is recorded as a contradiction and held for a product decision, not applied.
 
@@ -49,11 +49,11 @@ Then check the browser prerequisites: the application answers, the health condit
 
 Spawn `playwright-test-planner` once. Pass:
 
-- The slug and `{featureSpecs}/<slug>.md`.
+- The slug and `{specFile}`.
 - The criteria to plan: Coverage rows that say `not tested` and are not blocked. List the blocked ones as excluded.
 - That `## Clarifications` holds the user's answers and is part of the specification.
 - Live run or code-only run, with the failed check.
-- These limits: add `####` blocks under `## Planned`; record a lower-tier criterion under `## Rejected` as a recommendation for `{appRepository}`; put a contradiction under `## Held for a product decision`; add no line under `## Scenarios`; record no approval; write no test.
+- These limits: add `####` blocks under `## Planned`; record a lower-tier criterion under `## Rejected` as a recommendation for `{appRepository}`; put a contradiction under `## Held for a product decision`; name each new scenario in the **Owned by** cell of the criteria it covers; add no line under `## Scenarios`; record no approval; write no test.
 
 Wait for it to finish.
 

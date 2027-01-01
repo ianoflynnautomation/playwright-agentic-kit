@@ -30,7 +30,11 @@ Run the doctor. Then read `package.json`, every `playwright*.config.*`, `AGENTS.
 
 - where feature tests, page objects and API clients live
 - the config file and project that UI and API tests use
-- the lint and type-check commands
+- the lint and type-check commands, and the formatter when it is not Prettier (`commands.format`)
+- how test files are named, when it is not `*.spec.ts` (`specCheck.testFile`)
+- where a feature's spec lives, when it is not `specs/features/<feature>.md` (`paths.featureSpecs` and
+  `paths.specFile`, for example `{feature}/spec.md`)
+- whether tests mirror their steps in `test.step`; if not, set `specCheck.stepAgreement` to `off`
 - how a test signs in, and where its storage state is saved
 - generated or baseline files that no agent may edit
 

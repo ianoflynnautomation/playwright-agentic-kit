@@ -4,7 +4,7 @@ Copy a template, fill it, and delete the HTML comments. The agents read these fi
 
 | Template                                   | Produces                                | Written by                        |
 | ------------------------------------------ | --------------------------------------- | --------------------------------- |
-| [`feature-spec.md`](feature-spec.md)       | `{featureSpecs}/<feature>.md`           | You, or `playwright-test-planner` |
+| [`feature-spec.md`](feature-spec.md)       | `{specFile}`                            | You, or `playwright-test-planner` |
 | [`mutation-report.md`](mutation-report.md) | `{mutationReports}/<date>-<feature>.md` | `playwright-test-investigator`    |
 
 ## The contract
@@ -63,7 +63,7 @@ That is the life of one block. The full loop (plan, approve, implement, review) 
 
 `{specCheck}` (run it in pre-commit and CI) fails when:
 
-- a `test()` title is in no spec, a title under `## Scenarios` has no test, a `*.spec.ts` has no spec, or `// spec:` names the wrong file
+- a `test()` title is in no spec, a title under `## Scenarios` has no test, a test file (`specCheck.testFile`) has no spec, or `// spec:` names the wrong file
 - a `####` block has no `Covers:` or `Oracle:`, or `Covers:` is not an issue id (`#142`) or `none`
 - an expected result is a visitor action (`goes`, `searches`, `filters`, `chooses`, and the same class of verb)
 - a block and a test both exist and their step titles differ

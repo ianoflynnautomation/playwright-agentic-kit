@@ -2,12 +2,12 @@
 /**
  * spec:check — the living spec and the tests must agree.
  *
- * For every `specs/features/<name>.md`, each `test(...)` title in the slice the spec names on
+ * For every feature spec (paths.specFile), each `test(...)` title in the slice the spec names on
  * its `**Slice**:` line (the first backticked path under paths.tests, a directory or a file)
  * must be a `####` block under `## Planned` or a line under `## Scenarios`, and each listed
- * line must have a test. Both carry a stable id: `UI-14 · title`. Every `*.spec.ts` under
+ * line must have a test. Both carry a stable id: `UI-14 · title`. Every test file (specCheck.testFile) under
  * paths.tests must be claimed by exactly one spec, and must start with
- * `// spec: specs/features/<name>.md` (Playwright's test-agent convention) naming it.
+ * `// spec: <that file>` (Playwright's test-agent convention) naming it.
  *
  * A block that has a test must match its record in paths.approvals: editing the title, Covers,
  * oracle, steps or expected results ends the approval until a person gives it again.
@@ -38,7 +38,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadConfig } from '../lib/agentic-config.mjs';
+import { loadConfig, specFeature, specPath } from '../lib/agentic-config.mjs';
 import { approvalState, normalise, parseApprovals, specParser } from '../lib/spec.mjs';
 
 const ROOT = process.cwd();
@@ -49,6 +49,7 @@ const TESTS_REL = config.paths.tests.replace(/\/+$/, '');
 const TEMPLATES_README = `${config.paths.specTemplates.replace(/\/+$/, '')}/README.md`;
 const SPECS_DIR = path.join(ROOT, SPECS_REL);
 const TESTS_DIR = path.join(ROOT, TESTS_REL);
+const TEST_FILE = new RegExp(config.specCheck.testFile);
 const UNCLAIMED_OK = config.specCheck.unclaimedTests;
 const CUSTOM_ID = config.specCheck.requirementId;
 const ONE_COVER = CUSTOM_ID ? new RegExp(`(?:${CUSTOM_ID})`) : /(?:#\d+|(?:[\w.-]+\/)*[\w.-]+#\d+)/;
@@ -154,7 +155,7 @@ const walkSpecFiles = dir =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) return walkSpecFiles(full);
-    return entry.name.endsWith('.spec.ts') ? [full] : [];
+    return TEST_FILE.test(entry.name) ? [full] : [];
   });
 
 const rel = file => path.relative(ROOT, file).split(path.sep).join('/');
@@ -343,15 +344,27 @@ function blockProblems(blocks, tests) {
   return problems;
 }
 
-const allSpecFiles = fs
-  .readdirSync(SPECS_DIR)
-  .filter(f => f.endsWith('.md'))
-  .map(f => path.join(SPECS_DIR, f));
-
-if (onlyFeature && !allSpecFiles.some(file => path.basename(file) === `${onlyFeature}.md`)) {
-  console.error(`spec:check: no spec file ${SPECS_REL}/${onlyFeature}.md`);
+if (!fs.existsSync(SPECS_DIR)) {
+  console.error(`spec:check: no ${SPECS_REL}/ folder. Create it, or set paths.featureSpecs in agentic.config.json.`);
   process.exit(1);
 }
+const allSpecFiles = fs
+  .readdirSync(SPECS_DIR, { recursive: true })
+  .map(f => path.join(SPECS_DIR, f))
+  .filter(file => specFeature(config.paths, rel(file)) !== null)
+  .sort();
+
+if (onlyFeature && !allSpecFiles.some(file => specFeature(config.paths, rel(file)) === onlyFeature)) {
+  console.error(`spec:check: no spec file ${specPath(config.paths, onlyFeature)}`);
+  process.exit(1);
+}
+
+/**
+ * Tests from before the specs stay exempt inside a slice that now has one, so a team can adopt a
+ * feature a file at a time. A `// spec:` header ends the exemption.
+ */
+const isExempt = file =>
+  UNCLAIMED_OK.some(prefix => rel(file).startsWith(prefix)) && !fs.readFileSync(file, 'utf8').startsWith('// spec:');
 
 const allTestFiles = walkSpecFiles(TESTS_DIR);
 const claimed = new Map();
@@ -359,10 +372,10 @@ const coverageRecords = [];
 let failures = 0;
 
 for (const specFile of allSpecFiles) {
-  const name = path.basename(specFile, '.md');
+  const name = specFeature(config.paths, rel(specFile));
   const parsed = readSpec(fs.readFileSync(specFile, 'utf8'));
   const { slice, titles: specTitles, blocks } = parsed;
-  const files = sliceFiles(slice);
+  const files = sliceFiles(slice).filter(file => !isExempt(file));
   const { tests, dynamic } = readTests(files);
   const approvals = readApprovals(name);
   coverageRecords.push(coverageRecord(name, specFile, parsed, tests, approvals.records));
@@ -374,14 +387,14 @@ for (const specFile of allSpecFiles) {
     problems.push(`no \`**Slice**:\` line with a \`${TESTS_REL}/...\` path`);
   } else {
     if (files.length === 0 && specTitles.length > 0) {
-      problems.push(`slice \`${slice}\` has no *.spec.ts files`);
+      problems.push(`slice \`${slice}\` has no test files (specCheck.testFile: ${TEST_FILE.source})`);
     }
     for (const f of files) {
       const owner = claimed.get(f);
-      if (owner && owner !== name) problems.push(`${rel(f)} is also claimed by ${SPECS_REL}/${owner}.md`);
+      if (owner && owner !== name) problems.push(`${rel(f)} is also claimed by ${specPath(config.paths, owner)}`);
       claimed.set(f, name);
       const firstLine = fs.readFileSync(f, 'utf8').split('\n', 1)[0];
-      const expected = `// spec: ${SPECS_REL}/${name}.md`;
+      const expected = `// spec: ${rel(specFile)}`;
       if (firstLine.trim() !== expected)
         problems.push(`${rel(f)} must start with \`${expected}\` (found: ${firstLine.trim() || 'empty line'})`);
     }
@@ -416,7 +429,7 @@ for (const specFile of allSpecFiles) {
     console.log(`✓ ${name}: ${tests.length} tests match ${slice}`);
   } else {
     failures += problems.length;
-    console.log(`✗ ${SPECS_REL}/${name}.md`);
+    console.log(`✗ ${rel(specFile)}`);
     for (const p of problems) console.log(`    ${p}`);
   }
 }

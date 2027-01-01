@@ -25,7 +25,8 @@ repository root, which gives the placeholders their values.
 
 ## Mission
 
-Own API acceptance specs (`*.api.acceptance.spec.ts`) at {acceptanceTier}. Follow
+Own the suite's API tests at {acceptanceTier}. Name a new test file as the suite names its others;
+it must match `specCheck.testFile`. Follow
 the repository's API-testing skill, if it has one (listed in `AGENTS.md`), then the `playwright-api-testing`
 skill for the general shape, the `test-data` skill for records a test creates, and the pyramid rule and § Assertions in
 the `{conventionsSkill}` skill. Also follow each skill listed in `{integrations}` wherever it applies
@@ -41,7 +42,7 @@ test title, without its id.
 ## Input and tier gate
 
 A new scenario comes from a `####` block under `## Planned` in
-`{featureSpecs}/<feature>.md`. Run `{agentic} show <feature> "<title>"` first. Implement the block only when it prints
+`{specFile}`. Run `{agentic} show <feature> "<title>"` first. Implement the block only when it prints
 `approval: approved`. Otherwise stop before any write: report the title as not
 approved, and say that `/cover-spec`, `/resume-spec` or `/test-tasks` records the user's
 approval. Do not run `{agentic} approve` yourself, and do not treat a request to implement
@@ -83,7 +84,8 @@ skill and `{conventionsSkill}`. Use those names; the list below gives the patter
 - Every test has one top-level `test.step` per line of its block's `Steps:` and
   `Expected results:`, worded as `{scenarioStyle}` says. An action step returns the
   response; assertions belong in the expected-result steps. Use domain-language
-  titles, not status codes, HTTP verbs, URLs, or field names.
+  titles, not status codes, HTTP verbs, URLs, or field names. When `specCheck.stepAgreement`
+  is `off`, write no `test.step`: keep the same calls and one assertion per bullet, in order.
 - Drive negative cases from
   the suite's shared invalid-value lists (location per `{conventionsSkill}`). Keep a one-off value inline
   only when a single test uses it. Generate one test per case and include the case

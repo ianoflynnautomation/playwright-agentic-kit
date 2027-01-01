@@ -58,7 +58,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { CONFIG_FILE, asDir, escapeRegExp, loadConfig } from '../lib/agentic-config.mjs';
+import { CONFIG_FILE, asDir, escapeRegExp, loadConfig, specFeature, specPath } from '../lib/agentic-config.mjs';
 import { byLevel, compareChange } from '../lib/gate.mjs';
 import { classifyReport, plain, readReport } from '../lib/report.mjs';
 import { findTests, scan } from '../lib/source.mjs';
@@ -93,6 +93,9 @@ const { paths, playwright } = config;
 const SPECS = asDir(paths.featureSpecs);
 const TESTS = asDir(paths.tests);
 const APPROVALS = asDir(paths.approvals);
+const testFile = new RegExp(config.specCheck.testFile);
+const isTestFile = file => testFile.test(file);
+const featureOf = file => specFeature(paths, file);
 const { readSpec } = specParser({ tests: paths.tests, requirementId: config.specCheck.requirementId });
 
 const isFile = rel => {
@@ -114,9 +117,7 @@ function walk(rel) {
 
 const specFiles = () =>
   existsSync(path.join(ROOT, SPECS))
-    ? readdirSync(path.join(ROOT, SPECS))
-        .filter(name => name.endsWith('.md'))
-        .map(name => `${SPECS}${name}`)
+    ? walk(SPECS).filter(file => featureOf(file) !== null)
     : stop(`no ${SPECS} folder`);
 
 const approvalsFile = feature => `${APPROVALS}${feature}.json`;
@@ -138,14 +139,14 @@ function write(file, text) {
 }
 
 function featureSpec(feature) {
-  const file = `${SPECS}${feature}.md`;
+  const file = specPath(paths, feature);
   if (!/^[\w.-]+$/.test(feature) || !isFile(file)) stop(`no spec file ${file}`);
   return { file, feature, approvals: approvalsNow(feature), ...readSpec(read(file)) };
 }
 
 function sliceTests(spec) {
   const slice = spec.slice ?? `${asDir(paths.featureTests)}${spec.feature}/`;
-  const files = isFile(slice) ? [slice] : walk(slice).filter(file => /\.spec\.[cm]?tsx?$/.test(file));
+  const files = isFile(slice) ? [slice] : walk(slice).filter(isTestFile);
   return files.flatMap(file => findTests(scan(read(file))).map(test => ({ ...test, file })));
 }
 
@@ -272,7 +273,7 @@ function hold(feature, wanted, reason) {
 function migrate(save) {
   let changed = 0;
   for (const file of specFiles()) {
-    const feature = path.basename(file, '.md');
+    const feature = featureOf(file);
     const before = read(file);
     const spec = featureSpec(feature);
     const tested = new Set(sliceTests(spec).map(test => normalise(test.title)));
@@ -322,10 +323,9 @@ function codeHash() {
   return hash.digest('hex').slice(0, 16);
 }
 
-function runTest({ file, title }, { project, repeat, workers = null, trace = false }) {
+function runTest({ file, title, isApi }, { project, repeat, workers = null, trace = false }) {
   const dir = mkdtempSync(path.join(tmpdir(), 'agentic-prove-'));
   const report = path.join(dir, 'report.json');
-  const isApi = /\.api\./.test(path.basename(file));
   const pattern = title
     .split(/\$\{[^}]*\}/)
     .map(escapeRegExp)
@@ -369,8 +369,11 @@ function failingStep(steps = []) {
 
 /** The test for a scenario id or title. */
 function testFor(spec, title) {
-  const named = [...spec.blocks, ...spec.numbered].find(item => item.id === title)?.title ?? title;
-  const tests = sliceTests(spec);
+  const scenarios = [...spec.blocks, ...spec.numbered];
+  const named = scenarios.find(item => item.id === title)?.title ?? title;
+  // The scenario's id says which config runs it, so a suite may name its API files as it likes.
+  const isApi = test => /^API-/.test(scenarios.find(item => normalise(item.title) === normalise(test.title))?.id ?? '');
+  const tests = sliceTests(spec).map(test => ({ ...test, isApi: isApi(test) }));
   const found = pick(tests, named, 'tests');
   if (found) return found;
   const filled = pickFilled(tests, named);
@@ -599,7 +602,6 @@ function runGate({ base, evidence }) {
   const isConfig = file => /^[^/]*config[^/]*\.[cm]?[jt]s$/.test(file);
   const inScope = file =>
     isConfig(file) || (CODE.test(file) && roots.some(root => file.startsWith(root)) && !ignored(file));
-  const isSpec = file => file.startsWith(SPECS) && file.endsWith('.md') && !file.slice(SPECS.length).includes('/');
 
   const { changes, old } = changedFiles(base);
   const files = changes
@@ -609,12 +611,13 @@ function runGate({ base, evidence }) {
   const features = new Set(
     changes
       .flatMap(change => [change.path, change.from])
-      .filter(file => file && (isSpec(file) || isApprovals(file)))
-      .map(file => path.basename(file, path.extname(file))),
+      .filter(Boolean)
+      .map(file => featureOf(file) ?? (isApprovals(file) ? path.basename(file, '.json') : null))
+      .filter(Boolean),
   );
   const specs = { before: [], after: [] };
   for (const feature of features) {
-    const file = `${SPECS}${feature}.md`;
+    const file = specPath(paths, feature);
     const records = approvalsFile(feature);
     const was = old(file);
     const common = { file, feature, approvalsFile: records };
@@ -625,15 +628,15 @@ function runGate({ base, evidence }) {
   const { findings, tests } = compareChange({
     files,
     specs,
-    allSpecs: specFiles().map(file => featureSpec(path.basename(file, '.md'))),
+    allSpecs: specFiles().map(file => featureSpec(featureOf(file))),
     helper: config.gate.assertionHelper,
-    isData: file => file.startsWith(TESTS) && !/\.(?:spec|test|config)\.[cm]?tsx?$/.test(file),
+    isData: file => file.startsWith(TESTS) && !isTestFile(file) && !/\.(?:spec|test|config)\.[cm]?tsx?$/.test(file),
   });
 
   if (evidence) {
     for (const test of tests) {
       const named = /^\/\/ spec: (\S+)/.exec(read(test.file))?.[1] ?? '';
-      const why = evidenceProblem(readEvidence(evidenceFile(path.basename(named, '.md'), test.title)), test);
+      const why = evidenceProblem(readEvidence(evidenceFile(featureOf(named) ?? '', test.title)), test);
       if (why) {
         findings.push({
           rule: 'not-proven',
@@ -748,7 +751,7 @@ const [title] = names;
 if (names.length > 1 && !['approve', 'revoke'].includes(command)) stop(`put the title in quotes\n${USAGE}`);
 
 if (command === 'status' && !title) {
-  status(feature ? [feature] : specFiles().map(file => path.basename(file, '.md')), values.json);
+  status(feature ? [feature] : specFiles().map(featureOf), values.json);
 } else if (command === 'show' && title) {
   show(feature, title);
 } else if (command === 'approve' && title) {

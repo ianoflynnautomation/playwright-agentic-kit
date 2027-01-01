@@ -25,7 +25,7 @@ A repository's own skills win over a kit skill where they are more specific.
 | Template                                                       | Starting point for                      |
 | -------------------------------------------------------------- | --------------------------------------- |
 | [`templates/README.md`](templates/README.md)                   | The feature spec contract and lifecycle |
-| [`templates/feature-spec.md`](templates/feature-spec.md)       | `{featureSpecs}/<feature>.md`           |
+| [`templates/feature-spec.md`](templates/feature-spec.md)       | `{specFile}`           |
 | [`templates/mutation-report.md`](templates/mutation-report.md) | `{mutationReports}/<date>-<feature>.md` |
 
 A repository keeps its own copy at `paths.specTemplates`, and the agents read that copy.
@@ -51,37 +51,39 @@ An agent must never use its own judgement to override an explicit user approval 
 
 Each repository describes itself in `agentic.config.json` at its root (schema: `agentic.config.schema.json`; defaults: `lib/agentic-config.mjs` in the core plugin). Agent instructions refer to its values by placeholder, so the same agents work in any repository. Read the file before acting, and substitute the values below. A missing key means the kit default. A missing file means every default.
 
-| Placeholder                 | Config key                                    | Meaning                                       |
-| --------------------------- | --------------------------------------------- | --------------------------------------------- |
-| `{featureSpecs}`            | `paths.featureSpecs`                          | Living feature specs, `<feature>.md` each     |
-| `{featureTasks}`            | `paths.featureTasks`                          | Phased-command task lists, one per feature    |
-| `{specTemplates}`           | `paths.specTemplates`                         | Spec and report templates                     |
-| `{explorationReports}`      | `paths.explorationReports`                    | Exploratory session reports                   |
-| `{mutationReports}`         | `paths.mutationReports`                       | Mutation audit reports                        |
-| `{featureTests}`            | `paths.featureTests`                          | One folder per feature slice                  |
-| `{uiSources}`               | `paths.uiSources`                             | UI page objects and fixtures                  |
-| `{apiSources}`              | `paths.apiSources`                            | API clients. Protected paths still apply.     |
-| `{sharedTests}`             | `paths.sharedTests`                           | Cross-cutting test folders writers may use    |
-| `{seedSpec}`                | `paths.seedSpec`                              | Seed test for planning and generation         |
-| `{exploreSpec}`             | `paths.exploreSpec`                           | Test that opens a paused browser for the CLI  |
-| `{uiConfig}`, `{apiConfig}` | `playwright.uiConfig`, `playwright.apiConfig` | Playwright config files                       |
-| `{seedProject}`             | `playwright.seedProject`                      | Project the seed and explore tests run in     |
-| `{testProject}`             | `playwright.testProject`                      | Default project for one-test runs             |
-| `{authState}`               | `paths.authState`                             | Saved sign-in state. Never read or write it.  |
-| `{workflowLedger}`          | `paths.workflowLedger`                        | Workflow state kept across compaction         |
-| `{specCheck}`               | `commands.specCheck`                          | Spec-to-test agreement check                  |
-| `{lint}`, `{typecheck}`     | `commands.lint`, `commands.typecheck`         | Lint and type check for the whole suite       |
-| `{mutationAudit}`           | `commands.mutationAudit`                      | Mutation audit runner                         |
-| `{agentic}`                 | `commands.agentic`                            | Scenario status, approval, evidence, the gate |
-| `{integrations}`            | `integrations`                                | Enabled optional integration skills           |
-| `{conventionsSkill}`        | `project.conventionsSkill`                    | Skill with this suite's test conventions      |
-| `{scenarioStyle}`           | `practices.scenarioStyle`                     | Skill for scenario wording (or `null`)        |
-| `{specSource}`              | `practices.specSource`                        | Skill for the product spec format             |
-| `{environmentsSkill}`       | `project.environmentsSkill`                   | Skill with environments, health checks and CI |
-| `{acceptanceTier}`          | `project.acceptanceTier`                      | The only test tier this suite adds            |
-| `{appRepository}`           | `project.appRepository`                       | Where lower-tier recommendations go           |
-| `{issueRepository}`         | `project.issueRepository`                     | `owner/repo` for filing confirmed app defects |
-| `{appSpecs}`                | `project.appSpecs`                            | The application's own specifications          |
+| Placeholder                 | Config key                                    | Meaning                                                     |
+| --------------------------- | --------------------------------------------- | ----------------------------------------------------------- |
+| `{featureSpecs}`            | `paths.featureSpecs`                          | Folder of the living feature specs                          |
+| `{specFile}`                | `paths.featureSpecs` + `paths.specFile`       | One feature's spec, `<feature>.md` by default               |
+| `{feature}`                 | none                                          | The feature slug a command takes; it fills `paths.specFile` |
+| `{featureTasks}`            | `paths.featureTasks`                          | Phased-command task lists, one per feature                  |
+| `{specTemplates}`           | `paths.specTemplates`                         | Spec and report templates                                   |
+| `{explorationReports}`      | `paths.explorationReports`                    | Exploratory session reports                                 |
+| `{mutationReports}`         | `paths.mutationReports`                       | Mutation audit reports                                      |
+| `{featureTests}`            | `paths.featureTests`                          | One folder per feature slice                                |
+| `{uiSources}`               | `paths.uiSources`                             | UI page objects and fixtures                                |
+| `{apiSources}`              | `paths.apiSources`                            | API clients. Protected paths still apply.                   |
+| `{sharedTests}`             | `paths.sharedTests`                           | Cross-cutting test folders writers may use                  |
+| `{seedSpec}`                | `paths.seedSpec`                              | Seed test for planning and generation                       |
+| `{exploreSpec}`             | `paths.exploreSpec`                           | Test that opens a paused browser for the CLI                |
+| `{uiConfig}`, `{apiConfig}` | `playwright.uiConfig`, `playwright.apiConfig` | Playwright config files                                     |
+| `{seedProject}`             | `playwright.seedProject`                      | Project the seed and explore tests run in                   |
+| `{testProject}`             | `playwright.testProject`                      | Default project for one-test runs                           |
+| `{authState}`               | `paths.authState`                             | Saved sign-in state. Never read or write it.                |
+| `{workflowLedger}`          | `paths.workflowLedger`                        | Workflow state kept across compaction                       |
+| `{specCheck}`               | `commands.specCheck`                          | Spec-to-test agreement check                                |
+| `{lint}`, `{typecheck}`     | `commands.lint`, `commands.typecheck`         | Lint and type check for the whole suite                     |
+| `{mutationAudit}`           | `commands.mutationAudit`                      | Mutation audit runner                                       |
+| `{agentic}`                 | `commands.agentic`                            | Scenario status, approval, evidence, the gate               |
+| `{integrations}`            | `integrations`                                | Enabled optional integration skills                         |
+| `{conventionsSkill}`        | `project.conventionsSkill`                    | Skill with this suite's test conventions                    |
+| `{scenarioStyle}`           | `practices.scenarioStyle`                     | Skill for scenario wording (or `null`)                      |
+| `{specSource}`              | `practices.specSource`                        | Skill for the product spec format                           |
+| `{environmentsSkill}`       | `project.environmentsSkill`                   | Skill with environments, health checks and CI               |
+| `{acceptanceTier}`          | `project.acceptanceTier`                      | The only test tier this suite adds                          |
+| `{appRepository}`           | `project.appRepository`                       | Where lower-tier recommendations go                         |
+| `{issueRepository}`         | `project.issueRepository`                     | `owner/repo` for filing confirmed app defects               |
+| `{appSpecs}`                | `project.appSpecs`                            | The application's own specifications                        |
 
 Preflight commands are listed in `project.preflight` (missing means none); the required repeat count is `project.repeatEach`. If a value an instruction needs is missing or `null`, stop and report it instead of guessing.
 

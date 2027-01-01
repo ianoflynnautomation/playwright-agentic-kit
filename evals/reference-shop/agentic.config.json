@@ -36,5 +36,8 @@
   },
   "specCheck": {
     "unclaimedTests": ["tests/seed.spec.ts"]
+  },
+  "mutationAudit": {
+    "specPattern": "{featureTests}/{feature}/{feature}.ui.acceptance.spec.ts"
   }
 }

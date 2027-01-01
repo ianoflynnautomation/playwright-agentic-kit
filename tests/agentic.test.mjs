@@ -676,6 +676,20 @@ describe('agentic classify and measure', () => {
     const args = run.args();
     assert.ok(args.includes('--repeat-each=4') && args.includes('--workers=2') && args.includes('--retries=0'));
   });
+  test('the scenario id picks the config, whatever the file is called', () => {
+    const config = { playwright: { uiConfig: 'ui.config.ts', apiConfig: 'api.config.ts' } };
+    for (const [id, expected] of [
+      ['UI-1', 'ui.config.ts'],
+      ['API-1', 'api.config.ts'],
+    ]) {
+      const dir = suite(config);
+      put(dir, SPEC, SPEC_TEXT.replaceAll('UI-1 ', `${id} `));
+      put(dir, 'bin/npx', `#!/bin/sh\nprintf '%s\\n' "$@" > "${dir}/bin/args"\n`);
+      chmodSync(path.join(dir, 'bin/npx'), 0o755);
+      agentic(dir, ['measure', 'orders', id], { PATH: `${path.join(dir, 'bin')}${path.delimiter}${process.env.PATH}` });
+      assert.ok(readFileSync(path.join(dir, 'bin/args'), 'utf8').split('\n').includes(expected), id);
+    }
+  });
   test('a title from a report finds the test with placeholders, and measures only that title', () => {
     const dir = suite();
     put(
@@ -776,5 +790,72 @@ describe('agentic hold and release', () => {
     ])
       assert.equal(agentic(dir, args).status, 2, args.join(' '));
     assert.equal(readFileSync(path.join(dir, SPEC), 'utf8'), SPEC_TEXT);
+  });
+});
+
+describe('a suite with its own test file names', () => {
+  const named = { specCheck: { testFile: '\\.(web|service)\\.ts$' } };
+  const WEB = TEST.replace(/\.spec\.ts$/, '.web.ts');
+  function own(config) {
+    const dir = suite(config);
+    rmSync(path.join(dir, TEST));
+    put(dir, WEB, TEST_TEXT);
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-qm', 'own names');
+    return dir;
+  }
+  const found = dir =>
+    JSON.parse(agentic(dir, ['status', 'orders', '--json']).stdout)
+      .features.flatMap(item => item.scenarios)
+      .map(item => item.test);
+
+  test('status finds the tests only when specCheck.testFile names them', () => {
+    assert.ok(found(own(named)).some(at => at?.startsWith(WEB)));
+    assert.ok(found(own({})).every(at => at === null));
+  });
+  test('the gate reads the file as a test, not as test data', () => {
+    const dir = own(named);
+    put(dir, WEB, TEST_TEXT.replace("test('", "test.skip('"));
+    assert.ok(findings(dir).some(item => item.level === 'weaker' && item.file === WEB));
+  });
+  test('a bad pattern stops the tool', () => {
+    const dir = own(named);
+    put(dir, 'agentic.config.json', JSON.stringify({ specCheck: { testFile: '(' } }));
+    const run = agentic(dir, ['status']);
+    assert.equal(run.status, 2);
+    assert.match(run.stderr, /specCheck\.testFile/);
+  });
+});
+
+describe('a suite with one folder per feature', () => {
+  const paths = { featureSpecs: 'specs', specFile: '{feature}/plan.md' };
+  const PLAN = 'specs/orders/plan.md';
+  function folders() {
+    const dir = suite();
+    rmSync(path.join(dir, SPEC));
+    put(dir, PLAN, SPEC_TEXT);
+    put(dir, 'specs/orders/tasks.md', '# Not a feature spec');
+    put(dir, 'agentic.config.json', JSON.stringify({ paths, project: { repeatEach: 2 } }));
+    put(dir, TEST, TEST_TEXT.replace(`// spec: ${SPEC}`, `// spec: ${PLAN}`));
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-qm', 'folders');
+    return dir;
+  }
+  test('status finds each feature, and no other file in its folder', () => {
+    const { features } = JSON.parse(agentic(folders(), ['status', '--json']).stdout);
+    assert.deepEqual(
+      features.map(item => [item.feature, item.spec]),
+      [['orders', PLAN]],
+    );
+  });
+  test('the gate still sees an approved scenario change', () => {
+    const dir = folders();
+    put(dir, PLAN, SPEC_TEXT.replace('- Oracle: the seeded order.', '- Oracle: whatever the page shows.'));
+    assert.ok(findings(dir).some(item => item.level === 'weaker' && item.file === PLAN));
+  });
+  test('one fixed file for every feature is refused', () => {
+    const dir = folders();
+    put(dir, 'agentic.config.json', JSON.stringify({ paths: { specFile: 'spec.md' } }));
+    assert.match(agentic(dir, ['status']).stderr, /paths\.specFile must name \{feature\}/);
   });
 });

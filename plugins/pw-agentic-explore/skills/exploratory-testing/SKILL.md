@@ -87,7 +87,7 @@ vs empty state, for pages that use the test ids named in the script). `[]` means
 
 **Judgement (HICCUPPS).** A behaviour is suspect when it is inconsistent with:
 **H**istory (what it did before or in another feature), **I**mage (the app's look and tone),
-**C**omparable products (similar sites in the same market), **C**laims (`{featureSpecs}/<f>.md`,
+**C**omparable products (similar sites in the same market), **C**laims (`{specFile}`,
 `{appSpecs}/features/`), **U**ser expectations, the **P**roduct itself (one feature
 behaves unlike another), **P**urpose (what the visitor came to do), **S**tatutes
 (WCAG, GDPR on external links and tracking).
@@ -116,7 +116,7 @@ Start from your app's ranked catalogue in `{conventionsSkill}` (`references/expl
 | External links and modals  | Outbound links, focus traps, Escape                                      |
 
 Before choosing, check `{explorationReports}/` for sessions already run on that area and
-`{featureSpecs}/<f>.md` for what is already covered by tests.
+`{specFile}` for what is already covered by tests.
 
 ## 6. Confirming a finding
 

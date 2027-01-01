@@ -44,7 +44,7 @@ Read and follow the `exploratory-testing` skill and the `{environmentsSkill}` sk
 | Argument                                        | Meaning                                                                                                                                                                                      |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Empty                                           | The tester ranks the risk catalogue in the exploratory-testing skill against `{explorationReports}/` and `{featureSpecs}/`, picks the highest-risk unexplored area, and records the charter. |
-| One word, and `{featureSpecs}/<word>.md` exists | That feature. Pass the slug. Do not invent a charter the user did not write; the tester charters that feature.                                                                               |
+| One word, and `{specFile}` exists | That feature. Pass the slug. Do not invent a charter the user did not write; the tester charters that feature.                                                                               |
 | One word, and that spec does not exist          | Stop. Ask whether the word is a feature slug or the start of a charter. Do not create a spec.                                                                                                |
 | More than one word                              | The charter, passed through unchanged. Do not narrow it to a feature the user did not name.                                                                                                  |
 

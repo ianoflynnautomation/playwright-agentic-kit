@@ -6,14 +6,14 @@ Previous report, if any: `{mutationReports}/<date>-<feature>.md` (keep it; this 
 what moved).>
 
 - Environment: `APP_ENV=<local|docker>`, `<BASE_URL>`, project `<mutationAudit.project>`, working tree `<branch or sha>`
-- Specs audited: `<feature>.ui.acceptance.spec.ts` (<n> tests), `<feature>-<area>.ui.acceptance.spec.ts` (<n> tests)
+- Specs audited: `<test file>` (<n> tests), `<test file>` (<n> tests)
 - Mutants: <resource> only, <n> per spec. <Say if the run also enumerated other resources and that they are out of scope.>
 
 ## Scores
 
 | Spec                              | Tests | Killed | Survived | No-op | Raw |
 | --------------------------------- | ----- | ------ | -------- | ----- | --- |
-| `<feature>.ui.acceptance.spec.ts` | n     | n      | n        | n     | nn% |
+| `<test file>` | n     | n      | n        | n     | nn% |
 | **Union (real-data specs)**       |       | n      | n        | n     | nn% |
 
 Raw is the runner score: killed / (killed + survived). No-ops are excluded.

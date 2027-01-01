@@ -13,7 +13,7 @@ Load the `agentic-testing` skill first: it holds the shared policy, the meaning 
 
 The phased flow is `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. Each step reads its input from files, writes one artifact, and stops so a person can review it. `/cover-spec` is the same work in one session.
 
-This step writes the requirement half of `{featureSpecs}/<feature>.md`: the header, the `## Coverage` rows, the `## Constraints` bullets, and `## Open questions`. It answers "what must be true", never "how we test it".
+This step writes the requirement half of `{specFile}`: the header, the `## Coverage` rows, the `## Constraints` bullets, and `## Open questions`. It answers "what must be true", never "how we test it".
 
 You MUST NOT write a `####` block, a title under `## Scenarios`, an approval, an `Oracle:`, or any test, page object, fixture or mock. You MUST NOT spawn an agent. Do not commit or push.
 
@@ -21,7 +21,7 @@ Read and follow the `{conventionsSkill}` skill.
 
 ## 1. Argument
 
-The first word of `$ARGUMENTS` is the feature slug: one word, the basename of `{featureSpecs}/<slug>.md`. The rest is the source:
+The first word of `$ARGUMENTS` is the feature slug: one word, the `{feature}` in `{specFile}`. The rest is the source:
 
 - A repository-relative path to a product spec, usually under `{appSpecs}` (for example a Spec Kit `spec.md` with "Acceptance Scenarios", or a check catalog that lists each criterion with its id).
 - One or more requirement ids.
@@ -31,7 +31,7 @@ With no source: when the feature spec exists, reconcile it against the sources o
 
 ## 2. Read
 
-- `{featureSpecs}/<slug>.md`, if it exists.
+- `{specFile}`, if it exists.
 - The source, and the files its header points to.
 - The `{specSource}` skill, when it is set: it says where this repository's spec format (for example Spec Kit or OpenSpec) keeps acceptance criteria and their ids, and what marks one withdrawn. When it is `null`, read the source by its own headings.
 - `{specTemplates}/feature-spec.md` and `{specTemplates}/README.md`.

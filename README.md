@@ -63,7 +63,7 @@ the build when the two drift apart.
 
    ```sh
    echo "allow-git=root" >> .npmrc
-   npm install --save-dev "github:ianoflynnautomation/playwright-agentic-kit#v3.1.2"
+   npm install --save-dev "github:ianoflynnautomation/playwright-agentic-kit#v3.2.0"
    ```
 
    npm 12 refuses git dependencies without that `.npmrc` line. It allows the ones your own

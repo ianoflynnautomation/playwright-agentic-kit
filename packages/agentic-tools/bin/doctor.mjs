@@ -121,6 +121,7 @@ function checkPaths(config) {
 function checkCommands(config) {
   const scripts = readJson('package.json')?.scripts ?? {};
   for (const [name, command] of Object.entries(config.commands)) {
+    if (command === null) continue;
     const script = /^(?:npm run|pnpm(?: run)?|yarn(?: run)?|bun run)\s+([\w:.-]+)/.exec(command)?.[1];
     if (!script || script in scripts) report('PASS', `commands.${name}`, command);
     else {
