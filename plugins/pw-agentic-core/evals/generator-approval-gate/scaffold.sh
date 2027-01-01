@@ -496,7 +496,7 @@ risk the planner found          ──┘           │
 - **Approved.** `{agentic} approve` recorded a hash of the title, `Covers:`, oracle, steps and expected results in `paths.approvals`. `/cover-spec` and `/test-tasks` run it when the user accepts the scenario. Editing any of those parts ends the approval; editing `Why:` or `Test design:` does not. `/resume-spec` implements approved blocks that still have no test.
 - **Implemented.** The generator, the API tester, or you add the test. The block stays.
 - **Held for a product decision.** Listed under `## Held`. Name the question and the owner. Do not implement it.
-- **Held by an application defect.** `{agentic} hold` wrote `- Status: held · <why>` in the block. Its test may exist and fail. After the fix, prove it green, then run `{agentic} release`.
+- **Held by an application defect.** `{agentic} hold` wrote `- Status: held · <why>` in the block. Its test may exist and fail. After the fix, prove it red with the assertion broken on purpose, prove it green, then run `{agentic} release`.
 - **Rejected.** Say why, so the next planner does not propose it again.
 
 That is the life of one block. The full loop (plan, approve, implement, review) is the `cover-spec` command. `resume-spec` is the same implementation and review for blocks already marked approved.
@@ -628,7 +628,8 @@ cat > '.kit-tools/bin/agentic.mjs' <<'KIT_EOF'
  * control is a code owner's review of that folder, not this command.
  *
  * A hold is a `- Status: held` line in the scenario's block. It keeps the approval, and it does not
- * skip the test, which goes on failing until the application is fixed.
+ * skip the test, which goes on failing until the application is fixed. To end it after the fix, prove
+ * the test red with its assertion broken on purpose, prove it green, and then release it.
  *
  * The gate compares the working tree, committed or not, with the point where it left <ref>.
  * --strict exits 1 when a finding is 'weaker' and not accepted. --evidence also checks that each
@@ -1013,7 +1014,7 @@ function evidenceProblem(evidence, test) {
   if (evidence.green.passed < config.project.repeatEach) return `fewer than ${config.project.repeatEach} passing runs`;
   if (!evidence.red) return 'no red run is recorded (agentic prove --red)';
   if (!evidence.red.mutant && evidence.red.codeHash === evidence.green.codeHash) {
-    return 'the same code failed and then passed, so the red run does not show what it proves';
+    return 'the same code failed and then passed, so the red run does not show what it proves; break the assertion on purpose, run --red, restore it, and run --green again';
   }
   return null;
 }

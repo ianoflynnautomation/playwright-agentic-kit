@@ -1,6 +1,17 @@
 # Changelog
 
-## 3.1.0 (unreleased)
+## 3.1.1 (unreleased)
+
+- **The steps that end a hold now work.** They said to prove the test green and release it, but `agentic prove
+--green` refuses a red run that the application's defect caused. The order is red with the assertion broken
+  on purpose, then green, then `agentic release`. The refusal now says what to do.
+- **The docs cover an upgrade.** It needs `npm install --allow-git=all`, because npm refuses to replace an
+  installed git package.
+- **The README describes 3.x:** approvals, the merge check, proof, held scenarios and the `agentic` tool. Its
+  example commands now have the plugin prefix that Claude Code needs.
+- **The quick start adds the `.npmrc` line before the first install,** which npm 12 refuses without it.
+
+## 3.1.0 (2027-01-01)
 
 Fixes from the first live run on a real application.
 

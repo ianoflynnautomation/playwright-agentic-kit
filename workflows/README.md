@@ -12,8 +12,8 @@ agents in CI. Each is a complete workflow source: install it, edit the lines mar
 ## Install in a repository
 
 ```sh
-gh aw add ianoflynnautomation/playwright-agentic-kit/workflows/spec-review.md@v3.1.0
-gh aw add ianoflynnautomation/playwright-agentic-kit/workflows/playwright-fix.md@v3.1.0
+gh aw add ianoflynnautomation/playwright-agentic-kit/workflows/spec-review.md@v3.1.1
+gh aw add ianoflynnautomation/playwright-agentic-kit/workflows/playwright-fix.md@v3.1.1
 # edit the `# TEAM:` lines in .github/workflows/*.md
 gh aw compile spec-review playwright-fix
 ```
