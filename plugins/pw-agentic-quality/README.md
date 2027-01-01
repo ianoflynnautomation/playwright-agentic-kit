@@ -20,8 +20,10 @@ skill instead.
 
 ## Turn it on
 
-```sh
-claude plugin install pw-agentic-quality@playwright-agentic-kit --scope project
+In `.claude/settings.json`, next to the core plugin:
+
+```json
+{ "enabledPlugins": { "pw-agentic-quality@playwright-agentic-kit": true } }
 ```
 
 Or copy a skill into the repository's skills folder to own it. Install

@@ -25,12 +25,21 @@ name and its steps, the `/test-*` phases included.
   works as before.
 - **`/explore`, its agent and its skill moved to the optional plugin `pw-agentic-explore`.** Install it
   to keep them.
+- **The Grok, Copilot and Codex agents read the procedures and skills from
+  `node_modules/playwright-agentic-kit/`,** not from `.claude/agents/` and `.agents/skills/`.
 - The old agent names have no alias. `agentic-doctor` warns when your instructions still name one.
 - Nobody may edit `paths.approvals` by hand in a session, and no scoped agent may run `approve`,
   `revoke`, `accept` or `migrate`.
 
 ### Added
 
+- **The kit installs as one npm dependency.** It holds the plugins, the command-line tools and the
+  adapters, so one lockfile entry pins them all. Claude Code loads the plugins from `node_modules` with no
+  install command, and Grok loads them through links. The marketplace still works. See the
+  [quick start](README.md#quick-start).
+- The doctor fails when `.claude/settings.json` turns on a plugin whose folder is missing, and finds skills
+  that such a plugin provides.
+- `agentic-trace-correlate`, the tracing plugin's script as a command.
 - **`agentic gate --base <ref>`** compares a change with its base and reports removed or loosened
   assertions, skips, added retries, raised timeouts, tests that assert nothing or that nobody
   approved, removed tests, edited approved scenarios and changes to the gate's own settings. In GitHub

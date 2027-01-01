@@ -9,14 +9,12 @@ backend 5xx is not healed.
 
 ## Turn it on
 
-1. Install the plugin next to the core plugin:
-
-   ```sh
-   claude plugin install pw-agentic-tracing@playwright-agentic-kit --scope project
-   ```
+1. Add `"pw-agentic-tracing@playwright-agentic-kit": true` to `enabledPlugins` in
+   `.claude/settings.json`, next to the core plugin.
 
 2. List the skill in `agentic.config.json`: `"integrations": ["trace-correlation"]`.
-3. Add the script as `npm run trace:correlate` (copy it, or point at the plugin's copy).
+3. Add the script as `npm run trace:correlate`. The kit's npm package provides it as
+   `agentic-trace-correlate`.
 4. Provide the trace fixture. The script relies on this contract:
    - every test attempt gets a deterministic trace id (for example from the run id, test
      id and retry) recorded as a `trace-id` annotation in the JSON report

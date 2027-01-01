@@ -10,8 +10,32 @@ files' front matter. `node scripts/build.mjs --check` fails when any of them is 
 | OpenAI Codex   | [`codex/agents/`](codex/agents/)     | `.codex/agents/<name>.toml`      | Whole file           |
 | Grok           | [`grok/agents/`](grok/agents/)       | `.grok/agents/<name>.md`         | Name and description |
 
-All three tools also read the skills from `.agents/skills/` and the repository's
-`AGENTS.md`.
+With the kit as an npm dependency, link each folder once and commit the link. It follows the
+installed version:
+
+```sh
+ln -s ../node_modules/playwright-agentic-kit/adapters/codex/agents .codex/agents
+```
+
+The files refer to the procedures and the kit's skills under `node_modules/playwright-agentic-kit/`.
+All three tools also read the repository's own skills from `.agents/skills/` and its `AGENTS.md`.
+
+## Grok loads the plugins too
+
+Grok loads the commands, skills and hooks from plugins in the repository's `.grok/plugins/`. Link each
+plugin you use, and enable it in `.grok/config.toml`:
+
+```sh
+ln -s ../../node_modules/playwright-agentic-kit/plugins/pw-agentic-core .grok/plugins/pw-agentic-core
+```
+
+```toml
+[plugins]
+enabled = ["pw-agentic-core"]
+```
+
+It takes effect after `/hooks-trust`, or the trust prompt. `grok inspect` lists what loaded. Link the Grok agents
+as well: they give Grok's own tool names.
 
 ## What does not carry over
 

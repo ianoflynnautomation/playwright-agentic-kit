@@ -70,8 +70,8 @@ exists: propose the change instead. Never commit.
 6. **`.github/CODEOWNERS`** lines, or the host's equivalent, for `paths.approvals` and
    `agentic.config.json`. Ask who approves scenarios; do not guess an owner.
 
-The `agentic` tool, the spec check and the mutation audit come from the kit's tools package. When the
-repository has no script for `commands.agentic` or `commands.specCheck`, say so and point to "Install the
+The `agentic` tool, the spec check and the mutation audit come from the kit's npm package. When the
+repository has no script for `commands.agentic` or `commands.specCheck`, say so and point to "Wire the
 command-line tools" in the kit's `docs/org-rollout.md`. The mutation audit also needs a
 fixture in the suite: [references/mutation-fixture.md](references/mutation-fixture.md).
 

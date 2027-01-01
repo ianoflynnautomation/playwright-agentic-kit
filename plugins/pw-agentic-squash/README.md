@@ -6,10 +6,10 @@ consult it only when a repository lists it in `integrations`.
 
 ## Turn it on
 
-1. Install the plugin next to the core plugin:
+1. Turn the plugin on next to the core plugin in `.claude/settings.json`:
 
-   ```sh
-   claude plugin install pw-agentic-squash@playwright-agentic-kit --scope project
+   ```json
+   { "enabledPlugins": { "pw-agentic-squash@playwright-agentic-kit": true } }
    ```
 
 2. List the skill in `agentic.config.json`: `"integrations": ["squash-tm"]`.

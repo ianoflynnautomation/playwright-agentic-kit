@@ -103,4 +103,32 @@ describe('agentic-setup doctor', () => {
     });
     assert.ok(doctor(repo).at('WARN').includes('hooks'));
   });
+
+  const fromPackage = {
+    extraKnownMarketplaces: {
+      kit: { source: { source: 'directory', path: './node_modules/playwright-agentic-kit' } },
+    },
+    enabledPlugins: { 'pw-agentic-core@kit': true, 'pw-agentic-tracing@kit': true, 'pw-agentic-bdd@kit': false },
+  };
+
+  test('a plugin turned on from a folder that is not installed fails', () => {
+    const repo = readyRepo();
+    put(repo, '.claude/settings.json', fromPackage);
+    assert.deepEqual(doctor(repo).at('FAIL'), ['plugin pw-agentic-core', 'plugin pw-agentic-tracing']);
+  });
+
+  test('a skill from an installed plugin counts, and one from a plugin that is off does not', () => {
+    const repo = readyRepo({ integrations: ['trace-correlation'], practices: { scenarioStyle: 'playwright-bdd' } });
+    put(repo, '.claude/settings.json', fromPackage);
+    const plugins = 'node_modules/playwright-agentic-kit/plugins';
+    for (const name of ['core', 'tracing', 'bdd']) {
+      put(repo, `${plugins}/pw-agentic-${name}/.claude-plugin/plugin.json`, {});
+    }
+    put(repo, `${plugins}/pw-agentic-tracing/skills/trace-correlation/SKILL.md`, '');
+    put(repo, `${plugins}/pw-agentic-bdd/skills/playwright-bdd/SKILL.md`, '');
+    const result = doctor(repo);
+    assert.deepEqual(result.at('FAIL'), []);
+    assert.ok(result.at('PASS').includes('integrations'));
+    assert.ok(result.at('WARN').includes('practices.scenarioStyle'));
+  });
 });

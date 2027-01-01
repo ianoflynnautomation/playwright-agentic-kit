@@ -3,7 +3,8 @@
 3.0 changes the spec format. Scenarios have ids, and approvals are records instead of a
 `Status: approved` line. All ten commands keep their names and steps.
 
-1. Update the plugin and the tools package to 3.0.0. Add an `agentic` script when there is none,
+1. Update the kit to 3.0.0. To replace a submodule or a marketplace install with the npm dependency, see
+   [below](#replace-a-submodule). Add an `agentic` script when there is none,
    and remove `"agentic": null` from `commands` in `agentic.config.json`.
 2. Look at what the converter will do, then run it:
 
@@ -38,10 +39,22 @@ the same id; `spec:check` reports that.
 | `playwright-mutation-auditor`   | `playwright-test-investigator` with the `mutation-audit` skill. `/audit` starts it |
 | `playwright-exploratory-tester` | The same agent, in the optional plugin `pw-agentic-explore`, with `/explore`       |
 
-- To keep `/explore`, run
-  `claude plugin install pw-agentic-explore@playwright-agentic-kit --scope project`. Its full name is now
+- To keep `/explore`, turn on `pw-agentic-explore@playwright-agentic-kit` in `enabledPlugins`. Its full name is now
   `/pw-agentic-explore:explore`.
 - Replace the old names in your `AGENTS.md`, your workflows and any hook matcher you copied. The
   doctor lists the files it finds.
 - If you use the `playwright-fix` workflow, take the new copy and compile it. It needs the added
   `npm run agentic` lines under `tools.bash`.
+
+## Replace a submodule
+
+1. Install the dependency and turn the plugins on: [quick start](../README.md#quick-start), steps 1 and 2.
+2. Remove the submodule, every link into it, and the kit's hooks from `.claude/settings.json`. Keep your own
+   hooks and `permissions`.
+3. Point the scripts at the [commands](org-rollout.md#wire-the-command-line-tools), and `$schema` at
+   `./node_modules/playwright-agentic-kit/plugins/pw-agentic-core/schema/agentic.config.schema.json`.
+4. Link the [adapters](../adapters/README.md) for the other tools you use.
+5. Run `agentic-doctor`, then start a new session.
+
+The commands gain a prefix in Claude Code: `/cover-spec` becomes `/pw-agentic-core:cover-spec`. Their steps do
+not change.

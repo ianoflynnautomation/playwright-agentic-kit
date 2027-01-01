@@ -95,7 +95,7 @@ for (const { file, source } of AGENTS) {
 // 3. Copilot and Codex adapters are generated whole from the Claude agents.
 const COPILOT = path.join(KIT, 'adapters', 'copilot', 'agents');
 const CODEX = path.join(KIT, 'adapters', 'codex', 'agents');
-// Skill has no Copilot alias: Copilot reads .agents/skills itself, so the tool is dropped.
+// Skill has no Copilot alias, so the tool is dropped; the harness notes say where the skills are.
 const COPILOT_TOOL = {
   Glob: 'search',
   Grep: 'search',
@@ -152,8 +152,11 @@ function harnessNotes(agent, toolWords) {
     'The Claude Code guardrail hooks do not run here. Follow the shared agent policy and its',
     'prohibited actions yourself: never commit or push, never target production, never read',
     'local secret files or saved auth state, and never edit protected or generated paths.',
-    'Nothing is preloaded here. Before you start, read `.agents/skills/agentic-testing/SKILL.md`:',
-    'it is the shared policy and the hand-off contract the procedure refers to.',
+    'Nothing is preloaded here. Before you start, read',
+    '`node_modules/playwright-agentic-kit/plugins/pw-agentic-core/skills/agentic-testing/SKILL.md`:',
+    'it is the shared policy and the hand-off contract the procedure refers to. The other kit',
+    'skills are in `node_modules/playwright-agentic-kit/plugins/*/skills/<name>/`, and the',
+    "repository's own skills are in `.agents/skills/<name>/`.",
     '',
   ]
     .filter((line, i, all) => line !== '' || all[i - 1] !== '')

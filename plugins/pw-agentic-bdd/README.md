@@ -12,10 +12,10 @@ its own skills folder and names that instead.
 
 ## Turn it on
 
-1. Install the plugin next to the core plugin:
+1. Turn the plugin on next to the core plugin in `.claude/settings.json`:
 
-   ```sh
-   claude plugin install pw-agentic-bdd@playwright-agentic-kit --scope project
+   ```json
+   { "enabledPlugins": { "pw-agentic-bdd@playwright-agentic-kit": true } }
    ```
 
    Or copy `skills/playwright-bdd/` into the repository's skills folder to own and edit it.

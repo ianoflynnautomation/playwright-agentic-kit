@@ -67,17 +67,34 @@ the build when the two drift apart.
 
 ## Quick start
 
-1. From your repository's root, add the marketplace and install the core plugin:
+1. Add the kit as a dev dependency, pinned to a release tag:
 
    ```sh
-   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v3.0.0" --scope project
-   claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
+   npm install --save-dev "github:ianoflynnautomation/playwright-agentic-kit#v3.0.0"
+   echo "allow-git=root" >> .npmrc
    ```
 
-   This pins the release in `.claude/settings.json`. Commit that file. Each contributor
-   then runs the `install` command once.
+   npm 12 refuses git dependencies without that `.npmrc` line. It allows the ones your own
+   `package.json` names, and no others.
 
-2. Restart Claude Code and run the setup. It shows you each file before it writes it:
+2. Turn the plugin on in `.claude/settings.json`, and commit the file:
+
+   ```json
+   {
+     "extraKnownMarketplaces": {
+       "playwright-agentic-kit": {
+         "source": { "source": "directory", "path": "./node_modules/playwright-agentic-kit" }
+       }
+     },
+     "enabledPlugins": { "pw-agentic-core@playwright-agentic-kit": true }
+   }
+   ```
+
+   Contributors run `npm ci` and trust the folder when Claude Code asks. They install nothing else, and the
+   lockfile gives everyone the same commit. Without npm, [install it from the
+   marketplace](docs/org-rollout.md#install-without-npm).
+
+3. Restart Claude Code and run the setup. It shows you each file before it writes it:
 
    ```text
    /pw-agentic-core:agentic-setup
@@ -89,7 +106,7 @@ the build when the two drift apart.
 
    ```json
    {
-     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v3.0.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
+     "$schema": "./node_modules/playwright-agentic-kit/plugins/pw-agentic-core/schema/agentic.config.schema.json",
      "paths": { "featureSpecs": "specs/features", "featureTests": "tests/features" },
      "playwright": { "uiConfig": "playwright.config.ts", "seedProject": "chromium" },
      "commands": { "specCheck": "npm run spec:check", "lint": "npm run lint" },
@@ -100,10 +117,10 @@ the build when the two drift apart.
 
    The [schema](plugins/pw-agentic-core/schema/agentic.config.schema.json) documents every key.
 
-3. Install the spec check, which also runs in CI:
-   [Install the command-line tools](docs/org-rollout.md#install-the-command-line-tools).
+4. Add the [command-line tools](docs/org-rollout.md#wire-the-command-line-tools) to your
+   `package.json` scripts. The same dependency provides them, and CI runs them too.
 
-4. Run the orchestrator:
+5. Run the orchestrator:
 
    ```text
    /cover-spec checkout

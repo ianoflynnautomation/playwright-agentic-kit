@@ -6,12 +6,7 @@ itself in one `agentic.config.json`, so the same plugin works in any Playwright 
 
 ## Install
 
-```sh
-claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v3.0.0" --scope project
-claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
-```
-
-Then run `/pw-agentic-core:agentic-setup`. See the kit [README](../../README.md#quick-start).
+Follow the kit's [quick start](../../README.md#quick-start), then run `/pw-agentic-core:agentic-setup`.
 
 ## What it contains
 
@@ -49,9 +44,9 @@ Then run `/pw-agentic-core:agentic-setup`. See the kit [README](../../README.md#
 - A seed test (`paths.seedSpec`) and an explore test (`paths.exploreSpec`) in a
   Playwright project named by `playwright.seedProject`.
 - The `agentic` tool, the spec check and the mutation audit from the
-  `@playwright-agentic-kit/tools` package, wired to `commands.agentic`, `commands.specCheck` and
+  kit's npm package, wired to `commands.agentic`, `commands.specCheck` and
   `commands.mutationAudit`
-  ([how to install it](../../docs/org-rollout.md#install-the-command-line-tools)). The audit
+  ([how to install it](../../docs/org-rollout.md#wire-the-command-line-tools)). The audit
   also needs a [mutation fixture](skills/agentic-setup/references/mutation-fixture.md).
 
 ## Optional integrations
