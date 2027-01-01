@@ -1,6 +1,21 @@
 # Changelog
 
-## 3.0.0 (unreleased)
+## 3.1.0 (unreleased)
+
+Fixes from the first live run on a real application.
+
+- **A held scenario no longer looks finished.** `agentic hold <feature> <id> --reason "<why>"` marks a
+  scenario that the application contradicts, and `agentic release` ends the hold. `agentic status` and
+  the coverage file (state `held`, gap `scenario-held`) show it, where a failing test used to count as
+  `implemented` and `tested`. The approval and the test stay as they are. `/cover-spec`, `/resume-spec`
+  and `/test-implement` run it.
+- **The hand-off check accepts a sentence after the status,** such as "`PARTIAL`. The test is written".
+  It used to send the whole report back.
+- **The policy tells specialists to run one shell command per call,** because the hooks refuse a chain.
+- **The docs cover the first session on a machine,** which can start before the kit's commands load. Set
+  `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1` for `claude -p` and CI.
+
+## 3.0.0 (2027-01-01)
 
 Makes approval a record that can be checked, and lets a merge check block a weaker test. The spec
 format changes, and eight agents become five: follow [Move a suite from 2.x to 3.0](docs/migrate-to-3.md). Every command keeps its

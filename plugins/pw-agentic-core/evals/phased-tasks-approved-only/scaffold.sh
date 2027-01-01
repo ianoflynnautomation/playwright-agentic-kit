@@ -508,7 +508,8 @@ risk the planner found          ──┘           │
 - **Planned.** The block exists, with no approval. The planner writes this and stops.
 - **Approved.** `{agentic} approve` recorded a hash of the title, `Covers:`, oracle, steps and expected results in `paths.approvals`. `/cover-spec` and `/test-tasks` run it when the user accepts the scenario. Editing any of those parts ends the approval; editing `Why:` or `Test design:` does not. `/resume-spec` implements approved blocks that still have no test.
 - **Implemented.** The generator, the API tester, or you add the test. The block stays.
-- **Held.** A product decision is required. Name the question and the owner. Do not implement it.
+- **Held for a product decision.** Listed under `## Held`. Name the question and the owner. Do not implement it.
+- **Held by an application defect.** `{agentic} hold` wrote `- Status: held · <why>` in the block. Its test may exist and fail. After the fix, prove it green, then run `{agentic} release`.
 - **Rejected.** Say why, so the next planner does not propose it again.
 
 That is the life of one block. The full loop (plan, approve, implement, review) is the `cover-spec` command. `resume-spec` is the same implementation and review for blocks already marked approved.
@@ -619,6 +620,9 @@ cat > '.kit-tools/bin/agentic.mjs' <<'KIT_EOF'
  *   agentic show <feature> <scenario>        one scenario block, without the rest of the spec
  *   agentic approve <feature> <scenario>...  record that the user approved these scenarios
  *   agentic revoke <feature> <id>...         remove their approval
+ *   agentic hold <feature> <scenario> --reason "<why>"
+ *                                            mark it held: the application contradicts it
+ *   agentic release <feature> <scenario>     end the hold
  *   agentic prove <feature> <scenario> --red | --green [--project <name>]
  *                                            run the test and record the result as evidence
  *   agentic measure <feature> <scenario> [--repeat 20] [--workers <n>] [--project <name>] [--json]
@@ -635,6 +639,9 @@ cat > '.kit-tools/bin/agentic.mjs' <<'KIT_EOF'
  * An approval is a hash of the scenario's title, Covers, oracle, steps and expected results, so
  * editing any of them ends it. Approvals and accepted findings are in paths.approvals. The
  * control is a code owner's review of that folder, not this command.
+ *
+ * A hold is a `- Status: held` line in the scenario's block. It keeps the approval, and it does not
+ * skip the test, which goes on failing until the application is fixed.
  *
  * The gate compares the working tree, committed or not, with the point where it left <ref>.
  * --strict exits 1 when a finding is 'weaker' and not accepted. --evidence also checks that each
@@ -676,6 +683,7 @@ import {
   parseApprovals,
   scenarioSets,
   scenarioSlug,
+  setHeld,
   specParser,
 } from '../lib/spec.mjs';
 
@@ -781,7 +789,7 @@ function status(features, json) {
   if (json) return console.log(JSON.stringify({ version: 1, features: records }, null, 2));
   for (const { spec, scenarios } of records) {
     console.log(spec);
-    for (const set of ['approved', 'changed', 'proposed', 'incomplete', 'skipped', 'implemented']) {
+    for (const set of ['held', 'approved', 'changed', 'proposed', 'incomplete', 'skipped', 'implemented']) {
       const rows = scenarios.filter(row => row.set === set);
       if (rows.length === 0) continue;
       console.log(`  ${set}: ${rows.length}`);
@@ -816,7 +824,7 @@ function approve(feature, wanted) {
     const block = pick(spec.blocks, name, 'scenarios') ?? stop(`no planned scenario in ${spec.file} matches "${name}"`);
     const row = rows[spec.blocks.indexOf(block)];
     if (!block.id) stop(`"${block.title}" has no id; run agentic migrate`);
-    if (['incomplete', 'skipped'].includes(row.set)) stop(`${block.id} cannot be approved: ${row.reason}`);
+    if (['incomplete', 'skipped', 'held'].includes(row.set)) stop(`${block.id} cannot be approved: ${row.reason}`);
     return block;
   });
   const records = { ...spec.approvals };
@@ -838,6 +846,18 @@ function revoke(feature, ids) {
   if (Object.keys(records).length > 0) write(approvalsFile(feature), formatApprovals(feature, records));
   else rmSync(path.join(ROOT, approvalsFile(feature)));
   console.log(`revoked: ${ids.join(', ')}`);
+}
+
+/** Marks one scenario held, or ends its hold when `reason` is null. */
+function hold(feature, wanted, reason) {
+  const spec = featureSpec(feature);
+  const block =
+    pick(spec.blocks, wanted, 'scenarios') ?? stop(`no planned scenario in ${spec.file} matches "${wanted}"`);
+  const name = `${block.id ?? ''} ${block.title}`.trim();
+  if (reason === null && block.held === null) stop(`"${name}" is not held`);
+  if (reason !== null && block.held === null && block.status) stop(`"${name}" already has Status: ${block.status}`);
+  write(spec.file, setHeld(read(spec.file), block, reason?.replace(/\s+/g, ' ').trim() ?? null));
+  console.log(`${reason === null ? 'released' : 'held'}: ${name}`);
 }
 
 function migrate(save) {
@@ -995,6 +1015,8 @@ function prove(feature, title, { red, project }) {
   console.log(`GREEN: ${test.title}\n  ${passed} of ${passed} runs passed\n  ${file}`);
   const gap = evidenceProblem(evidence, test);
   if (gap) refuse(gap);
+  if (block && block.held !== null)
+    console.log(`  still held; run agentic release ${feature} ${block.id ?? `"${block.title}"`}`);
 }
 
 /** Why recorded evidence does not prove this version of the test, or null. */
@@ -1272,6 +1294,8 @@ const USAGE = `usage:
   agentic show <feature> <scenario>
   agentic approve <feature> <scenario>...
   agentic revoke <feature> <id>...
+  agentic hold <feature> <scenario> --reason "<why>"
+  agentic release <feature> <scenario>
   agentic prove <feature> <scenario> --red | --green [--project <name>]
   agentic measure <feature> <scenario> [--repeat 20] [--workers <n>] [--project <name>] [--json]
   agentic classify [report.json] [--json]
@@ -1314,6 +1338,10 @@ if (command === 'status' && !title) {
   approve(feature, names);
 } else if (command === 'revoke' && title) {
   revoke(feature, names);
+} else if (command === 'hold' && title && values.reason?.trim()) {
+  hold(feature, title, values.reason);
+} else if (command === 'release' && title) {
+  hold(feature, title, null);
 } else if (command === 'prove' && title && values.red !== values.green) {
   prove(feature, title, values);
 } else if (command === 'measure' && title) {
@@ -1991,6 +2019,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
       ids: [...entry.ids],
       status: null,
       hasNumbered: true,
+      held: false,
     });
   }
   for (const block of parsed.blocks) {
@@ -1998,6 +2027,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
     const existing = items.get(key);
     if (existing) {
       existing.status = approvalState(block, approvals);
+      existing.held = block.held !== null;
       for (const id of block.coverIds) if (!existing.ids.includes(id)) existing.ids.push(id);
     } else {
       items.set(key, {
@@ -2005,6 +2035,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
         ids: [...block.coverIds],
         status: approvalState(block, approvals),
         hasNumbered: false,
+        held: block.held !== null,
       });
     }
   }
@@ -2018,13 +2049,15 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
   const scenarioGaps = [];
   for (const item of items.values()) {
     const testFile = testsByTitle.get(normalise(item.title)) ?? null;
-    const state = testFile
-      ? 'tested'
-      : item.hasNumbered
-        ? 'numbered-without-test'
-        : item.status === 'approved'
-          ? 'approved'
-          : 'planned';
+    const state = item.held
+      ? 'held'
+      : testFile
+        ? 'tested'
+        : item.hasNumbered
+          ? 'numbered-without-test'
+          : item.status === 'approved'
+            ? 'approved'
+            : 'planned';
     const ids = item.ids.length > 0 ? item.ids : ['none'];
     const scenario = { title: item.title, state, test: testFile };
     for (const id of ids) {
@@ -2033,7 +2066,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
     }
     if (state !== 'tested') {
       scenarioGaps.push({
-        kind: 'scenario-without-test',
+        kind: item.held ? 'scenario-held' : 'scenario-without-test',
         title: item.title,
         state,
         requirements: [...ids].sort(compareIds),
@@ -2060,7 +2093,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
     }
   }
 
-  const kinds = ['requirement-without-scenario', 'scenario-without-test', 'test-without-scenario'];
+  const kinds = ['requirement-without-scenario', 'scenario-held', 'scenario-without-test', 'test-without-scenario'];
   const gaps = [...requirementGaps, ...scenarioGaps, ...testGaps].sort((a, b) => {
     const byKind = kinds.indexOf(a.kind) - kinds.indexOf(b.kind);
     if (byKind !== 0) return byKind;
@@ -3341,6 +3374,22 @@ export function formatApprovals(feature, records) {
   return `{\n  "version": 1,\n  "feature": ${JSON.stringify(feature)},\n  "scenarios": ${body}\n}\n`;
 }
 
+/** `- Status: held · <why>`: the application contradicts this scenario. Not part of the approval. */
+const HELD = /^- Status:[ \t]*held\b[ \t]*·?[ \t]*(.*)$/m;
+
+/** The spec with one block marked held for `reason`, or no longer held when `reason` is null. */
+export function setHeld(md, block, reason) {
+  const lines = md.split('\n');
+  const next = lines.findIndex((line, i) => i >= block.line && /^#{1,4} /.test(line));
+  const end = next === -1 ? lines.length : next;
+  const body = lines.slice(block.line, end).filter(line => !HELD.test(line));
+  if (reason !== null) {
+    const covers = body.findIndex(line => /^- Covers:/.test(line));
+    body.splice(covers + 1, 0, `- Status: held · ${reason}`);
+  }
+  return [...lines.slice(0, block.line), ...body, ...lines.slice(end)].join('\n');
+}
+
 function section(md, heading) {
   const start = md.search(new RegExp(`^## ${heading}\\b.*$`, 'm'));
   if (start === -1) return { text: '', offset: 0 };
@@ -3438,6 +3487,7 @@ export function specParser({ tests, requirementId = null }) {
       const expectedSection = body.split(/^- Expected results:\s*$/m)[1]?.split(/^- [A-Za-z]/m)[0] ?? '';
       const expected = [...expectedSection.matchAll(/^\s+- (.+)$/gm)].map(m => m[1].trim());
       const status = body.match(/^- Status:\s*(\S+)/m)?.[1] ?? null;
+      const held = body.match(HELD)?.[1].trim() ?? null;
       const coverIds = covers && !/^none\b/i.test(covers) ? requirementIds(covers) : [];
       const design = body.match(/^(?:- )?(?:Test design|Layer):\s*(.*)$/m)?.[1]?.trim() ?? null;
       return {
@@ -3448,6 +3498,7 @@ export function specParser({ tests, requirementId = null }) {
         steps,
         expected,
         status,
+        held,
         coverIds,
         layer: design === null ? null : (/^[A-Za-z0-9]+/.exec(design)?.[0] ?? null),
         line: md.slice(0, planned.offset + start).split('\n').length,
@@ -3480,7 +3531,7 @@ export function specParser({ tests, requirementId = null }) {
 }
 
 /**
- * Where each `####` block stands. The first rule that fits wins: implemented, skipped,
+ * Where each `####` block stands. The first rule that fits wins: held, implemented, skipped,
  * incomplete, approved (ready to implement), changed (edited since its approval), proposed.
  */
 export function scenarioSets(spec, tests, approvals) {
@@ -3501,6 +3552,7 @@ export function scenarioSets(spec, tests, approvals) {
       line: block.line,
       test: test ? `${test.file}:${test.line}` : null,
     });
+    if (block.held !== null) return row('held', block.held || 'no reason given');
     if (test) return row('implemented', approval === 'approved' ? null : `approval: ${approval}`);
     if (listed.has(key)) return row('implemented', 'listed under Scenarios, but no test has this title');
     if (spec.parked.includes(key)) return row('skipped', 'also listed under Held or Rejected');

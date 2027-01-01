@@ -170,6 +170,8 @@ An application disagreement is a finding, not permission to rewrite the specific
 Only the authorised workflow or user may approve changes to expected behaviour.
 
 An approval is a record in `paths.approvals`: a hash of the scenario's title, `Covers:`, oracle, steps and expected results. Editing any of them ends it. `{agentic} approve` records the user's decision, and only an invoking command runs it, for a scenario the user named. No agent edits that folder, and no agent runs `{agentic} accept`, `revoke` or `migrate`.
+
+When the application contradicts an approved scenario, the invoking command runs `{agentic} hold <slug> <id> --reason "<observed, and the issue if there is one>"`. It writes `- Status: held` in the block, so the specs, `{agentic} status` and the coverage file all show that the behaviour does not work yet. The approval and the test stay as they are. No specialist runs it. After the fix, a green `{agentic} prove` comes first, then `{agentic} release`.
 <!-- runtime:off -->
 
 ## 6. Repository and environment safety
@@ -195,6 +197,8 @@ A failed prerequisite must be reported clearly.
 ## 7. File ownership and write boundaries
 
 Every agent must respect its assigned file ownership.
+
+Run one shell command per call. The hooks refuse chaining (`;`, `&&`), redirects and command substitution from a specialist, so a combined command runs nothing. Independent calls can go out together in one turn.
 
 ### General rules
 

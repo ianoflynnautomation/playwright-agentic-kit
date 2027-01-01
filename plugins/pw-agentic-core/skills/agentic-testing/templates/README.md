@@ -53,7 +53,8 @@ risk the planner found          ──┘           │
 - **Planned.** The block exists, with no approval. The planner writes this and stops.
 - **Approved.** `{agentic} approve` recorded a hash of the title, `Covers:`, oracle, steps and expected results in `paths.approvals`. `/cover-spec` and `/test-tasks` run it when the user accepts the scenario. Editing any of those parts ends the approval; editing `Why:` or `Test design:` does not. `/resume-spec` implements approved blocks that still have no test.
 - **Implemented.** The generator, the API tester, or you add the test. The block stays.
-- **Held.** A product decision is required. Name the question and the owner. Do not implement it.
+- **Held for a product decision.** Listed under `## Held`. Name the question and the owner. Do not implement it.
+- **Held by an application defect.** `{agentic} hold` wrote `- Status: held · <why>` in the block. Its test may exist and fail. After the fix, prove it green, then run `{agentic} release`.
 - **Rejected.** Say why, so the next planner does not propose it again.
 
 That is the life of one block. The full loop (plan, approve, implement, review) is the `cover-spec` command. `resume-spec` is the same implementation and review for blocks already marked approved.

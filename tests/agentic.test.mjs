@@ -673,3 +673,61 @@ describe('agentic classify and measure', () => {
     for (const repeat of ['0', 'x', '5000']) assert.equal(measure([], '--repeat', repeat).status, 2, repeat);
   });
 });
+
+describe('agentic hold and release', () => {
+  const COVERAGE = 'specs/coverage.json';
+  const row = (dir, id) =>
+    JSON.parse(agentic(dir, ['status', 'orders', '--json']).stdout).features[0].scenarios.find(item => item.id === id);
+  const coverage = dir => {
+    spawnSync(process.execPath, [path.join(path.dirname(BIN), 'spec-check.mjs'), '--coverage', COVERAGE], { cwd: dir });
+    return JSON.parse(readFileSync(path.join(dir, COVERAGE), 'utf8')).features[0];
+  };
+  const stateOf = (feature, title) =>
+    feature.requirements.flatMap(item => item.scenarios).find(item => item.title === title).state;
+
+  test('a held scenario with a test is not implemented or tested, and keeps its approval', () => {
+    const dir = suite();
+    assert.equal(stateOf(coverage(dir), 'shopper should see the total'), 'tested');
+    const run = agentic(dir, ['hold', 'orders', 'UI-1', '--reason', 'the total is\n empty (#9)']);
+    assert.equal(run.status, 0, run.stderr);
+    const held = row(dir, 'UI-1');
+    assert.deepEqual([held.set, held.reason, held.approval], ['held', 'the total is empty (#9)', 'approved']);
+    assert.ok(held.test);
+    const feature = coverage(dir);
+    assert.equal(stateOf(feature, 'shopper should see the total'), 'held');
+    assert.ok(feature.gaps.some(gap => gap.kind === 'scenario-held' && gap.title === 'shopper should see the total'));
+    assert.match(agentic(dir, ['status', 'orders']).stdout, /held: 1\n {4}- UI-1 .*the total is empty \(#9\)/);
+    assert.deepEqual(findings(dir), []);
+  });
+  test('a second hold replaces the reason, and release restores the spec exactly', () => {
+    const dir = suite();
+    for (const why of ['first', 'second']) agentic(dir, ['hold', 'orders', 'UI-4', '--reason', why]);
+    const text = readFileSync(path.join(dir, SPEC), 'utf8');
+    assert.equal(text.match(/Status: held/g).length, 1);
+    assert.match(text, /- Status: held · second/);
+    assert.equal(agentic(dir, ['approve', 'orders', 'UI-4']).status, 2);
+    assert.equal(agentic(dir, ['release', 'orders', 'UI-4']).status, 0);
+    assert.equal(readFileSync(path.join(dir, SPEC), 'utf8'), SPEC_TEXT);
+    assert.equal(row(dir, 'UI-4').set, 'approved');
+  });
+  test('only the named block is edited', () => {
+    const dir = suite();
+    assert.equal(agentic(dir, ['hold', 'orders', 'UI-8', '--reason', 'why']).status, 0);
+    const text = readFileSync(path.join(dir, SPEC), 'utf8');
+    assert.equal(
+      text,
+      SPEC_TEXT.replace('rate the order\n\n- Covers: #1\n', m => `${m}- Status: held · why\n`),
+    );
+  });
+  test('no reason, another status, and a release without a hold are refused', () => {
+    const dir = suite();
+    for (const args of [
+      ['hold', 'orders', 'UI-1'],
+      ['hold', 'orders', 'UI-1', '--reason', ' '],
+      ['hold', 'orders', 'UI-6', '--reason', 'why'],
+      ['release', 'orders', 'UI-1'],
+    ])
+      assert.equal(agentic(dir, args).status, 2, args.join(' '));
+    assert.equal(readFileSync(path.join(dir, SPEC), 'utf8'), SPEC_TEXT);
+  });
+});

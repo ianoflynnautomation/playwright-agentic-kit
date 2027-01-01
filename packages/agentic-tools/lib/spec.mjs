@@ -60,6 +60,22 @@ export function formatApprovals(feature, records) {
   return `{\n  "version": 1,\n  "feature": ${JSON.stringify(feature)},\n  "scenarios": ${body}\n}\n`;
 }
 
+/** `- Status: held · <why>`: the application contradicts this scenario. Not part of the approval. */
+const HELD = /^- Status:[ \t]*held\b[ \t]*·?[ \t]*(.*)$/m;
+
+/** The spec with one block marked held for `reason`, or no longer held when `reason` is null. */
+export function setHeld(md, block, reason) {
+  const lines = md.split('\n');
+  const next = lines.findIndex((line, i) => i >= block.line && /^#{1,4} /.test(line));
+  const end = next === -1 ? lines.length : next;
+  const body = lines.slice(block.line, end).filter(line => !HELD.test(line));
+  if (reason !== null) {
+    const covers = body.findIndex(line => /^- Covers:/.test(line));
+    body.splice(covers + 1, 0, `- Status: held · ${reason}`);
+  }
+  return [...lines.slice(0, block.line), ...body, ...lines.slice(end)].join('\n');
+}
+
 function section(md, heading) {
   const start = md.search(new RegExp(`^## ${heading}\\b.*$`, 'm'));
   if (start === -1) return { text: '', offset: 0 };
@@ -157,6 +173,7 @@ export function specParser({ tests, requirementId = null }) {
       const expectedSection = body.split(/^- Expected results:\s*$/m)[1]?.split(/^- [A-Za-z]/m)[0] ?? '';
       const expected = [...expectedSection.matchAll(/^\s+- (.+)$/gm)].map(m => m[1].trim());
       const status = body.match(/^- Status:\s*(\S+)/m)?.[1] ?? null;
+      const held = body.match(HELD)?.[1].trim() ?? null;
       const coverIds = covers && !/^none\b/i.test(covers) ? requirementIds(covers) : [];
       const design = body.match(/^(?:- )?(?:Test design|Layer):\s*(.*)$/m)?.[1]?.trim() ?? null;
       return {
@@ -167,6 +184,7 @@ export function specParser({ tests, requirementId = null }) {
         steps,
         expected,
         status,
+        held,
         coverIds,
         layer: design === null ? null : (/^[A-Za-z0-9]+/.exec(design)?.[0] ?? null),
         line: md.slice(0, planned.offset + start).split('\n').length,
@@ -199,7 +217,7 @@ export function specParser({ tests, requirementId = null }) {
 }
 
 /**
- * Where each `####` block stands. The first rule that fits wins: implemented, skipped,
+ * Where each `####` block stands. The first rule that fits wins: held, implemented, skipped,
  * incomplete, approved (ready to implement), changed (edited since its approval), proposed.
  */
 export function scenarioSets(spec, tests, approvals) {
@@ -220,6 +238,7 @@ export function scenarioSets(spec, tests, approvals) {
       line: block.line,
       test: test ? `${test.file}:${test.line}` : null,
     });
+    if (block.held !== null) return row('held', block.held || 'no reason given');
     if (test) return row('implemented', approval === 'approved' ? null : `approval: ${approval}`);
     if (listed.has(key)) return row('implemented', 'listed under Scenarios, but no test has this title');
     if (spec.parked.includes(key)) return row('skipped', 'also listed under Held or Rejected');

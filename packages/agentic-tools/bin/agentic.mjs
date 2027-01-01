@@ -6,6 +6,9 @@
  *   agentic show <feature> <scenario>        one scenario block, without the rest of the spec
  *   agentic approve <feature> <scenario>...  record that the user approved these scenarios
  *   agentic revoke <feature> <id>...         remove their approval
+ *   agentic hold <feature> <scenario> --reason "<why>"
+ *                                            mark it held: the application contradicts it
+ *   agentic release <feature> <scenario>     end the hold
  *   agentic prove <feature> <scenario> --red | --green [--project <name>]
  *                                            run the test and record the result as evidence
  *   agentic measure <feature> <scenario> [--repeat 20] [--workers <n>] [--project <name>] [--json]
@@ -22,6 +25,9 @@
  * An approval is a hash of the scenario's title, Covers, oracle, steps and expected results, so
  * editing any of them ends it. Approvals and accepted findings are in paths.approvals. The
  * control is a code owner's review of that folder, not this command.
+ *
+ * A hold is a `- Status: held` line in the scenario's block. It keeps the approval, and it does not
+ * skip the test, which goes on failing until the application is fixed.
  *
  * The gate compares the working tree, committed or not, with the point where it left <ref>.
  * --strict exits 1 when a finding is 'weaker' and not accepted. --evidence also checks that each
@@ -63,6 +69,7 @@ import {
   parseApprovals,
   scenarioSets,
   scenarioSlug,
+  setHeld,
   specParser,
 } from '../lib/spec.mjs';
 
@@ -168,7 +175,7 @@ function status(features, json) {
   if (json) return console.log(JSON.stringify({ version: 1, features: records }, null, 2));
   for (const { spec, scenarios } of records) {
     console.log(spec);
-    for (const set of ['approved', 'changed', 'proposed', 'incomplete', 'skipped', 'implemented']) {
+    for (const set of ['held', 'approved', 'changed', 'proposed', 'incomplete', 'skipped', 'implemented']) {
       const rows = scenarios.filter(row => row.set === set);
       if (rows.length === 0) continue;
       console.log(`  ${set}: ${rows.length}`);
@@ -203,7 +210,7 @@ function approve(feature, wanted) {
     const block = pick(spec.blocks, name, 'scenarios') ?? stop(`no planned scenario in ${spec.file} matches "${name}"`);
     const row = rows[spec.blocks.indexOf(block)];
     if (!block.id) stop(`"${block.title}" has no id; run agentic migrate`);
-    if (['incomplete', 'skipped'].includes(row.set)) stop(`${block.id} cannot be approved: ${row.reason}`);
+    if (['incomplete', 'skipped', 'held'].includes(row.set)) stop(`${block.id} cannot be approved: ${row.reason}`);
     return block;
   });
   const records = { ...spec.approvals };
@@ -225,6 +232,18 @@ function revoke(feature, ids) {
   if (Object.keys(records).length > 0) write(approvalsFile(feature), formatApprovals(feature, records));
   else rmSync(path.join(ROOT, approvalsFile(feature)));
   console.log(`revoked: ${ids.join(', ')}`);
+}
+
+/** Marks one scenario held, or ends its hold when `reason` is null. */
+function hold(feature, wanted, reason) {
+  const spec = featureSpec(feature);
+  const block =
+    pick(spec.blocks, wanted, 'scenarios') ?? stop(`no planned scenario in ${spec.file} matches "${wanted}"`);
+  const name = `${block.id ?? ''} ${block.title}`.trim();
+  if (reason === null && block.held === null) stop(`"${name}" is not held`);
+  if (reason !== null && block.held === null && block.status) stop(`"${name}" already has Status: ${block.status}`);
+  write(spec.file, setHeld(read(spec.file), block, reason?.replace(/\s+/g, ' ').trim() ?? null));
+  console.log(`${reason === null ? 'released' : 'held'}: ${name}`);
 }
 
 function migrate(save) {
@@ -382,6 +401,8 @@ function prove(feature, title, { red, project }) {
   console.log(`GREEN: ${test.title}\n  ${passed} of ${passed} runs passed\n  ${file}`);
   const gap = evidenceProblem(evidence, test);
   if (gap) refuse(gap);
+  if (block && block.held !== null)
+    console.log(`  still held; run agentic release ${feature} ${block.id ?? `"${block.title}"`}`);
 }
 
 /** Why recorded evidence does not prove this version of the test, or null. */
@@ -659,6 +680,8 @@ const USAGE = `usage:
   agentic show <feature> <scenario>
   agentic approve <feature> <scenario>...
   agentic revoke <feature> <id>...
+  agentic hold <feature> <scenario> --reason "<why>"
+  agentic release <feature> <scenario>
   agentic prove <feature> <scenario> --red | --green [--project <name>]
   agentic measure <feature> <scenario> [--repeat 20] [--workers <n>] [--project <name>] [--json]
   agentic classify [report.json] [--json]
@@ -701,6 +724,10 @@ if (command === 'status' && !title) {
   approve(feature, names);
 } else if (command === 'revoke' && title) {
   revoke(feature, names);
+} else if (command === 'hold' && title && values.reason?.trim()) {
+  hold(feature, title, values.reason);
+} else if (command === 'release' && title) {
+  hold(feature, title, null);
 } else if (command === 'prove' && title && values.red !== values.green) {
   prove(feature, title, values);
 } else if (command === 'measure' && title) {

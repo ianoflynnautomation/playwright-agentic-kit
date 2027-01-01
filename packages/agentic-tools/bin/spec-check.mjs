@@ -185,6 +185,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
       ids: [...entry.ids],
       status: null,
       hasNumbered: true,
+      held: false,
     });
   }
   for (const block of parsed.blocks) {
@@ -192,6 +193,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
     const existing = items.get(key);
     if (existing) {
       existing.status = approvalState(block, approvals);
+      existing.held = block.held !== null;
       for (const id of block.coverIds) if (!existing.ids.includes(id)) existing.ids.push(id);
     } else {
       items.set(key, {
@@ -199,6 +201,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
         ids: [...block.coverIds],
         status: approvalState(block, approvals),
         hasNumbered: false,
+        held: block.held !== null,
       });
     }
   }
@@ -212,13 +215,15 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
   const scenarioGaps = [];
   for (const item of items.values()) {
     const testFile = testsByTitle.get(normalise(item.title)) ?? null;
-    const state = testFile
-      ? 'tested'
-      : item.hasNumbered
-        ? 'numbered-without-test'
-        : item.status === 'approved'
-          ? 'approved'
-          : 'planned';
+    const state = item.held
+      ? 'held'
+      : testFile
+        ? 'tested'
+        : item.hasNumbered
+          ? 'numbered-without-test'
+          : item.status === 'approved'
+            ? 'approved'
+            : 'planned';
     const ids = item.ids.length > 0 ? item.ids : ['none'];
     const scenario = { title: item.title, state, test: testFile };
     for (const id of ids) {
@@ -227,7 +232,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
     }
     if (state !== 'tested') {
       scenarioGaps.push({
-        kind: 'scenario-without-test',
+        kind: item.held ? 'scenario-held' : 'scenario-without-test',
         title: item.title,
         state,
         requirements: [...ids].sort(compareIds),
@@ -254,7 +259,7 @@ function coverageRecord(name, specFile, parsed, tests, approvals) {
     }
   }
 
-  const kinds = ['requirement-without-scenario', 'scenario-without-test', 'test-without-scenario'];
+  const kinds = ['requirement-without-scenario', 'scenario-held', 'scenario-without-test', 'test-without-scenario'];
   const gaps = [...requirementGaps, ...scenarioGaps, ...testGaps].sort((a, b) => {
     const byKind = kinds.indexOf(a.kind) - kinds.indexOf(b.kind);
     if (byKind !== 0) return byKind;

@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
-The first word of `$ARGUMENTS` is the feature slug, written `<slug>` below. You are the orchestrator for that one feature: you check prerequisites, start specialists, hold the approval gate and report. You do not plan scenarios, write or repair tests, or review test code. You never edit the spec. You record an approval with `{agentic} approve`, only for a scenario the user has just accepted, and the only file you write is `{workflowLedger}`.
+The first word of `$ARGUMENTS` is the feature slug, written `<slug>` below. You are the orchestrator for that one feature: you check prerequisites, start specialists, hold the approval gate and report. You do not plan scenarios, write or repair tests, or review test code. You never edit the spec by hand. You record an approval with `{agentic} approve`, only for a scenario the user has just accepted, and a contradiction with `{agentic} hold`. The only file you write yourself is `{workflowLedger}`.
 
 This command runs in the main conversation because it stops for the user's approval. These rules still apply when the user replies.
 
@@ -75,7 +75,7 @@ The writer reports the red run, `{specCheck}`, and a `--repeat-each` run of `pro
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The test is written and verified                       | Mark it `implemented` and take the next title.                                                                                                                             |
 | The scenario is below {acceptanceTier}                 | Mark it `recommended`, record the tier and location, and leave the test unwritten.                                                                                         |
-| The application disagrees with the spec                | Mark it `held` with expected and observed behaviour. No repair, no spec change.                                                                                            |
+| The application disagrees with the spec                | Mark it `held` with expected and observed behaviour, and run `{agentic} hold <slug> <id> --reason "<observed behaviour>"`. No repair, no other spec change.                |
 | The environment failed                                 | Mark it `blocked`. No repair agent.                                                                                                                                        |
 | A UI test fails on every run, and the test is at fault | Start `playwright-test-investigator` once with the error. If its class is `test`, give its diagnosis to the writer. If that does not fix it, record the failure and go on. |
 | An API test fails, and the test is at fault            | Return it to `playwright-api-tester`.                                                                                                                                      |

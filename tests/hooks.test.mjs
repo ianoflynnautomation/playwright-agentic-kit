@@ -303,6 +303,33 @@ describe('subagent-stop', () => {
       decide(repo, 'subagent-stop.mjs', stop('pw-agentic-core:playwright-test-reviewer', 'Done.')).decision,
       'block',
     ));
+  const handoff = status =>
+    [
+      '## Agent Handoff',
+      `### Status\n\n${status}`,
+      ...['Task', 'Scope', 'Findings', 'Changed files', 'Outstanding issues', 'Recommended next action'].map(
+        name => `### ${name}\n\nNone`,
+      ),
+      '### Verification\n\n[PASS] `npm test`',
+    ].join('\n\n');
+  const verdict = status =>
+    decide(repo, 'subagent-stop.mjs', stop('playwright-test-generator', handoff(status))).decision;
+  test('a status may be followed by a sentence', () => {
+    for (const status of ['COMPLETED', '`PARTIAL`. The test is written, but it fails.', '**FAILED**: no browser'])
+      assert.equal(verdict(status), 'allow', status);
+  });
+  test('an invented status, or the unfilled list of choices, is sent back', () => {
+    for (const status of ['Mostly COMPLETED', 'DONE', 'COMPLETEDISH', '`COMPLETED` | `PARTIAL` | `BLOCKED`'])
+      assert.equal(verdict(status), 'block', status);
+  });
+  test('no specialist may hold or release a scenario', () => {
+    for (const agent of ['playwright-test-generator', 'playwright-test-investigator', 'playwright-test-reviewer'])
+      for (const sub of ['hold orders UI-1 --reason x', 'release orders UI-1'])
+        assert.equal(
+          decide(repo, 'pre-tool-guard.mjs', { ...bash(`npm run agentic -- ${sub}`), agent_type: agent }).decision,
+          'deny',
+        );
+  });
   test('another agent is not checked', () =>
     assert.equal(decide(repo, 'subagent-stop.mjs', stop('general-purpose', 'Done.')).decision, 'allow'));
 });

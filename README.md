@@ -70,7 +70,7 @@ the build when the two drift apart.
 1. Add the kit as a dev dependency, pinned to a release tag:
 
    ```sh
-   npm install --save-dev "github:ianoflynnautomation/playwright-agentic-kit#v3.0.0"
+   npm install --save-dev "github:ianoflynnautomation/playwright-agentic-kit#v3.1.0"
    echo "allow-git=root" >> .npmrc
    ```
 
@@ -94,7 +94,8 @@ the build when the two drift apart.
    lockfile gives everyone the same commit. Without npm, [install it from the
    marketplace](docs/org-rollout.md#install-without-npm).
 
-3. Restart Claude Code and run the setup. It shows you each file before it writes it:
+3. Restart Claude Code and run the setup. If it does not know the command, restart once more: the first
+   session on a machine registers the kit in the background. It shows you each file before it writes it:
 
    ```text
    /pw-agentic-core:agentic-setup

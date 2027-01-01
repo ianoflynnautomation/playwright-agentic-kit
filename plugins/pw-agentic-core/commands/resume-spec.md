@@ -55,7 +55,8 @@ Run `{agentic} status $ARGUMENTS --json` and use each scenario's `set`, `reason`
 | `changed`     | It was edited after its approval. It needs approval again.                      |
 | `proposed`    | Nobody approved it.                                                             |
 | `incomplete`  | It has no id, `Covers:`, `Oracle:`, or `Test design:`.                          |
-| `skipped`     | It is held, rejected, withdrawn or deferred.                                    |
+| `held`        | The application contradicts it. Report the reason. Do not implement or repair.  |
+| `skipped`     | It is rejected, withdrawn, deferred or waiting for a product decision.          |
 | `implemented` | It has a test. Report it as already implemented. Do not generate a second test. |
 
 ## 4. Confirm, then stop
@@ -105,7 +106,7 @@ The writer reports the red run, `{specCheck}`, and `--repeat-each` for `project.
 
 If the writer says the scenario is below {acceptanceTier}, mark it `recommended`, leave the test unwritten, and continue.
 
-If the application disagrees with the spec, record expected and observed behaviour, mark the scenario `held`, and do not start a repair.
+If the application disagrees with the spec, record expected and observed behaviour, mark the scenario `held`, run `{agentic} hold $ARGUMENTS <id> --reason "<observed behaviour>"`, and do not start a repair.
 
 A UI failure that happens on every run may go to `playwright-test-investigator` once. If its class is `test`, give the diagnosis to `playwright-test-generator`, with the assertion preserved. An API failure goes back to `playwright-api-tester`. An environment failure marks the scenario `blocked` and stops dependent work.
 

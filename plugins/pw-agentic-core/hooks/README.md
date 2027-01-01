@@ -39,7 +39,7 @@ A write inside an agent's folders is still refused when it breaks one of these r
 | Generator and API tester | In test code: a new `.skip`, `.only`, `.fixme` or `.fail`, `@quarantine`, `waitForTimeout`, `networkidle`, `force: true` or a `retries` value. |
 
 Only the planner may write a feature spec. No scoped agent may run `agentic approve`, `revoke`,
-`accept` or `migrate`, and nobody may edit `paths.approvals` by hand.
+`accept`, `migrate`, `hold` or `release`, and nobody may edit `paths.approvals` by hand.
 
 What a file already contains may stay. The main session is not scoped, because the commands
 record the user's approval there.
