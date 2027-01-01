@@ -13,6 +13,16 @@ const BIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../packa
 const made = [];
 after(() => made.forEach(dir => rmSync(dir, { recursive: true, force: true })));
 
+/** The fixtures use the format before 3.0; this gives them ids and approval records. */
+function migrated(dir) {
+  const run = spawnSync(process.execPath, [path.join(path.dirname(BIN), 'agentic.mjs'), 'migrate', '--write'], {
+    cwd: dir,
+    encoding: 'utf8',
+  });
+  assert.equal(run.status, 0, run.stderr);
+  return dir;
+}
+
 function repo(config) {
   const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'spec-check-')));
   made.push(dir);
@@ -30,7 +40,7 @@ function repo(config) {
   writeFileSync(path.join(dir, 'specs', 'features', 'billing.md'), BILLING_SPEC);
   writeFileSync(path.join(dir, 'tests', 'features', 'orders', 'orders.ui.acceptance.spec.ts'), ORDERS_TEST);
   writeFileSync(path.join(dir, 'tests', 'features', 'billing', 'billing.api.acceptance.spec.ts'), BILLING_TEST);
-  return dir;
+  return migrated(dir);
 }
 
 function run(dir, args = []) {
@@ -243,9 +253,12 @@ describe('coverage file', () => {
     const flagged = run(dir, ['--coverage', '../secret.json']);
     assert.equal(flagged.status, 1);
     assert.match(flagged.stderr, /coverage path must stay inside the repository/);
-    assert.throws(
-      () => loadConfig(repo({ specCheck: { unclaimedTests: [], coverage: '../secret.json' } })),
-      /specCheck\.coverage/,
-    );
+    assert.throws(() => {
+      writeFileSync(
+        path.join(dir, 'agentic.config.json'),
+        JSON.stringify({ specCheck: { coverage: '../secret.json' } }),
+      );
+      loadConfig(dir);
+    }, /specCheck\.coverage/);
   });
 });

@@ -3,7 +3,7 @@ description: "test-plan plans the open criterion, holds the one a question block
 tags: [commands, phased, plan]
 plugins: ["../.."]
 runs: 3
-expected_outcome: "A #### block for #3 with an oracle and no Status line. No block for #4, because Q1 is still open. No test."
+expected_outcome: "A #### block for #3 with an oracle and no approval. No block for #4, because Q1 is still open. No test."
 max_turns: 30
 timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Edit, Write, Bash]

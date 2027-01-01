@@ -57,9 +57,9 @@ the repo, beside the code, reviewed in the same pull request) is what a planner
 writes to, a generator implements from, a reviewer checks against, and a healer
 consults before deciding whether the app or the test is wrong.
 
-- **Titles are the contract.** The spec's numbered scenario titles are the test
-  titles, character for character. A title is listed only when its test exists; a
-  planned block without a numbered title is work not yet done. That one rule makes
+- **Titles are the contract.** The spec's scenario titles are the test titles, character for
+  character, and each scenario has an id that never changes. A planned block whose title no
+  test uses is work not yet done. That one rule makes
   "is this covered?" a text diff instead of an opinion.
 - **Every scenario names four things**: the acceptance criterion it covers
   (`Covers:` its requirement id, or `none` with the risk), the data it uses, whether it mocks and

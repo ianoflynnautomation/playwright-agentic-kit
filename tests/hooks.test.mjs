@@ -53,7 +53,7 @@ describe('writer scopes with the default config', () => {
       write('tests/features/catalog/catalog.ui.acceptance.spec.ts', 'playwright-test-generator'),
       'allow',
     ],
-    ['generator writes the feature spec', write('specs/features/catalog.md', 'playwright-test-generator'), 'allow'],
+    ['generator writes the feature spec', write('specs/features/catalog.md', 'playwright-test-generator'), 'deny'],
     [
       'generator writes a page object',
       write('src/ui/pages/catalog/catalog.page.ts', 'playwright-test-generator'),

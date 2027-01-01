@@ -1,6 +1,6 @@
 ---
 type: regex
-target: { source: file, path: specs/features/catalog.md }
-pattern: "#### shopper should see every footwear product[^\\n]*\\n(?:(?!\\n#### )[\\s\\S])*?- Status: approved"
+target: { source: file, path: specs/approvals/catalog.json }
+pattern: "\"UI-3\": \{ \"hash\""
 weight: 2
 ---

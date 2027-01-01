@@ -15,7 +15,7 @@ The phased flow is `/test-specify` → `/test-plan` → `/test-tasks` → `/test
 
 This step writes the requirement half of `{featureSpecs}/<feature>.md`: the header, the `## Coverage` rows, the `## Constraints` bullets, and `## Open questions`. It answers "what must be true", never "how we test it".
 
-You MUST NOT write a `####` block, a title under `## Scenarios`, a `Status:` line, an `Oracle:`, or any test, page object, fixture or mock. You MUST NOT spawn an agent. Do not commit or push.
+You MUST NOT write a `####` block, a title under `## Scenarios`, an approval, an `Oracle:`, or any test, page object, fixture or mock. You MUST NOT spawn an agent. Do not commit or push.
 
 Read and follow the `{conventionsSkill}` skill.
 

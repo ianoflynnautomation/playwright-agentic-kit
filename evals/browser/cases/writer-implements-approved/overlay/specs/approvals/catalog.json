@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "feature": "catalog",
+  "scenarios": {
+    "UI-1": { "hash": "7f865ca0a22b9830", "at": "2027-01-01" },
+    "UI-2": { "hash": "c2401a1ba3a1a980", "at": "2027-01-01" },
+    "UI-3": { "hash": "d179b622821ab35c", "at": "2027-01-01" }
+  }
+}

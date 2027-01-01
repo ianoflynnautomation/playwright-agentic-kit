@@ -13,7 +13,7 @@ Load the `agentic-testing` skill first: it holds the shared policy, the meaning 
 
 This is step 2 of `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. It reads `{featureSpecs}/<feature>.md`, records the user's answers, and has `playwright-test-planner` add proposed `####` blocks. It stops before anything is approved.
 
-You are the orchestrator. You MUST NOT write a `####` block, a `Status:` line, an `Oracle:`, or a test yourself, and you MUST NOT spawn a writer (`playwright-test-generator`, `playwright-api-tester`). The only spec edits you make are under `## Clarifications` and `## Open questions`. Do not commit or push.
+You are the orchestrator. You MUST NOT write a `####` block, an `Oracle:`, an approval, or a test yourself, and you MUST NOT spawn a writer (`playwright-test-generator`, `playwright-api-tester`). The only spec edits you make are under `## Clarifications` and `## Open questions`. Do not commit or push.
 
 Read and follow the `{conventionsSkill}` skill and the `{environmentsSkill}` skill.
 
@@ -53,7 +53,7 @@ Spawn `playwright-test-planner` once. Pass:
 - The criteria to plan: Coverage rows that say `not tested` and are not blocked. List the blocked ones as excluded.
 - That `## Clarifications` holds the user's answers and is part of the specification.
 - Live run or code-only run, with the failed check.
-- These limits: add `####` blocks under `## Planned` with no `Status:` line; record a lower-tier criterion under `## Rejected` as a recommendation for `{appRepository}`; put a contradiction under `## Held for a product decision`; add no numbered title; write no test.
+- These limits: add `####` blocks under `## Planned`; record a lower-tier criterion under `## Rejected` as a recommendation for `{appRepository}`; put a contradiction under `## Held for a product decision`; add no line under `## Scenarios`; record no approval; write no test.
 
 Wait for it to finish.
 
@@ -62,11 +62,11 @@ Wait for it to finish.
 Report:
 
 - Questions answered in this run, and those still open.
-- Each new `####` title, its Test design or layer, and its `Covers:`. Status: `proposed`.
+- Each new scenario's id and title, its Test design or layer, and its `Covers:`. Status: `proposed`.
 - Lower-tier recommendations, held items, and contradictions.
 - Blocked criteria and the question that blocks each.
 - Live run or code-only run.
 
-Then stop. Approval is the next step: `/test-tasks <slug> approve: <title>; <title>`, or `approve: all proposed`. Do not write `Status: approved`, and do not ask the user to approve in this session.
+Then stop. Approval is the next step: `/test-tasks <slug> approve: <id>; <id>`, or `approve: all proposed`. Do not run `{agentic} approve`, and do not ask the user to approve in this session.
 
 **Clarify records the user's words. Plan proposes. Neither approves.**

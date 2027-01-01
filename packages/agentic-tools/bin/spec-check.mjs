@@ -2,11 +2,15 @@
 /**
  * spec:check — the living spec and the tests must agree.
  *
- * For every `specs/features/<name>.md`, the numbered titles under `## Scenarios`
- * must equal the `test(...)` titles in the slice the spec names on its `**Slice**:`
- * line (the first backticked path under paths.tests, a directory or a file). Every
- * `*.spec.ts` under paths.tests must be claimed by exactly one spec, and must start with
+ * For every `specs/features/<name>.md`, each `test(...)` title in the slice the spec names on
+ * its `**Slice**:` line (the first backticked path under paths.tests, a directory or a file)
+ * must be a `####` block under `## Planned` or a line under `## Scenarios`, and each listed
+ * line must have a test. Both carry a stable id: `UI-14 · title`. Every `*.spec.ts` under
+ * paths.tests must be claimed by exactly one spec, and must start with
  * `// spec: specs/features/<name>.md` (Playwright's test-agent convention) naming it.
+ *
+ * A block that has a test must match its record in paths.approvals: editing the title, Covers,
+ * oracle, steps or expected results ends the approval until a person gives it again.
  *
  * Every `####` block under `## Planned` must have `Covers:` (one or more requirement
  * ids, or `none`) and `Oracle:`. An id is `#142` or `group/project#142` by default;
@@ -14,10 +18,7 @@
  * An expected-result bullet that is an action by one of specCheck.actors fails (an empty
  * list turns this off). When a block and a test share a title, the block's steps then
  * expected results must equal that test's `test.step` titles, unless
- * specCheck.stepAgreement is `off`. Numbered
- * scenarios with no block are grandfathered. A spec whose scenarios are all still
- * under Planned (no numbered titles, and no *.spec.ts in the slice yet) is allowed:
- * the title is listed in the same change as its test.
+ * specCheck.stepAgreement is `off`. A listed scenario with no block is grandfathered.
  *
  * Placeholders: a `${expr}` in a test and a `<word>` in a spec are both read as one
  * placeholder, so `for ${label} "${value}"` matches `for <param> "<value>"`.
@@ -38,6 +39,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig } from '../lib/agentic-config.mjs';
+import { approvalState, normalise, parseApprovals, specParser } from '../lib/spec.mjs';
 
 const ROOT = process.cwd();
 // Folders come from agentic.config.json (paths.featureSpecs, paths.tests, specCheck.unclaimedTests).
@@ -57,7 +59,7 @@ const ACTION = ACTORS.length
       `^(?:And|Then|But) the (?:${ACTORS.join('|')}) (?:goes|searches|filters|chooses|switches|retries|reloads|clears|opens|follows|reads)\\b`,
     )
   : null;
-const SLICE = new RegExp(`\`(${TESTS_REL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/[^\`]+)\``);
+const { readSpec } = specParser({ tests: TESTS_REL, requirementId: CUSTOM_ID });
 const STEP_AGREEMENT = config.specCheck.stepAgreement;
 
 const args = process.argv.slice(2);
@@ -105,14 +107,48 @@ function coveragePath() {
 
 const COVERAGE_REL = coveragePath();
 
-const normalise = title =>
-  title
-    .replace(/`/g, '')
-    .replace(/\$\{[^}]*\}/g, '<x>')
-    .replace(/<[^>]+>/g, '<x>')
-    .replace(/["']<x>["']/g, '<x>')
-    .replace(/\s+/g, ' ')
-    .trim();
+/** The approval records of one feature, or the reason they cannot be used. */
+function readApprovals(name) {
+  const file = `${config.paths.approvals.replace(/\/+$/, '')}/${name}.json`;
+  const target = path.join(ROOT, file);
+  if (!fs.existsSync(target)) return { file, records: {} };
+  try {
+    return { file, records: parseApprovals(fs.readFileSync(target, 'utf8')) };
+  } catch (error) {
+    return { file, records: {}, error: error.message };
+  }
+}
+
+/** Ids are unique, and a tested block is one somebody approved as it now reads. */
+function approvalProblems(parsed, tests, { file, records, error }) {
+  const problems = error ? [`${file} cannot be read: ${error}`] : [];
+  const entries = [...parsed.numbered, ...parsed.blocks];
+  if (entries.some(entry => !entry.id) || parsed.blocks.some(block => /^`?approved\b/i.test(block.status ?? ''))) {
+    return [...problems, 'scenarios need an id and an approval record (UI-14 · title): run `agentic migrate`'];
+  }
+  const titles = new Map();
+  for (const { id, title } of entries) {
+    const key = normalise(title);
+    if (titles.has(id) && titles.get(id) !== key) problems.push(`two scenarios have the id ${id}: "${title}"`);
+    titles.set(id, key);
+  }
+  for (const entry of parsed.numbered) {
+    const block = parsed.blocks.find(other => normalise(other.title) === normalise(entry.title));
+    if (block && block.id !== entry.id)
+      problems.push(`"${entry.title}" is ${entry.id} in the list and ${block.id} below`);
+  }
+  const tested = new Set(tests.map(test => normalise(test.title)));
+  for (const block of parsed.blocks.filter(item => tested.has(normalise(item.title)))) {
+    const state = approvalState(block, records);
+    if (state === 'changed') problems.push(`${block.id} was edited after it was approved: "${block.title}"`);
+    if (state === 'none') problems.push(`${block.id} has a test but no approval: "${block.title}"`);
+  }
+  for (const id of Object.keys(records)) {
+    if (!parsed.blocks.some(block => block.id === id))
+      problems.push(`${file} approves ${id}, which has no scenario block`);
+  }
+  return problems;
+}
 
 const walkSpecFiles = dir =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
@@ -122,39 +158,6 @@ const walkSpecFiles = dir =>
   });
 
 const rel = file => path.relative(ROOT, file).split(path.sep).join('/');
-
-function sectionBody(md, heading) {
-  const start = md.search(new RegExp(`^## ${heading}\\b.*$`, 'm'));
-  if (start === -1) return '';
-  const after = md.slice(md.indexOf('\n', start) + 1);
-  const next = after.search(/^## /m);
-  return next === -1 ? after : after.slice(0, next);
-}
-
-function requirementIds(text) {
-  if (CUSTOM_ID) return [...new Set([...text.matchAll(new RegExp(CUSTOM_ID, 'g'))].map(match => match[0]))];
-  const ids = [];
-  let rest = text;
-  const range = /#(\d+)\s*[–—-]\s*#(\d+)/;
-  for (;;) {
-    const match = range.exec(rest);
-    if (!match) break;
-    const start = Number(match[1]);
-    const end = Number(match[2]);
-    if (end >= start && end - start <= 40) {
-      for (let n = start; n <= end; n++) ids.push(`#${n}`);
-    } else {
-      ids.push(`#${start}`, `#${end}`);
-    }
-    rest = rest.slice(0, match.index) + rest.slice(match.index + match[0].length);
-  }
-  for (const match of rest.matchAll(/#\d+/g)) ids.push(match[0]);
-  return [...new Set(ids)];
-}
-
-function isElsewhere(ownedBy) {
-  return /\b(?:app repo|application repository)\b/i.test(ownedBy);
-}
 
 function compareIds(a, b) {
   if (a === 'none') return b === 'none' ? 0 : 1;
@@ -167,83 +170,7 @@ function compareIds(a, b) {
   return a.localeCompare(b);
 }
 
-function scenarioEntries(md) {
-  const section = sectionBody(md, 'Scenarios');
-  const entries = [];
-  for (const line of section.split('\n')) {
-    const match = line.match(/^\d+\.\s+(.+)$/);
-    if (!match) continue;
-    const raw = match[1];
-    const note = raw.match(/\s*·\s*(.*)$/)?.[1] ?? '';
-    entries.push({
-      title: raw
-        .replace(/\s*\(`@[^)]*\)/g, '')
-        .replace(/\s*·.*$/, '')
-        .trim(),
-      ids: requirementIds(note),
-    });
-  }
-  return entries;
-}
-
-function coverageRows(md) {
-  const rows = [];
-  for (const line of sectionBody(md, 'Coverage').split('\n')) {
-    if (!line.trim().startsWith('|')) continue;
-    const cells = line
-      .split('|')
-      .slice(1, -1)
-      .map(cell => cell.trim().replace(/`/g, ''));
-    if (cells.length < 2) continue;
-    const ids = requirementIds(cells[0] ?? '');
-    if (ids.length === 0) continue;
-    const ownedBy = cells[1] ?? '';
-    rows.push({ ids, ownedBy, elsewhere: isElsewhere(ownedBy) });
-  }
-  return rows;
-}
-
-function plannedBlocks(md) {
-  const section = sectionBody(md, 'Planned');
-  return section
-    .split(/^#### /m)
-    .slice(1)
-    .map(chunk => {
-      const breakAt = chunk.indexOf('\n');
-      const title = (breakAt === -1 ? chunk : chunk.slice(0, breakAt)).trim();
-      const body = breakAt === -1 ? '' : chunk.slice(breakAt + 1);
-      const covers =
-        body
-          .match(/^- Covers:\s*(.*)$/m)?.[1]
-          ?.trim()
-          .replace(/`/g, '') ?? null;
-      const oracle = body.match(/^- Oracle:\s*(.*)$/m)?.[1]?.trim() ?? null;
-      const steps = [...(body.split(/^- Expected results:\s*$/m)[0] ?? '').matchAll(/^\s+\d+\.\s+(.+)$/gm)].map(m =>
-        m[1].trim(),
-      );
-      const expectedSection = body.split(/^- Expected results:\s*$/m)[1]?.split(/^- [A-Za-z]/m)[0] ?? '';
-      const expected = [...expectedSection.matchAll(/^\s+- (.+)$/gm)].map(m => m[1].trim());
-      const status = body.match(/^- Status:\s*(\S+)/m)?.[1] ?? null;
-      const coverIds = covers && !/^none\b/i.test(covers) ? requirementIds(covers) : [];
-      return { title, covers, oracle, steps, expected, status, coverIds };
-    });
-}
-
-function readSpec(file) {
-  const md = fs.readFileSync(file, 'utf8');
-  const sliceLine = md.match(/^\*\*Slice\*\*:(.*)$/m);
-  const slice = sliceLine?.[1].match(SLICE)?.[1] ?? null;
-  const numbered = scenarioEntries(md);
-  return {
-    slice,
-    titles: numbered.map(entry => entry.title),
-    blocks: plannedBlocks(md),
-    rows: coverageRows(md),
-    numbered,
-  };
-}
-
-function coverageRecord(name, specFile, parsed, tests) {
+function coverageRecord(name, specFile, parsed, tests, approvals) {
   const byId = new Map();
   for (const row of parsed.rows) {
     for (const id of row.ids) {
@@ -264,13 +191,13 @@ function coverageRecord(name, specFile, parsed, tests) {
     const key = normalise(block.title);
     const existing = items.get(key);
     if (existing) {
-      existing.status = block.status;
+      existing.status = approvalState(block, approvals);
       for (const id of block.coverIds) if (!existing.ids.includes(id)) existing.ids.push(id);
     } else {
       items.set(key, {
         title: block.title,
         ids: [...block.coverIds],
-        status: block.status,
+        status: approvalState(block, approvals),
         hasNumbered: false,
       });
     }
@@ -428,11 +355,12 @@ let failures = 0;
 
 for (const specFile of allSpecFiles) {
   const name = path.basename(specFile, '.md');
-  const parsed = readSpec(specFile);
+  const parsed = readSpec(fs.readFileSync(specFile, 'utf8'));
   const { slice, titles: specTitles, blocks } = parsed;
   const files = sliceFiles(slice);
   const { tests, dynamic } = readTests(files);
-  coverageRecords.push(coverageRecord(name, specFile, parsed, tests));
+  const approvals = readApprovals(name);
+  coverageRecords.push(coverageRecord(name, specFile, parsed, tests, approvals.records));
   if (onlyFeature && name !== onlyFeature) continue;
 
   const problems = [];
@@ -469,17 +397,18 @@ for (const specFile of allSpecFiles) {
       testSet.set(key, t.title);
     }
 
+    const planned = new Set(blocks.map(block => normalise(block.title)));
     for (const [key, title] of testSet) {
-      if (!specSet.has(key)) problems.push(`test has no spec title: "${title}"`);
+      if (!specSet.has(key) && !planned.has(key)) problems.push(`test has no spec title: "${title}"`);
     }
     for (const [key, title] of specSet) {
       if (!testSet.has(key)) problems.push(`spec title has no test: "${title}"`);
     }
-    problems.push(...blockProblems(blocks, tests));
+    problems.push(...blockProblems(blocks, tests), ...approvalProblems(parsed, tests, approvals));
   }
 
   if (problems.length === 0) {
-    console.log(`✓ ${name}: ${specTitles.length} scenarios match ${slice}`);
+    console.log(`✓ ${name}: ${tests.length} tests match ${slice}`);
   } else {
     failures += problems.length;
     console.log(`✗ ${SPECS_REL}/${name}.md`);

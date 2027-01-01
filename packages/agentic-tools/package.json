@@ -1,10 +1,11 @@
 {
   "name": "@playwright-agentic-kit/tools",
-  "version": "2.0.0",
-  "description": "Setup doctor, spec check and mutation audit for spec-driven Playwright suites, configured by agentic.config.json.",
+  "version": "3.0.0",
+  "description": "Integrity gate, run evidence, setup doctor, spec check and mutation audit for spec-driven Playwright suites, configured by agentic.config.json.",
   "type": "module",
   "private": true,
   "bin": {
+    "agentic": "bin/agentic.mjs",
     "agentic-doctor": "bin/doctor.mjs",
     "agentic-spec-check": "bin/spec-check.mjs",
     "agentic-mutation-audit": "bin/mutation-audit.mjs"

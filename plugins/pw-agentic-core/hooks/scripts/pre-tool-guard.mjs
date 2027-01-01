@@ -46,25 +46,28 @@ function buildPolicies(config) {
   const shared = paths.sharedTests.map(asDir);
   const roots = (...keys) => [...keys.map(key => asDir(paths[key])), ...shared];
   const configuredSpecs = asDir(paths.featureSpecs);
-  const configuredCommands = Object.values(commands).map(commandPattern);
+  const configuredCommands = Object.entries(commands)
+    .filter(([name]) => name !== 'agentic')
+    .map(([, command]) => commandPattern(command));
+  // No agent may approve a scenario or accept a finding: those are the user's.
+  const agentic = (...subcommands) =>
+    new RegExp(`^${escapeRegExp(commands.agentic.trim())}\\s+(?:${subcommands.join('|')})(?=\\s|$)`);
+  configuredCommands.push(agentic('status', 'show', 'prove', 'gate'));
 
-  // `spec` limits what a change to a feature spec may do; see lib/change-rules.mjs. The
-  // healer and the flake hunter have no spec access: they may not edit what judges them.
+  // Only the planner writes feature specs: no writer may edit what judges its test.
   // `tests: true` also refuses constructs that hide a failure.
   const agents = {
     'playwright-test-reviewer': { write: null, shell: 'readonly' },
-    'playwright-test-planner': { write: configuredSpecs, spec: 'proposals', shell: 'none' },
+    'playwright-test-planner': { write: configuredSpecs, shell: 'none' },
     'playwright-exploratory-tester': { write: asDir(paths.explorationReports), shell: 'playwright-cli' },
     'playwright-mutation-auditor': { write: asDir(paths.mutationReports), shell: 'mutation-audit' },
     'playwright-test-generator': {
-      write: roots('featureTests', 'featureSpecs', 'uiSources'),
-      spec: 'frozen',
+      write: roots('featureTests', 'uiSources'),
       tests: true,
       shell: 'playwright-test',
     },
     'playwright-api-tester': {
-      write: roots('featureTests', 'featureSpecs', 'apiSources'),
-      spec: 'frozen',
+      write: roots('featureTests', 'apiSources'),
       tests: true,
       shell: 'api-test',
     },
@@ -83,6 +86,8 @@ function buildPolicies(config) {
       commandPattern(commands.lint),
       commandPattern(commands.typecheck),
       commandPattern(commands.specCheck),
+      // Not `prove`: the reviewer does not run tests.
+      agentic('status', 'show', 'gate'),
       /^npx (tsc --noEmit|oxlint)\b/,
       /^npx playwright test\b.*\s--list\b/,
       readCommands,
@@ -122,6 +127,7 @@ function buildPolicies(config) {
     authInPath: new RegExp(`(^|/)${auth}`),
     productionHost: productionHostPattern(config.project.productionHosts),
     specs: configuredSpecs,
+    approvals: asDir(paths.approvals),
     issueRepository: config.project.issueRepository,
   };
 }
@@ -189,9 +195,21 @@ const {
   authInPath,
   productionHost,
   specs,
+  approvals,
   issueRepository,
 } = buildPolicies(readConfig(root));
 const policy = AGENT_POLICIES[agent];
+
+/** The ids with an approval record for one feature spec. */
+function approvedIds(spec) {
+  const file = path.join(root, approvals, `${path.basename(spec, '.md')}.json`);
+  if (!existsSync(file)) return new Set();
+  try {
+    return new Set(Object.keys(JSON.parse(readFileSync(file, 'utf8')).scenarios));
+  } catch {
+    return deny(`The approvals file for '${spec}' cannot be read, so its approved scenarios are unknown.`);
+  }
+}
 
 // Shared shell protections apply to every agent.
 if (SHELL_TOOLS.has(toolName) && typeof toolInput.command === 'string') {
@@ -314,11 +332,11 @@ if (WRITE_TOOLS.has(toolName)) {
       }
 
       const inSpecs = relative.startsWith(specs);
-      if ((inSpecs && policy.spec) || (!inSpecs && policy.tests)) {
+      if (inSpecs || policy.tests) {
         const change = predictChange(toolInput, target);
         if (change.error) deny(`Write blocked: ${change.error}. Read '${relative}' again and use its exact text.`);
         if (inSpecs) {
-          const problem = specProblem(policy.spec, change.before, change.after);
+          const problem = specProblem(change.before, change.after, approvedIds(relative));
           if (problem) deny(`${agent} ${problem}.`);
         } else {
           const added = hiddenFailure(change.before, change.after);

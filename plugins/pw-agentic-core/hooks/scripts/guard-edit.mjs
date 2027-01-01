@@ -68,6 +68,10 @@ try {
       pattern: new RegExp(`^${escapeRegExp(asDir(config.paths.authState))}`),
       reason: 'Playwright authentication cache',
     },
+    {
+      pattern: new RegExp(`^${escapeRegExp(asDir(config.paths.approvals))}`),
+      reason: 'approval records; only `agentic approve`, `revoke` and `accept` write them, for the user',
+    },
     ...config.protectedPaths.map(({ glob, reason }) => ({ pattern: globToRegExp(glob), reason })),
   ];
 } catch (error) {

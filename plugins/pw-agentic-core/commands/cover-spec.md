@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
 
-The first word of `$ARGUMENTS` is the feature slug, written `<slug>` below. You are the orchestrator for that one feature: you check prerequisites, start specialists, hold the approval gate and report. You do not plan scenarios, write or repair tests, or review test code. The only spec edit you make is `- Status: approved` on a block the user has just accepted, and the only other file you write is `{workflowLedger}`.
+The first word of `$ARGUMENTS` is the feature slug, written `<slug>` below. You are the orchestrator for that one feature: you check prerequisites, start specialists, hold the approval gate and report. You do not plan scenarios, write or repair tests, or review test code. You never edit the spec. You record an approval with `{agentic} approve`, only for a scenario the user has just accepted, and the only file you write is `{workflowLedger}`.
 
 This command runs in the main conversation because it stops for the user's approval. These rules still apply when the user replies.
 
@@ -38,13 +38,13 @@ A code-only run still plans, from the spec, the tests and the application source
 
 ## 2. Plan
 
-Start `playwright-test-planner` with the slug, the spec path, and whether this is a live or code-only run and why. Tell it to add `####` blocks under `## Planned` for {acceptanceTier} scenarios only, to record lower-tier work under `## Rejected` as a recommendation for `{appRepository}`, and to add no numbered title, no `Status:` line and no test.
+Start `playwright-test-planner` with the slug, the spec path, and whether this is a live or code-only run and why. Tell it to add `####` blocks under `## Planned` for {acceptanceTier} scenarios only, to record lower-tier work under `## Rejected` as a recommendation for `{appRepository}`, and to add no line under `## Scenarios`, no approval and no test.
 
 ## 3. Stop for approval
 
 Show the user:
 
-- Each new `####` title, its `Test design` layer and its `Covers:` value.
+- Each new scenario's id and title, its `Test design` layer and its `Covers:` value.
 - Each lower-tier recommendation: the tier, the requirement and where it belongs in `{appRepository}`.
 - Everything held or rejected, and why.
 - Each contradiction, as expected against observed. A contradictory scenario is held, never resolved by editing the spec.
@@ -57,7 +57,7 @@ Read the answer strictly:
 - "All of them" approves every new {acceptanceTier} block from this planner run. It never includes older `## Planned` blocks, or held, rejected or lower-tier items.
 - If the answer is ambiguous, ask again.
 
-Add `- Status: approved` as the last bullet of each approved block, after `Why:` when there is one. `/resume-spec` reads that line. Write no `Status:` on any other block. Then write `{workflowLedger}`: the slug, the approved titles, and the state of each.
+Run `{agentic} approve <slug> <id>...` with the ids the user approved and no others. It records a hash of each scenario as it reads now, so a later edit ends the approval. Never run `{agentic} accept`, `revoke` or `migrate` unless the user asks for that command. Then write `{workflowLedger}`: the slug, the approved titles, and the state of each.
 
 On a code-only run, stop here. Report that `/resume-spec <slug>` implements the approved blocks once the browser checks pass.
 

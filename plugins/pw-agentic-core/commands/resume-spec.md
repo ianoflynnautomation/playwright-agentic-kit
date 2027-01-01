@@ -1,7 +1,7 @@
 ---
 description: >
   Implement approved feature-spec scenarios that still have no test. Use when
-  a feature already has Planned blocks marked Status: approved and the tests
+  a feature already has Planned blocks the user approved and the tests
   were not written. Do not use to discover new scenarios (/cover-spec), to
   classify a failed run (/triage), or to heal one test.
 argument-hint: <feature-slug>
@@ -23,7 +23,7 @@ Your responsibilities are to:
 - Hand each one to the generator or the API tester, then to the reviewer.
 - Leave every other block untouched.
 
-You MUST NOT spawn `playwright-test-planner`. You MUST NOT add, rewrite, or delete a `####` block. You MUST NOT change `Oracle:`, steps, or expected results. The only spec edits you may make yourself are `- Status: approved` on a block the user names in this command, and `{workflowLedger}`.
+You MUST NOT spawn `playwright-test-planner`. You MUST NOT add, rewrite, or delete a `####` block. You MUST NOT change `Oracle:`, steps, or expected results. You never edit the spec. You record an approval with `{agentic} approve`, only for a scenario the user names in this command, and the only file you write is `{workflowLedger}`.
 
 Do not commit or push.
 
@@ -47,25 +47,16 @@ If the spec file is missing, stop. Do not create it. Creating a spec is `/cover-
 
 ## 3. What counts as untested
 
-Read `{featureSpecs}/$ARGUMENTS.md` and the specs in the feature's slice: the folder on the spec's **Slice** line, or `{featureTests}/$ARGUMENTS/` when it names none.
+Run `{agentic} status $ARGUMENTS --json` and use each scenario's `set`, `reason` and `layer`. Do not work them out yourself. If the command fails, stop and report its output.
 
-A block is untested when all of these hold:
-
-- It is a `####` block under `## Planned`. Ignore `## Held` and `## Rejected`.
-- Its title is not a numbered title under `## Scenarios`.
-- No `test()` in the slice uses that title.
-- The spec does not mark the title withdrawn or retired anywhere (for example a withdrawn line under `## Scenarios`).
-
-Split the untested blocks:
-
-| Set          | Rule                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------ |
-| `approved`   | The block has `- Status: approved`.                                                              |
-| `proposed`   | It has no `Status:` line. It was never accepted, including backlogs written before that line.    |
-| `incomplete` | `Covers:` or `Oracle:` is missing, or `Test design:` and `Layer:` are both missing.              |
-| `skipped`    | `Status:` is anything other than `approved`, or the title is also listed under Held or Rejected. |
-
-A block that already has a numbered title or a `test()` is out of scope even if it still says `Status: approved`. Report it as already implemented. Do not generate a second test.
+| Set           | Meaning                                                                         |
+| ------------- | ------------------------------------------------------------------------------- |
+| `approved`    | The user approved it as it reads now, and it has no test.                       |
+| `changed`     | It was edited after its approval. It needs approval again.                      |
+| `proposed`    | Nobody approved it.                                                             |
+| `incomplete`  | It has no id, `Covers:`, `Oracle:`, or `Test design:`.                          |
+| `skipped`     | It is held, rejected, withdrawn or deferred.                                    |
+| `implemented` | It has a test. Report it as already implemented. Do not generate a second test. |
 
 ## 4. Confirm, then stop
 
@@ -74,19 +65,19 @@ End your turn after you present the list. Do not spawn a writer before the user 
 Present:
 
 - Each `approved` title, its `Test design` or `Layer`, and its `Covers:` value.
-- Each `proposed` title, with the statement that it will not be implemented unless the user names it.
+- Each `proposed` and `changed` title, with the statement that it will not be implemented unless the user names it.
 - Each `incomplete` and `skipped` title, and why.
 - Titles already implemented.
 
 Ask which approved titles to implement.
 
-- "Continue" and "continue with all of them" mean every `approved` title and no `proposed` title.
-- A named `proposed` title becomes approved: write `- Status: approved` as its last bullet, after `Why:` when that bullet exists, and include that title.
+- "Continue" and "continue with all of them" mean every `approved` title and no `proposed` or `changed` title.
+- A named `proposed` or `changed` title becomes approved: run `{agentic} approve $ARGUMENTS <id>` and include that title.
 - Naming a subset of the approved titles implements only that subset.
 - Held, rejected, incomplete, and already implemented titles are never included.
 - If the reply is ambiguous, ask again.
 
-When the user approves nothing, or there is no `approved` block and they name no `proposed` title, stop. That is a complete result.
+When the user approves nothing, or there is no `approved` block and they name no `proposed` or `changed` title, stop. That is a complete result.
 
 Write `{workflowLedger}` with the feature, the confirmed titles, and the titles left proposed.
 
@@ -108,7 +99,7 @@ Choose the writer from `Test design:`, or `Layer:` when that is the field the bl
 - Starts with `API`: `playwright-api-tester`.
 - Neither, or both, or anything else: stop and ask. Do not guess.
 
-Pass the slug, the exact `####` title, the spec path, and the instruction to implement only that block. The writer adds the numbered title and the test in the same change. It does not edit the oracle.
+Pass the slug, the exact `####` title, the spec path, and the instruction to implement only that block. The writer adds the test. It does not edit the spec.
 
 The writer reports the red run, `{specCheck}`, and `--repeat-each` for `project.repeatEach`. Record those results. A missing result is `unverified`, not a pass.
 
@@ -137,4 +128,4 @@ Do not spawn the exploratory tester or the mutation auditor. Those sessions are 
 
 Do not claim the feature is covered. Unnamed `proposed` blocks are still untested.
 
-**The planner is not part of this command. Approved means `Status: approved`, or a title the user named just now. A test is added only for those.**
+**The planner is not part of this command. Approved means `{agentic} status` says `approved`, or the user named the title just now. A test is added only for those.**

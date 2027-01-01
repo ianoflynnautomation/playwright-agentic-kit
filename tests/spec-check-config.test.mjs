@@ -12,6 +12,16 @@ const BIN = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../packa
 const made = [];
 after(() => made.forEach(dir => rmSync(dir, { recursive: true, force: true })));
 
+/** The fixtures use the format before 3.0; this gives them ids and approval records. */
+function migrated(dir) {
+  const run = spawnSync(process.execPath, [path.join(path.dirname(BIN), 'agentic.mjs'), 'migrate', '--write'], {
+    cwd: dir,
+    encoding: 'utf8',
+  });
+  assert.equal(run.status, 0, run.stderr);
+  return dir;
+}
+
 const SPEC = `# Acceptance spec: Cart
 
 **Slice**: \`tests/features/cart/\`
@@ -64,7 +74,7 @@ function repo(specCheck = {}) {
   );
   writeFileSync(path.join(dir, 'specs', 'features', 'cart.md'), SPEC);
   writeFileSync(path.join(dir, 'tests', 'features', 'cart', 'cart.ui.acceptance.spec.ts'), TEST);
-  return dir;
+  return migrated(dir);
 }
 
 const run = dir => spawnSync(process.execPath, [BIN], { cwd: dir, encoding: 'utf8' });
@@ -105,7 +115,10 @@ describe('specCheck.stepAgreement', () => {
     assert.equal(result.status, 0, output(result));
   });
   test('an unknown value is a config error', () => {
-    const result = run(repo({ ...base, stepAgreement: 'loose' }));
+    const dir = repo(base);
+    const specCheck = { ...base, stepAgreement: 'loose' };
+    writeFileSync(path.join(dir, 'agentic.config.json'), JSON.stringify({ specCheck }));
+    const result = run(dir);
     assert.notEqual(result.status, 0);
     assert.match(output(result), /stepAgreement/);
   });
@@ -143,7 +156,7 @@ test('a suite whose tests are not under tests/ can name its slice', () => {
     path.join(dir, 'e2e', 'cart', 'cart.ui.acceptance.spec.ts'),
     TEST.replace('specs/features/cart.md', 'docs/specs/cart.md'),
   );
-  const result = run(dir);
+  const result = run(migrated(dir));
   assert.equal(result.status, 0, output(result));
   assert.match(result.stdout, /match e2e\/cart\//);
 });

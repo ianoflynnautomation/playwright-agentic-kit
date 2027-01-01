@@ -5,8 +5,8 @@ Copy this file to {featureSpecs}/<feature>.md and delete these comments.
 Steps, expected results and Why are the behaviour a product owner can read.
 The Test design line is for the generator. Keep selectors, test ids, URLs,
 status codes and field names out of the steps.
-Add a title under ## Scenarios only in the change that adds its test.
-spec:check requires Covers and Oracle on every block. Covers is the
+Every scenario has an id that never changes and is never reused. The test title is the
+scenario title without the id. spec:check requires Covers and Oracle on every block. Covers is the
 requirement issue. See the templates README in `{specTemplates}`.
 -->
 
@@ -21,28 +21,29 @@ requirement issue. See the templates README in `{specTemplates}`.
 
 ## Coverage
 
-<!-- One row per requirement issue in the project named above. Criterion is that issue's id. Never the epic. "Owned by" is scenario numbers, or "App repo". spec-check reads this table into specCheck.coverage when that path is set. -->
+<!-- One row per requirement issue in the project named above. Criterion is that issue's id. Never the epic. "Owned by" is scenario ids, or "App repo". spec-check reads this table into specCheck.coverage when that path is set. -->
 
 | Criterion | Owned by    |
 | --------- | ----------- |
-| `#142`    | UI 1, API 1 |
+| `#142`    | UI-1, API-1 |
 | `#148`    | App repo    |
 
 ## Scenarios
 
 <!--
-Numbered titles are the Playwright test titles, in file order.
+Optional. An index of scenarios that have a test. A scenario with a block under ## Planned does
+not need a line here.
 A trailing (`@tag`) notes a tag from the suite's own scheme (for example a critical-path tag).
 A data-driven title uses one <placeholder> per ${} in the test.
 -->
 
 ### UI
 
-1. visitor should see the <thing> list when opening <Feature> (`@smoke`) · `#142`
+- UI-1 · visitor should see the <thing> list when opening <Feature> (`@smoke`) · `#142`
 
 ### API
 
-1. client should receive each published <thing> with its details (`@smoke`) · `#142`
+- API-1 · client should receive each published <thing> with its details (`@smoke`) · `#142`
 
 ## Constraints
 
@@ -66,12 +67,13 @@ A data-driven title uses one <placeholder> per ${} in the test.
 
 <!--
 One #### block per scenario. Keep the block after the test exists.
-`/cover-spec` or `/test-tasks` adds `- Status: approved` as the last bullet when the user accepts it.
-`/resume-spec` and `/test-implement` implement a block with that line and no test yet.
+`/cover-spec` or `/test-tasks` records the user's approval in `paths.approvals`, outside this file.
+Editing the title, Covers, Oracle, steps or expected results ends that approval.
+`/resume-spec` and `/test-implement` implement an approved block that has no test yet.
 Group blocks under a ### heading when they share setup, and write that setup once.
 -->
 
-#### <actor> should <outcome> when <context>
+#### UI-2 · <actor> should <outcome> when <context>
 
 - Covers: `#142`
 - Oracle: <the seeded record, a rule in the app spec, or a fixed mock body. Never the app's own calculation.>

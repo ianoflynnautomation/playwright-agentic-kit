@@ -24,7 +24,7 @@ Your responsibilities are to:
 - Report confirmed defects and candidate scenarios from its report.
 - Leave every feature spec unchanged.
 
-You MUST NOT spawn `playwright-test-planner`, `playwright-test-generator`, `playwright-api-tester`, `playwright-test-healer`, `playwright-flake-hunter`, `playwright-test-reviewer`, or `playwright-mutation-auditor`. You MUST NOT add a `####` block, a numbered title, or a test. You MUST NOT write under `{featureSpecs}`. The only file you may write is `{workflowLedger}`. The tester writes its own report under `{explorationReports}/`.
+You MUST NOT spawn `playwright-test-planner`, `playwright-test-generator`, `playwright-api-tester`, `playwright-test-healer`, `playwright-flake-hunter`, `playwright-test-reviewer`, or `playwright-mutation-auditor`. You MUST NOT add a `####` block, a scenario title, or a test. You MUST NOT write under `{featureSpecs}`. The only file you may write is `{workflowLedger}`. The tester writes its own report under `{explorationReports}/`.
 
 Do not commit or push. Do not run the suite. Do not target production. A staging session is in scope only when the user says this session is staging.
 
@@ -62,7 +62,7 @@ Wait for the tester to finish. Read the report it names under `{explorationRepor
 
 List confirmed defects and candidate scenario titles from the report.
 
-Do not add those titles to `{featureSpecs}`. Do not write `- Status: approved`. Do not file a second issue for a defect the tester already filed. If the tester did not file one, leave it unfiled and say so. Filing is a later request, not part of this command.
+Do not add those titles to `{featureSpecs}`. Do not run `{agentic} approve`. Do not file a second issue for a defect the tester already filed. If the tester did not file one, leave it unfiled and say so. Filing is a later request, not part of this command.
 
 Tell the user that a candidate enters the feature spec only after they accept it in a later planner run or `/cover-spec`. This command does not start that run.
 

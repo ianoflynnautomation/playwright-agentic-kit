@@ -23,7 +23,7 @@ The first word of `$ARGUMENTS` is the feature slug. The rest, when present, is t
 
 If `{featureTasks}/<slug>.md` is missing, stop and direct the user to `/test-tasks <slug>`.
 
-Before each task, check its block again in `{featureSpecs}/<slug>.md`: it must still carry `- Status: approved` and still have no test. If not, mark the task `skipped` with the reason and continue. Never implement a block that is not approved, whatever the task list says.
+Before each task, run `{agentic} status <slug> --json` again: the scenario's `set` must still be `approved`. If not, mark the task `skipped` with the reason and continue. Never implement a block that is not approved, whatever the task list says.
 
 ## 2. Preflight
 
@@ -35,7 +35,7 @@ If a check fails, mark the tasks `blocked` with the command and its result, and 
 
 One task at a time. Wait for the writer to finish before the next.
 
-Spawn the writer the task names. Pass the slug, the exact `####` title, `{featureSpecs}/<slug>.md`, any `reopened` finding, and the instruction to implement only that block: add the numbered title and the test in the same change, leave the oracle as it is, and report the red run, `{specCheck}`, and `--repeat-each` for `project.repeatEach`.
+Spawn the writer the task names. Pass the slug, the exact `####` title, `{featureSpecs}/<slug>.md`, any `reopened` finding, and the instruction to implement only that block: add the test, leave the spec as it is, and report the red run, `{specCheck}`, and `--repeat-each` for `project.repeatEach`.
 
 Then update the task in the task list:
 

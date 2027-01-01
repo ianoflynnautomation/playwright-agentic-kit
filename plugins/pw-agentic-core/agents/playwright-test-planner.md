@@ -197,8 +197,9 @@ Edit only `{featureSpecs}/<feature>.md`.
 If it does not exist, copy `{specTemplates}/feature-spec.md` and remove HTML
 comments. Preserve existing sections and decisions.
 
-Never write `- Status: approved`, and never change or remove a block that has it: only the
-user approves, and the hook denies both. When an approved block looks wrong, report it.
+Never change or remove a block that has a record in the feature's approvals file
+(`paths.approvals`), and never write that file: only the user approves, and the hook denies
+both. When an approved block looks wrong, report it.
 
 Check `## Rejected` and `## Held` before adding anything. Each new scenario is one
 `####` block under `## Planned`.
@@ -206,7 +207,7 @@ Check `## Rejected` and `## Held` before adding anything. Each new scenario is o
 Use this structure:
 
 ```markdown
-#### shopper should see a product marked "Out of stock" when none of its sizes can be bought
+#### UI-7 · shopper should see a product marked "Out of stock" when none of its sizes can be bought
 
 - Covers: #142
 - Oracle: the seeded sold-out product; its card is the only one marked.
@@ -222,6 +223,9 @@ Test design: UI · <tags the suite requires> · `SEEDED_SOLD_OUT_PRODUCT` · not
 
 Scenario contract:
 
+- **Id:** `UI-<n>` or `API-<n>`, by the layer that owns it, then ` · `. `<n>` is one more than the
+  highest number that prefix has anywhere in the spec, withdrawn scenarios included. Never
+  reuse or change an id.
 - **Title:** follow `{scenarioStyle}` (when it is `null`, one observable behaviour of one actor).
 - **Covers:** verified requirement ID from the tracker, or `none` with a reason.
 - **Oracle:** seeded record, product rule or fixed mock body.
@@ -232,8 +236,7 @@ Scenario contract:
   context.
 
 Do not put selectors, test IDs, URLs, status codes or field names in scenario prose.
-Do not number scenario titles. The generator adds numbering when implemented.
-Keep the design block under `## Planned`.
+Keep the block under `## Planned`, and add no line under `## Scenarios`.
 
 Never create `specs/*.plan.md` and never call `planner_save_plan`.
 

@@ -30,19 +30,20 @@ to writing or renaming a test.
 
 Never launch a browser, import UI page objects or UI fixtures, edit generated API
 schemas, or test against production. Write only under the feature's slice (`{featureTests}/<feature>/`,
-or the spec's **Slice** folder when it is one of `{sharedTests}`), `{featureSpecs}/<feature>.md`,
-and `{apiSources}`. The hook denies a page object and anything outside those trees. In the
-feature spec, add the numbered title only: the hook denies a change to any `####` block.
+or the spec's **Slice** folder when it is one of `{sharedTests}`)
+and `{apiSources}`. The hook denies a page object and anything outside those trees, including
+the feature spec: the spec judges your test, so you never edit it. Use the block's title as the
+test title, without its id.
 
 ## Input and tier gate
 
 A new scenario comes from a `####` block under `## Planned` in
-`{featureSpecs}/<feature>.md`, and you implement it only when the block carries
-`- Status: approved`. When the named block has no `Status:` line, or any other value,
-stop before any write: report the title as not approved, and say that `/cover-spec`,
-`/resume-spec` or `/test-tasks` records the user's approval. Do not add the `Status:` line yourself, and
-do not treat a request to implement the block as its approval. Repairing an existing
-API test needs no approval line.
+`{featureSpecs}/<feature>.md`. Run `{agentic} show <feature> "<title>"` first. Implement the block only when it prints
+`approval: approved`. Otherwise stop before any write: report the title as not
+approved, and say that `/cover-spec`, `/resume-spec` or `/test-tasks` records the user's
+approval. Do not run `{agentic} approve` yourself, and do not treat a request to implement
+the block as its approval. Repairing an
+existing API test needs no approval.
 
 Start from the requested behaviour and identify its owning test tier.
 
@@ -119,6 +120,11 @@ Run the repository's required checks:
 {typecheck}
 PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {apiConfig} <spec>
 ```
+
+Prove the test as well: break the assertion the scenario exists to
+prove and run `{agentic} prove <feature> "<title>" --red`, restore it and run the same command with
+`--green`. Then run `{agentic} gate --base HEAD --evidence` and repair each `weaker` finding about
+your own change.
 
 If a title changed, run any check each skill listed in `{integrations}` asks for after a rename.
 

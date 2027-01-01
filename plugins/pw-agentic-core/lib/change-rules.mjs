@@ -1,4 +1,5 @@
-// Rules about what an agent's edit may change, not only where. Used by pre-tool-guard.mjs.
+// Rules about what an agent's edit may change, not only where. Used by pre-tool-guard.mjs
+// and, through the tools package, by the integrity gate.
 import { existsSync, readFileSync } from 'node:fs';
 
 /**
@@ -44,40 +45,15 @@ export function scenarioBlocks(markdown) {
   return blocks.map(lines => lines.join('\n').trim());
 }
 
-const isApproved = block => /^\s*[-*]\s+Status:\s*`?approved\b/im.test(block);
-const title = block => block.split('\n', 1)[0].replace(/^####\s+/, '');
-
-/** Counts each block, so a copy of an approved block is not mistaken for the original. */
-function missingFrom(blocks, others) {
-  const left = [...others];
-  return blocks.filter(block => {
-    const at = left.indexOf(block);
-    if (at === -1) return true;
-    left.splice(at, 1);
-    return false;
-  });
-}
-
 /**
- * Why an agent may not make this change to a feature spec, or null.
- * 'frozen': every block stays as it is (the writers, who add only a numbered title).
- * 'proposals': blocks may be added or changed, but not an approved one, and none may
- * become approved (the planner). Approval is the user's, recorded by a command.
+ * Why the planner may not make this change to a feature spec, or null. It may add and edit
+ * proposals, but an approved block stays as it is. `approved` holds the ids with a record.
  */
-export function specProblem(mode, before, after) {
-  const was = scenarioBlocks(before);
+export function specProblem(before, after, approved) {
+  const id = block => /^####\s+([A-Z][A-Z0-9]*-\d+)\s*·/.exec(block)?.[1];
   const now = scenarioBlocks(after);
-  if (mode === 'frozen') {
-    const changed = [...missingFrom(was, now), ...missingFrom(now, was)];
-    return changed.length > 0
-      ? `may not add, change or remove a scenario block ("${title(changed[0])}"). Report a wrong oracle as a finding`
-      : null;
-  }
-  const lost = missingFrom(was.filter(isApproved), now);
-  if (lost.length > 0) return `may not change or remove an approved block ("${title(lost[0])}"). Report it instead`;
-  const approved = missingFrom(now.filter(isApproved), was);
-  if (approved.length > 0) return `may not approve a scenario ("${title(approved[0])}"). Only the user approves`;
-  return null;
+  const lost = scenarioBlocks(before).find(block => approved.has(id(block)) && !now.includes(block));
+  return lost ? `may not change or remove the approved scenario ${id(lost)}. Report it instead` : null;
 }
 
 const HIDES_A_FAILURE = [
@@ -92,8 +68,18 @@ const HIDES_A_FAILURE = [
   ['retries', /\bretries\s*:\s*[1-9]/g],
 ];
 
+/** How often each failure-hiding construct appears, and where it first does. */
+export function constructCounts(text) {
+  return Object.fromEntries(
+    HIDES_A_FAILURE.map(([name, pattern]) => {
+      const matches = [...text.matchAll(pattern)];
+      return [name, { count: matches.length, index: matches[0]?.index ?? 0 }];
+    }),
+  );
+}
+
 /** The first failure-hiding construct this change adds, or null. Existing ones may stay or move. */
 export function hiddenFailure(before, after) {
-  const count = (text, pattern) => text.match(pattern)?.length ?? 0;
-  return HIDES_A_FAILURE.find(([, pattern]) => count(after, pattern) > count(before, pattern))?.[0] ?? null;
+  const was = constructCounts(before);
+  return Object.entries(constructCounts(after)).find(([name, { count }]) => count > was[name].count)?.[0] ?? null;
 }
