@@ -2,7 +2,7 @@
 
 The core plugin offers two ways to turn requirements into acceptance tests. They share
 one feature spec, the same agents, the same hooks and the same approval mark
-(`- Status: approved`), so a team can switch between them on any feature.
+(a record in `paths.approvals`), so a team can switch between them on any feature.
 
 | Way           | Commands                                                                              | Suits                                                                                |
 | ------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -15,17 +15,17 @@ Each phase is one command. It reads its input from files, writes one artifact, a
 Nothing depends on the previous conversation, so a phase can run days later, in another
 session, or by another person.
 
-| Phase             | Reads                                   | Writes                                                             | Agents                | Gate before the next phase                    |
-| ----------------- | --------------------------------------- | ------------------------------------------------------------------ | --------------------- | --------------------------------------------- |
-| `/test-specify`   | A product spec, requirement ids or text | Feature spec: Coverage rows, Constraints, Open questions           | none                  | Review the spec diff                          |
-| `/test-plan`      | Feature spec, user's answers            | Clarifications; proposed `####` blocks, Rejected, Held             | planner               | Choose which titles to approve                |
-| `/test-tasks`     | Feature spec, `approve:` titles         | `Status: approved` on named blocks; `{featureTasks}/<feature>.md`  | none                  | Review the task list                          |
-| `/test-implement` | Task list                               | Tests and page objects (by the writers); evidence in the task list | generator, API tester | None: validation follows                      |
-| `/test-validate`  | Task list, feature spec, changed files  | Verdict, review findings and coverage gaps in the task list        | reviewer              | `passed`, or reopened tasks go back to step 4 |
+| Phase             | Reads                                   | Writes                                                              | Agents                | Gate before the next phase                    |
+| ----------------- | --------------------------------------- | ------------------------------------------------------------------- | --------------------- | --------------------------------------------- |
+| `/test-specify`   | A product spec, requirement ids or text | Feature spec: Coverage rows, Constraints, Open questions            | none                  | Review the spec diff                          |
+| `/test-plan`      | Feature spec, user's answers            | Clarifications; proposed `####` blocks, Rejected, Held              | planner               | Choose which titles to approve                |
+| `/test-tasks`     | Feature spec, `approve:` titles         | Approval records for named scenarios; `{featureTasks}/<feature>.md` | none                  | Review the task list                          |
+| `/test-implement` | Task list                               | Tests and page objects (by the writers); evidence in the task list  | generator, API tester | None: validation follows                      |
+| `/test-validate`  | Task list, feature spec, changed files  | Verdict, review findings and coverage gaps in the task list         | reviewer              | `passed`, or reopened tasks go back to step 4 |
 
-Approval is explicit and recorded in the spec: `/test-tasks <feature> approve: <title>;
-<title>` (or `approve: all proposed`). Nothing else approves a scenario, and the generator
-and API tester refuse a block without the mark. Clarify answers are recorded in the
+Approval is explicit and recorded in `paths.approvals`: `/test-tasks <feature> approve: <id>;
+<id>` (or `approve: all proposed`). Nothing else approves a scenario, and the generator
+and API tester refuse a block without a record, or one edited since. Clarify answers are recorded in the
 user's own words under `## Clarifications`; an answer never rewrites an existing oracle.
 
 The task list (`paths.featureTasks`, default `specs/tasks/<feature>.md`) is the phased

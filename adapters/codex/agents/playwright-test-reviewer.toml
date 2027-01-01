@@ -45,6 +45,11 @@ git diff
 git diff --staged
 ```
 
+Run `{agentic} gate --base HEAD` first, or `--base <ref>` for a commit
+range. It lists removed and loosened assertions, skips, raised timeouts and changed scenarios.
+Judge each finding: confirm it, or say why the change is right. It reads text only, so a clean
+result does not replace the checklist.
+
 Include untracked files reported by `git status --short`. Read each changed file in
 full and inspect the helpers it calls. If the user names files or a commit range,
 use that scope instead and state it.

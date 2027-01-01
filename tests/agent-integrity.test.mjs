@@ -10,12 +10,11 @@ const GUARD = 'pre-tool-guard.mjs';
 const SPEC = 'specs/features/catalog.md';
 const TEST = 'tests/features/catalog/catalog.ui.acceptance.spec.ts';
 
-const APPROVED = `#### shopper should see the sale price
+const APPROVED = `#### UI-2 · shopper should see the sale price
 
 - Covers: #1
-- Oracle: list price less 25%.
-- Status: approved`;
-const PROPOSED = `#### shopper should filter by category
+- Oracle: list price less 25%.`;
+const PROPOSED = `#### UI-3 · shopper should filter by category
 
 - Covers: #3
 - Oracle: the seeded categories.`;
@@ -23,7 +22,7 @@ const SPEC_TEXT = `# Catalogue
 
 ## Scenarios
 
-1. shopper should see every product
+- UI-1 · shopper should see every product
 
 ## Planned
 
@@ -39,10 +38,15 @@ const TEST_TEXT = `test('a', async () => {
 test.skip('owned by the suite', async () => {});
 `;
 
-const repo = sampleRepo({ project: { issueRepository: 'acme/app' } });
+const repo = sampleRepo({
+  project: { issueRepository: 'acme/app' },
+});
 mkdirSync(path.join(repo, path.dirname(TEST)), { recursive: true });
 writeFileSync(path.join(repo, SPEC), SPEC_TEXT);
 writeFileSync(path.join(repo, TEST), TEST_TEXT);
+const RECORDS = 'specs/approvals/catalog.json';
+mkdirSync(path.join(repo, 'specs/approvals'));
+writeFileSync(path.join(repo, RECORDS), JSON.stringify({ version: 1, scenarios: { 'UI-2': { hash: 'x' } } }));
 
 const call = (agent, tool, file, input) => ({
   tool_name: tool,
@@ -65,13 +69,14 @@ const EXPLORER = 'playwright-exploratory-tester';
 const REVIEWER = 'playwright-test-reviewer';
 
 describe('the spec that judges a test', () => {
-  const title = '1. shopper should see every product';
+  const title = '- UI-1 · shopper should see every product';
   const seeded = 'the seeded categories.';
-  const approve = agent => edit(agent, SPEC, seeded, `${seeded}\n- Status: approved`);
+  const approve = agent => call(agent, 'Write', RECORDS, { content: '{}' });
+  const run = (agent, command) => bash(`npm run agentic -- ${command}`, agent);
   const changeOracle = agent => edit(agent, SPEC, 'less 25%', 'less 75%');
   const addBlock = (agent, block) => edit(agent, SPEC, '## Rejected', `${block}\n\n## Rejected`);
   check([
-    ['the writer adds the numbered title', edit(WRITER, SPEC, title, `${title}\n2. shopper should pay`), 'allow'],
+    ['the writer lists a title', edit(WRITER, SPEC, title, `${title}\n- UI-4 · shopper should pay`), 'deny'],
     ['the writer changes an oracle', changeOracle(WRITER), 'deny'],
     ['a plugin-namespaced writer changes an oracle', changeOracle(`pw-agentic-core:${WRITER}`), 'deny'],
     ['the API tester changes an oracle', changeOracle(API), 'deny'],
@@ -85,10 +90,18 @@ describe('the spec that judges a test', () => {
     ['the planner changes a proposed block', edit(PLANNER, SPEC, seeded, 'two seeded categories.'), 'allow'],
     ['the planner approves a block', approve(PLANNER), 'deny'],
     ['the planner changes an approved block', changeOracle(PLANNER), 'deny'],
-    ['the planner copies an approved block', addBlock(PLANNER, APPROVED), 'deny'],
-    ['the main session records the approval', approve(''), 'allow'],
-    ['a forked command records the approval', approve('general-purpose'), 'allow'],
+    ['the writer runs approve', run(WRITER, 'approve catalog UI-3'), 'deny'],
+    ['the reviewer accepts a finding', run(REVIEWER, 'accept 1a2b3c4d --base main --reason x'), 'deny'],
+    ['the healer runs migrate', run(HEALER, 'migrate --write'), 'deny'],
+    ['the main session runs approve', run('', 'approve catalog UI-3'), 'allow'],
   ]);
+});
+
+test('nobody edits the approval records by hand', () => {
+  const input = { tool_name: 'Write', tool_input: { file_path: RECORDS, content: '{}' } };
+  const { decision, reason } = decide(repo, 'guard-edit.mjs', input);
+  assert.equal(decision, 'deny');
+  assert.match(reason, /agentic approve/);
 });
 
 describe('constructs that hide a failure', () => {
@@ -123,6 +136,10 @@ describe('shell commands of a scoped agent', () => {
     ['a longer script name', bash('npm run lint:fix', REVIEWER), 'deny'],
     ['sort writing a file', bash('sort -ox AGENTS.md', REVIEWER), 'deny'],
     ['a quoted regular expression', bash('grep -rnE "a|b;c$" tests | sort -u', REVIEWER), 'allow'],
+    ['the reviewer runs the gate', bash('npm run agentic -- gate --base HEAD', REVIEWER), 'allow'],
+    ['the reviewer runs a test through prove', bash('npm run agentic -- prove a "b" --red', REVIEWER), 'deny'],
+    ['the writer proves a test', bash('npm run agentic -- prove a "b" --red', WRITER), 'allow'],
+    ['prove against production', bash('APP_ENV=prod npm run agentic -- prove a "b" --red', WRITER), 'deny'],
     ['git diff', bash('git diff --stat main...HEAD', REVIEWER), 'allow'],
     ['-u', bash('npx playwright test a.spec.ts -u', HEALER), 'deny'],
     ['a quoted option', bash('npx playwright test a.spec.ts "--update-snapshots"', HEALER), 'deny'],

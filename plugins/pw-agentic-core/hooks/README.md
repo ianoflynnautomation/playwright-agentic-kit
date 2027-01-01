@@ -37,9 +37,11 @@ A write inside an agent's folders is still refused when it breaks one of these r
 
 | Agent                                          | Refused                                                                                                                                        |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Generator, API tester                          | In a feature spec: adding, changing or removing a `####` block. They add the numbered title.                                                   |
-| Planner                                        | Adding `- Status: approved`, and changing or removing a block that has it. Only the user approves, through a command.                          |
+| Planner                                        | Changing or removing a block that has a record in `paths.approvals`.                                                                           |
 | Generator, API tester, healer and flake hunter | In test code: a new `.skip`, `.only`, `.fixme` or `.fail`, `@quarantine`, `waitForTimeout`, `networkidle`, `force: true` or a `retries` value. |
+
+Only the planner may write a feature spec. No scoped agent may run `agentic approve`, `revoke`,
+`accept` or `migrate`, and nobody may edit `paths.approvals` by hand.
 
 What a file already contains may stay. The main session is not scoped, because the commands
 record the user's approval there.
@@ -48,7 +50,8 @@ record the user's approval there.
 
 The hooks are guardrails, not a sandbox. They read command text with regular expressions, so
 a script that commits, or a test config that points at production, gets past them. They do not
-see a weaker assertion either, such as `toBeVisible` in place of `toHaveText`: the reviewer does.
+see a weaker assertion either, such as `toBeVisible` in place of `toHaveText`: `agentic gate` and
+the reviewer do.
 
 - List your production hosts in `project.productionHosts`. Without it, only commands that
   contain the word `prod` or `production` are refused.

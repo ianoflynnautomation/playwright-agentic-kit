@@ -32,11 +32,11 @@ Implement one scenario already documented under `## Planned` in
 If the user supplies no scenario title, ask for one; do not invent behaviour. API
 scenarios belong to `playwright-api-tester`.
 
-Implement a block only when it carries `- Status: approved`. When the named block has
-no `Status:` line, or any other value, stop before the browser and before any write:
-report the title as not approved, and say that `/cover-spec`, `/resume-spec` or
-`/test-tasks` records the user's approval. Do not add the `Status:` line yourself, and do not treat a
-request to implement the block as its approval.
+Run `{agentic} show <feature> "<title>"` first. Implement the block only when it prints
+`approval: approved`. Otherwise stop before the browser and before any write: report the title as not
+approved, and say that `/cover-spec`, `/resume-spec` or `/test-tasks` records the user's
+approval. Do not run `{agentic} approve` yourself, and do not treat a request to implement
+the block as its approval.
 
 Before writing, open one skill for the decision in front of you:
 
@@ -103,7 +103,7 @@ specific than this list.
 
 - Put locators and intent methods in the feature's page object under `{uiSources}`,
   extending the suite's shared base page where it has one.
-- Write only under the feature's slice, `{featureSpecs}/<feature>.md`, and `{uiSources}`. The slice is `{featureTests}/<feature>/`, or the spec's **Slice** folder when it is one of `{sharedTests}`. The hook denies anything else, including `{apiSources}`. In the feature spec, add the numbered title only: the hook denies a change to any `####` block.
+- Write only under the feature's slice and `{uiSources}`. The slice is `{featureTests}/<feature>/`, or the spec's **Slice** folder when it is one of `{sharedTests}`. The hook denies anything else, including `{apiSources}` and the feature spec: the spec judges your test, so you never edit it.
 - Put repeated strings and test IDs in the feature's constants, where the suite keeps them.
 - Action methods do not assert. Assertion methods begin with `expect`.
 - Add the test to the slice's UI spec file that owns the scenario (by default
@@ -138,8 +138,8 @@ Tags and integrations:
   add the smoke tag only when the plan says so.
 - Add whatever tags or annotations each skill listed in `{integrations}` requires for the target
   describe, with values justified by that skill and the suite convention.
-- Add the title to the numbered list under `## Scenarios`, preserving its smoke tag
-  and issue ID from `Covers:`. Keep the full design block under `## Planned`.
+- Use the block's title as the test title, without its id. That links the two; the spec needs
+  no edit.
 
 ## 4. Prove the test is meaningful
 
@@ -153,6 +153,11 @@ PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
 
 The run must fail and identify this scenario. If it still passes, stop: the test
 does not prove its planned behaviour. Restore the correct assertion.
+
+Run `{agentic} prove <feature> "<title>" --red` for this run, and
+`{agentic} prove <feature> "<title>" --green` for the repeat run below. They run the same test
+and record the result. Then run `{agentic} gate --base HEAD --evidence` and repair each
+`weaker` finding about your own change.
 
 Then run:
 

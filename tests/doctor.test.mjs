@@ -24,7 +24,9 @@ function readyRepo(config = {}) {
   spawnSync('git', ['init', '-q'], { cwd: repo });
   put(repo, '.gitignore', 'playwright/.auth/\n.agentic/\nnode_modules/\n');
   put(repo, 'node_modules/@playwright/test/package.json', { version: '1.65.1' });
-  put(repo, 'package.json', { scripts: { 'spec:check': 'x', typecheck: 'x', lint: 'x', 'mutation:audit': 'x' } });
+  put(repo, 'package.json', {
+    scripts: { 'spec:check': 'x', typecheck: 'x', lint: 'x', 'mutation:audit': 'x', agentic: 'x' },
+  });
   put(repo, 'playwright.config.ts', '');
   put(repo, '.mcp.json', { mcpServers: { 'playwright-test': { command: 'npx' } } });
   put(repo, 'AGENTS.md', '# Rules');

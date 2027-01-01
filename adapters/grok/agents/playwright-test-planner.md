@@ -44,7 +44,7 @@ and `references/handoff-contract.md` beside it. Do not search the file system fo
 ## Scope
 
 Write only under `{featureSpecs}/`. A `####` block under `## Planned` is the output.
-Do not add a numbered title. Do not write a test.
+Do not add a line under `## Scenarios`. Do not write a test or an approval.
 
 ## Handoff
 

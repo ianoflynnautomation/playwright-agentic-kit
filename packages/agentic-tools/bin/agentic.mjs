@@ -1,0 +1,639 @@
+#!/usr/bin/env node
+/**
+ * agentic: what the agents would otherwise have to work out, or claim, by themselves.
+ *
+ *   agentic status [feature] [--json]        where each planned scenario stands
+ *   agentic show <feature> <scenario>        one scenario block, without the rest of the spec
+ *   agentic approve <feature> <scenario>...  record that the user approved these scenarios
+ *   agentic revoke <feature> <id>...         remove their approval
+ *   agentic prove <feature> <scenario> --red | --green [--project <name>]
+ *                                            run the test and record the result as evidence
+ *   agentic gate --base <ref> [--strict] [--evidence] [--json]
+ *                                            does this change make the tests weaker?
+ *   agentic accept <finding> --base <ref> --reason "<why>"
+ *                                            let one 'weaker' finding through, on the record
+ *   agentic migrate [--write]                convert specs from the format before 3.0
+ *
+ * A <scenario> is an id such as UI-14, or its title in quotes.
+ *
+ * An approval is a hash of the scenario's title, Covers, oracle, steps and expected results, so
+ * editing any of them ends it. Approvals and accepted findings are in paths.approvals. The
+ * control is a code owner's review of that folder, not this command.
+ *
+ * The gate compares the working tree, committed or not, with the point where it left <ref>.
+ * --strict exits 1 when a finding is 'weaker' and not accepted. --evidence also checks that each
+ * new or changed test has a matching red and green run on this machine.
+ *
+ * prove --red: run it while the assertion is broken on purpose; the test must fail on that
+ * assertion. prove --green: run it after the repair; every repeat must pass.
+ *
+ * Exit codes: 0 done, 1 not proven or (--strict) weaker, 2 the command could not run.
+ */
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  appendFileSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+import { CONFIG_FILE, asDir, escapeRegExp, loadConfig } from '../lib/agentic-config.mjs';
+import { byLevel, compareChange } from '../lib/gate.mjs';
+import { findTests, scan } from '../lib/source.mjs';
+import {
+  contractHash,
+  formatApprovals,
+  migrateSpec,
+  normalise,
+  parseApprovals,
+  scenarioSets,
+  scenarioSlug,
+  specParser,
+} from '../lib/spec.mjs';
+
+const ROOT = process.cwd();
+const CODE = /\.[cm]?tsx?$/;
+
+function stop(message) {
+  console.error(`agentic: ${message}`);
+  process.exit(2);
+}
+
+const config = (() => {
+  try {
+    return loadConfig(ROOT).config;
+  } catch (error) {
+    return stop(error.message);
+  }
+})();
+const { paths, playwright } = config;
+const SPECS = asDir(paths.featureSpecs);
+const TESTS = asDir(paths.tests);
+const APPROVALS = asDir(paths.approvals);
+const { readSpec } = specParser({ tests: paths.tests, requirementId: config.specCheck.requirementId });
+
+const isFile = rel => {
+  const stat = lstatSync(path.join(ROOT, rel), { throwIfNoEntry: false });
+  return stat?.isFile() ?? false;
+};
+const read = rel => readFileSync(path.join(ROOT, rel), 'utf8');
+
+function walk(rel) {
+  const abs = path.join(ROOT, rel);
+  if (!existsSync(abs)) return [];
+  return readdirSync(abs, { withFileTypes: true }).flatMap(entry => {
+    if (entry.name === 'node_modules') return [];
+    const child = `${asDir(rel)}${entry.name}`;
+    if (entry.isDirectory()) return walk(child);
+    return entry.isFile() ? [child] : [];
+  });
+}
+
+const specFiles = () =>
+  existsSync(path.join(ROOT, SPECS))
+    ? readdirSync(path.join(ROOT, SPECS))
+        .filter(name => name.endsWith('.md'))
+        .map(name => `${SPECS}${name}`)
+    : stop(`no ${SPECS} folder`);
+
+const approvalsFile = feature => `${APPROVALS}${feature}.json`;
+
+function readApprovals(feature, text) {
+  if (text === null) return {};
+  try {
+    return parseApprovals(text);
+  } catch (error) {
+    return stop(`${approvalsFile(feature)} cannot be read: ${error.message}`);
+  }
+}
+const approvalsNow = feature =>
+  readApprovals(feature, isFile(approvalsFile(feature)) ? read(approvalsFile(feature)) : null);
+
+function write(file, text) {
+  mkdirSync(path.dirname(path.join(ROOT, file)), { recursive: true });
+  writeFileSync(path.join(ROOT, file), text);
+}
+
+function featureSpec(feature) {
+  const file = `${SPECS}${feature}.md`;
+  if (!/^[\w.-]+$/.test(feature) || !isFile(file)) stop(`no spec file ${file}`);
+  return { file, feature, approvals: approvalsNow(feature), ...readSpec(read(file)) };
+}
+
+function sliceTests(spec) {
+  const slice = spec.slice ?? `${asDir(paths.featureTests)}${spec.feature}/`;
+  const files = isFile(slice) ? [slice] : walk(slice).filter(file => /\.spec\.[cm]?tsx?$/.test(file));
+  return files.flatMap(file => findTests(scan(read(file))).map(test => ({ ...test, file })));
+}
+
+/** The one item with this id or title, or else the one whose title contains the text. */
+function pick(items, wanted, what) {
+  const byId = items.find(item => item.id && item.id === wanted);
+  if (byId) return byId;
+  const key = normalise(wanted);
+  const exact = items.filter(item => normalise(item.title) === key);
+  const found = exact.length > 0 ? exact : items.filter(item => normalise(item.title).includes(key));
+  if (found.length === 1) return found[0];
+  if (found.length === 0) return null;
+  return stop(`${found.length} ${what} match "${wanted}":\n${found.map(item => `  - ${item.title}`).join('\n')}`);
+}
+
+// --- status and show ---
+
+function status(features, json) {
+  const records = features.map(feature => {
+    const spec = featureSpec(feature);
+    return {
+      feature,
+      spec: spec.file,
+      slice: spec.slice,
+      scenarios: scenarioSets(spec, sliceTests(spec), spec.approvals),
+    };
+  });
+  if (json) return console.log(JSON.stringify({ version: 1, features: records }, null, 2));
+  for (const { spec, scenarios } of records) {
+    console.log(spec);
+    for (const set of ['approved', 'changed', 'proposed', 'incomplete', 'skipped', 'implemented']) {
+      const rows = scenarios.filter(row => row.set === set);
+      if (rows.length === 0) continue;
+      console.log(`  ${set}: ${rows.length}`);
+      // The implemented ones are usually most of the file, so only the odd ones are named.
+      for (const row of rows.filter(item => set !== 'implemented' || item.reason)) {
+        const note = [row.layer, row.covers, row.reason].filter(Boolean).join(' · ');
+        console.log(`    - ${row.id ? `${row.id} ` : ''}${row.title}${note ? ` (${note})` : ''}`);
+      }
+    }
+  }
+}
+
+function show(feature, title) {
+  const spec = featureSpec(feature);
+  const block = pick(spec.blocks, title, 'scenarios');
+  if (!block) stop(`no planned scenario in ${spec.file} matches "${title}"`);
+  const [row] = scenarioSets({ ...spec, blocks: [block] }, sliceTests(spec), spec.approvals);
+  console.log(
+    `${spec.file}:${block.line} · ${row.set} · approval: ${row.approval}${row.test ? ` · ${row.test}` : ''}\n\n${block.text}`,
+  );
+}
+
+// --- approvals ---
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+function approve(feature, wanted) {
+  const spec = featureSpec(feature);
+  const rows = scenarioSets(spec, sliceTests(spec), spec.approvals);
+  // Every name is checked before anything is written, so a typo approves nothing.
+  const chosen = wanted.map(name => {
+    const block = pick(spec.blocks, name, 'scenarios') ?? stop(`no planned scenario in ${spec.file} matches "${name}"`);
+    const row = rows[spec.blocks.indexOf(block)];
+    if (!block.id) stop(`"${block.title}" has no id; run agentic migrate`);
+    if (['incomplete', 'skipped'].includes(row.set)) stop(`${block.id} cannot be approved: ${row.reason}`);
+    return block;
+  });
+  const records = { ...spec.approvals };
+  for (const block of chosen) {
+    const hash = contractHash(block);
+    const same = records[block.id]?.hash === hash && !records[block.id].migrated;
+    if (!same) records[block.id] = { hash, at: today() };
+    console.log(`${same ? 'already approved' : 'approved'}: ${block.id} ${block.title}`);
+  }
+  write(approvalsFile(feature), formatApprovals(feature, records));
+}
+
+function revoke(feature, ids) {
+  // The spec may already be gone, so only the records are read.
+  if (!/^[\w.-]+$/.test(feature)) stop('the feature name is not valid');
+  const records = { ...approvalsNow(feature) };
+  for (const id of ids) if (!records[id]) stop(`${approvalsFile(feature)} has no approval for ${id}`);
+  for (const id of ids) delete records[id];
+  if (Object.keys(records).length > 0) write(approvalsFile(feature), formatApprovals(feature, records));
+  else rmSync(path.join(ROOT, approvalsFile(feature)));
+  console.log(`revoked: ${ids.join(', ')}`);
+}
+
+function migrate(save) {
+  let changed = 0;
+  for (const file of specFiles()) {
+    const feature = path.basename(file, '.md');
+    const before = read(file);
+    const spec = featureSpec(feature);
+    const tested = new Set(sliceTests(spec).map(test => normalise(test.title)));
+    const isTested = title => tested.has(normalise(title));
+    const { md, records } = migrateSpec(before, { readSpec, isTested, at: today() });
+    const added = Object.fromEntries(Object.entries(records).filter(([id]) => !spec.approvals[id]));
+    if (md === before && Object.keys(added).length === 0) continue;
+    changed += 1;
+    console.log(`${file}: ${readSpec(md).blocks.length} scenario blocks, ${Object.keys(added).length} approvals`);
+    if (!save) continue;
+    write(file, md);
+    if (Object.keys(added).length > 0) {
+      write(approvalsFile(feature), formatApprovals(feature, { ...added, ...spec.approvals }));
+    }
+  }
+  if (changed === 0) console.log('agentic migrate: every spec is in the current format.');
+  else if (!save) console.log('\nNothing was written. Run it again with --write.');
+  else {
+    console.log(
+      `\nScenarios that were approved or already have a test now have an approval marked "migrated".\n` +
+        `Nobody reviewed them one by one: review the files in ${APPROVALS} before you commit them.`,
+    );
+  }
+}
+
+// --- prove ---
+
+const evidenceFile = (feature, title) => `${asDir(paths.evidence)}${feature}/${scenarioSlug(title)}.json`;
+
+function readEvidence(file) {
+  try {
+    return JSON.parse(read(file));
+  } catch {
+    return null;
+  }
+}
+
+/** One hash of all test code, so a red run can be told apart from the green one. */
+function codeHash() {
+  const hash = createHash('sha256');
+  const roots = [...new Set([paths.tests, paths.uiSources, paths.apiSources])];
+  for (const file of roots
+    .flatMap(walk)
+    .filter(name => CODE.test(name))
+    .sort())
+    hash.update(`${file}\0${read(file)}\0`);
+  return hash.digest('hex').slice(0, 16);
+}
+
+const plain = text => text.replace(/\u001b\[[0-9;]*m/g, '');
+
+function runTest({ file, title }, { project, repeat }) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'agentic-prove-'));
+  const report = path.join(dir, 'report.json');
+  const isApi = /\.api\./.test(path.basename(file));
+  const pattern = title
+    .split(/\$\{[^}]*\}/)
+    .map(escapeRegExp)
+    .join('.*');
+  // The API config's projects are the suite's own, so only a UI run has a default.
+  const target = project ?? (isApi ? null : playwright.testProject);
+  const args = [
+    ...['playwright', 'test', '-c', isApi ? playwright.apiConfig : playwright.uiConfig, escapeRegExp(file)],
+    ...(target ? [`--project=${target}`] : []),
+    ...['-g', pattern, '--reporter=json', '--retries=0', '--max-failures=0', `--repeat-each=${repeat}`],
+  ];
+  try {
+    const run = spawnSync('npx', args, {
+      cwd: ROOT,
+      env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_NAME: report, PLAYWRIGHT_HTML_OPEN: 'never' },
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    if (run.error) stop(`could not start Playwright: ${run.error.message}`);
+    if (!existsSync(report)) stop('Playwright wrote no report; run the test by itself to see why');
+    const json = JSON.parse(readFileSync(report, 'utf8'));
+    const title_ = new RegExp(`^${pattern}$`);
+    const results = [];
+    const visit = suite => {
+      for (const spec of suite.specs ?? []) {
+        if (!title_.test(spec.title)) continue;
+        for (const item of spec.tests ?? []) results.push({ status: item.status, last: item.results?.at(-1) });
+      }
+      for (const child of suite.suites ?? []) visit(child);
+    };
+    for (const suite of json.suites ?? []) visit(suite);
+    if (results.length === 0) {
+      const why = json.errors?.[0]?.message;
+      stop(`the test did not run${why ? `: ${plain(why).split('\n')[0]}` : '; check the title, file and project'}`);
+    }
+    return { results, project: target };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** The title of the innermost `test.step` that failed. */
+function failingStep(steps = []) {
+  const failed = steps.find(step => step.error);
+  return failed ? (failingStep(failed.steps) ?? failed.title) : null;
+}
+
+function prove(feature, title, { red, project }) {
+  const spec = featureSpec(feature);
+  const named = spec.blocks.find(item => item.id === title)?.title ?? title;
+  const test = pick(sliceTests(spec), named, 'tests');
+  if (!test) stop(`no test in ${spec.slice ?? 'the slice'} matches "${title}"`);
+  const block = spec.blocks.find(item => normalise(item.title) === normalise(test.title));
+  const file = evidenceFile(feature, test.title);
+  const repeat = red ? 1 : config.project.repeatEach;
+  const before = { testHash: test.hash, codeHash: codeHash(), mutant: process.env.PW_MUTANT || null };
+  const { results, project: ran } = runTest(test, { project, repeat });
+  if (codeHash() !== before.codeHash) stop('the test code changed during the run; run it again');
+  const at = new Date().toISOString();
+  const refuse = why => {
+    console.log(`NOT PROVEN (${red ? 'red' : 'green'}): ${test.title}\n  ${why}`);
+    process.exit(1);
+  };
+  const save = evidence => {
+    write(file, `${JSON.stringify(evidence, null, 2)}\n`);
+  };
+  const base = { version: 1, feature, title: test.title, file: test.file };
+
+  if (red) {
+    const failed = results.find(item => item.status === 'unexpected');
+    if (!failed) refuse('the test passed, so it does not notice the broken assertion');
+    const error = plain(failed.last?.error?.message ?? failed.last?.errors?.[0]?.message ?? '');
+    const step = failingStep(failed.last?.steps);
+    if (!/\bexpect\b|\bExpected\b/.test(error)) {
+      refuse(`it failed, but not on an assertion: ${error.split('\n')[0] || 'no error message'}`);
+    }
+    const expected = block?.expected.map(normalise) ?? [];
+    if (
+      config.specCheck.stepAgreement === 'strict' &&
+      expected.length > 0 &&
+      !(step && expected.includes(normalise(step)))
+    ) {
+      refuse(`it failed in "${step ?? 'no step'}", which is not one of the scenario's expected results`);
+    }
+    const first = error.split('\n')[0];
+    save({ ...base, red: { at, project: ran, ...before, step, error: first } });
+    console.log(`RED: ${test.title}\n  failed in "${step ?? test.title}": ${first}\n  ${file}`);
+    return;
+  }
+
+  const passed = results.filter(item => item.status === 'expected').length;
+  if (passed < results.length || passed < repeat)
+    refuse(`${passed} of ${results.length} runs passed; ${repeat} needed`);
+  if (before.mutant) refuse('PW_MUTANT is set, so this run read corrupted data');
+  const previous = readEvidence(file);
+  const evidence = { ...base, red: previous?.red ?? null, green: { at, project: ran, ...before, repeat, passed } };
+  save(evidence);
+  console.log(`GREEN: ${test.title}\n  ${passed} of ${passed} runs passed\n  ${file}`);
+  const gap = evidenceProblem(evidence, test);
+  if (gap) refuse(gap);
+}
+
+/** Why recorded evidence does not prove this version of the test, or null. */
+function evidenceProblem(evidence, test) {
+  if (!evidence?.green) return 'no green run is recorded (agentic prove --green)';
+  if (evidence.green.testHash !== test.hash) return 'the test changed after its green run';
+  if (evidence.green.passed < config.project.repeatEach) return `fewer than ${config.project.repeatEach} passing runs`;
+  if (!evidence.red) return 'no red run is recorded (agentic prove --red)';
+  if (!evidence.red.mutant && evidence.red.codeHash === evidence.green.codeHash) {
+    return 'the same code failed and then passed, so the red run does not show what it proves';
+  }
+  return null;
+}
+
+// --- gate ---
+
+function git(args, { optional = false } = {}) {
+  const run = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  if (run.status === 0) return run.stdout;
+  return optional ? null : stop(`git ${args[0]} failed: ${run.stderr?.trim() || run.error?.message}`);
+}
+
+function changedFiles(base) {
+  const commit = git(['rev-parse', '--verify', '--quiet', '--end-of-options', `${base}^{commit}`], { optional: true });
+  if (!commit) stop(`'${base}' is not a commit here. In CI, check out the full history (fetch-depth: 0).`);
+  const fork = git(['merge-base', commit.trim(), 'HEAD'], { optional: true })?.trim();
+  if (!fork) stop(`no common history with '${base}'. In CI, check out the full history (fetch-depth: 0).`);
+  // Paths are relative to this folder, which need not be the top of the repository.
+  const fields = git(['diff', '--relative', '--name-status', '-z', '-M', fork, '--']).split('\0').filter(Boolean);
+  const changes = [];
+  while (fields.length > 0) {
+    const kind = fields.shift();
+    const from = fields.shift();
+    const to = /^[RC]/.test(kind) ? fields.shift() : from;
+    changes.push({ from: kind === 'A' ? null : from, to: kind === 'D' ? null : to });
+  }
+  for (const file of git(['ls-files', '--others', '--exclude-standard', '-z']).split('\0').filter(Boolean)) {
+    changes.push({ from: null, to: file });
+  }
+  const old = file => (file ? git(['show', `${fork}:./${file}`], { optional: true }) : null);
+  return {
+    old,
+    changes: changes.map(({ from, to }) => ({
+      from,
+      path: to ?? from,
+      before: () => old(from),
+      after: () => (to && isFile(to) ? read(to) : null),
+    })),
+  };
+}
+
+const escapeData = text => text.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+const escapeProperty = text => escapeData(text).replace(/:/g, '%3A').replace(/,/g, '%2C');
+const cell = text =>
+  text
+    .replace(/\s+/g, ' ')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/([\\|`*_[\]@])/g, '\\$1');
+
+function reportToGitHub(findings, heading) {
+  // GitHub shows ten warnings a step, so the worst come first and the summary has them all.
+  for (const { rule, level, file, line, message } of findings) {
+    const at = `file=${escapeProperty(file)}${line ? `,line=${line}` : ''}`;
+    console.log(
+      `::${level === 'weaker' ? 'warning' : 'notice'} ${at},title=${escapeProperty(rule)}::${escapeData(message)}`,
+    );
+  }
+  if (!process.env.GITHUB_STEP_SUMMARY) return;
+  const rows = findings.map(
+    item =>
+      `| ${item.level} | ${item.rule} | ${cell(item.file)}${item.line ? `:${item.line}` : ''} | ${cell(item.message)} |`,
+  );
+  const table = rows.length > 0 ? ['', '| Level | Rule | Where | What |', '| --- | --- | --- | --- |', ...rows] : [];
+  appendFileSync(process.env.GITHUB_STEP_SUMMARY, ['## Test integrity', '', heading, ...table, ''].join('\n'));
+}
+
+/** The parts of the config that decide what the gate and spec:check look at. */
+function gateSettings(text) {
+  try {
+    const { paths: folders, gate: rules, specCheck, project } = JSON.parse(text);
+    return { paths: folders, gate: rules, specCheck, repeatEach: project?.repeatEach };
+  } catch {
+    return {};
+  }
+}
+
+const findingId = ({ rule, file, message }) =>
+  createHash('sha256').update(`${rule}\0${file}\0${message}`).digest('hex').slice(0, 8);
+
+const acceptedFile = id => `${APPROVALS}accepted/${id}.json`;
+
+function runGate({ base, evidence }) {
+  const ignored = file => config.specCheck.unclaimedTests.some(prefix => file.startsWith(prefix));
+  const roots = [TESTS, asDir(paths.uiSources), asDir(paths.apiSources)];
+  const isConfig = file => /^[^/]*config[^/]*\.[cm]?[jt]s$/.test(file);
+  const inScope = file =>
+    isConfig(file) || (CODE.test(file) && roots.some(root => file.startsWith(root)) && !ignored(file));
+  const isSpec = file => file.startsWith(SPECS) && file.endsWith('.md') && !file.slice(SPECS.length).includes('/');
+
+  const { changes, old } = changedFiles(base);
+  const files = changes
+    .filter(change => inScope(change.path))
+    .map(change => ({ path: change.path, before: change.before(), after: change.after() }));
+  const isApprovals = file => file.startsWith(APPROVALS) && /^[^/]+\.json$/.test(file.slice(APPROVALS.length));
+  const features = new Set(
+    changes
+      .flatMap(change => [change.path, change.from])
+      .filter(file => file && (isSpec(file) || isApprovals(file)))
+      .map(file => path.basename(file, path.extname(file))),
+  );
+  const specs = { before: [], after: [] };
+  for (const feature of features) {
+    const file = `${SPECS}${feature}.md`;
+    const records = approvalsFile(feature);
+    const was = old(file);
+    const common = { file, feature, approvalsFile: records };
+    if (was !== null)
+      specs.before.push({ ...common, approvals: readApprovals(feature, old(records)), ...readSpec(was) });
+    if (isFile(file)) specs.after.push({ ...common, ...featureSpec(feature) });
+  }
+  const { findings, tests } = compareChange({
+    files,
+    specs,
+    allSpecs: specFiles().map(file => featureSpec(path.basename(file, '.md'))),
+    helper: config.gate.assertionHelper,
+    isData: file => file.startsWith(TESTS) && !/\.(?:spec|test|config)\.[cm]?tsx?$/.test(file),
+  });
+
+  if (evidence) {
+    for (const test of tests) {
+      const named = /^\/\/ spec: (\S+)/.exec(read(test.file))?.[1] ?? '';
+      const why = evidenceProblem(readEvidence(evidenceFile(path.basename(named, '.md'), test.title)), test);
+      if (why) {
+        findings.push({
+          rule: 'not-proven',
+          level: 'weaker',
+          file: test.file,
+          line: test.line,
+          message: `"${test.title}": ${why}`,
+        });
+      }
+    }
+  }
+
+  const configChange = changes.find(change => change.from === CONFIG_FILE);
+  const was = gateSettings(configChange?.before() ?? '');
+  const now = gateSettings(configChange?.after() ?? '');
+  // No settings before means the config is new, so there is nothing to compare.
+  const edited = Object.keys(was).filter(key => JSON.stringify(was[key]) !== JSON.stringify(now[key]));
+  if (edited.length > 0) {
+    const message = `changes what the checks look at: ${edited.join(', ')}`;
+    findings.push({ rule: 'gate-config-changed', level: 'weaker', file: CONFIG_FILE, line: null, message });
+  }
+
+  // An acceptance counts only in the change that adds it, so the next weakening needs its own.
+  const accepted = new Set(changes.filter(change => change.after() !== null).map(change => change.path));
+  for (const item of findings) {
+    item.id = findingId(item);
+    if (item.level === 'weaker' && accepted.has(acceptedFile(item.id))) item.level = 'accepted';
+  }
+  findings.sort(byLevel);
+  const scope = `${files.length} test file${files.length === 1 ? '' : 's'} and ${features.size} spec${features.size === 1 ? '' : 's'} changed since ${base}`;
+  return { findings, scope };
+}
+
+function accept(id, { base, reason }) {
+  const { findings } = runGate({ base, evidence: false });
+  const found = findings.find(item => item.id === id);
+  if (!found) stop(`the gate reports no finding ${id} against ${base}`);
+  if (found.level !== 'weaker') stop(`${id} does not need to be accepted (${found.level})`);
+  const { rule, file, message } = found;
+  write(acceptedFile(id), `${JSON.stringify({ version: 1, rule, file, message, reason, at: today() }, null, 2)}\n`);
+  console.log(`accepted: ${rule} ${file}\n  ${message}\n  ${acceptedFile(id)}`);
+}
+
+function gate({ base, evidence, strict, json }) {
+  const { findings, scope } = runGate({ base, evidence });
+  const weaker = findings.filter(item => item.level === 'weaker').length;
+  const accepted = findings.filter(item => item.level === 'accepted').length;
+  const review = findings.length - weaker - accepted;
+  const heading = `${weaker} weaker, ${review} to review${accepted ? `, ${accepted} accepted` : ''} (${scope}).`;
+  if (json) console.log(JSON.stringify({ version: 1, base, weaker, findings }, null, 2));
+  else {
+    for (const item of findings) {
+      console.log(
+        `${item.level.padEnd(8)} ${item.rule} [${item.id}]  ${item.file}${item.line ? `:${item.line}` : ''}\n         ${item.message}`,
+      );
+    }
+    console.log(`${findings.length > 0 ? '\n' : ''}agentic gate: ${heading}`);
+    if (process.env.GITHUB_ACTIONS === 'true') reportToGitHub(findings, heading);
+  }
+  if (strict && weaker > 0) {
+    if (!json) {
+      console.log(
+        `\nRestore what was weakened. When the change is right, a person accepts it:\n` +
+          `  agentic accept <id> --base ${base} --reason "<why>"`,
+      );
+    }
+    process.exitCode = 1;
+  }
+}
+
+// --- command line ---
+
+const USAGE = `usage:
+  agentic status [feature] [--json]
+  agentic show <feature> <scenario>
+  agentic approve <feature> <scenario>...
+  agentic revoke <feature> <id>...
+  agentic prove <feature> <scenario> --red | --green [--project <name>]
+  agentic gate --base <ref> [--strict] [--evidence] [--json]
+  agentic accept <finding> --base <ref> --reason "<why>"
+  agentic migrate [--write]
+A scenario is an id such as UI-14, or its title in quotes.`;
+
+const { values, positionals } = (() => {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        json: { type: 'boolean', default: false },
+        red: { type: 'boolean', default: false },
+        green: { type: 'boolean', default: false },
+        project: { type: 'string' },
+        base: { type: 'string' },
+        evidence: { type: 'boolean', default: false },
+        strict: { type: 'boolean', default: false },
+        reason: { type: 'string' },
+        write: { type: 'boolean', default: false },
+      },
+    });
+  } catch (error) {
+    return stop(`${error.message}\n${USAGE}`);
+  }
+})();
+const [command, feature, ...names] = positionals;
+const [title] = names;
+if (names.length > 1 && !['approve', 'revoke'].includes(command)) stop(`put the title in quotes\n${USAGE}`);
+
+if (command === 'status' && !title) {
+  status(feature ? [feature] : specFiles().map(file => path.basename(file, '.md')), values.json);
+} else if (command === 'show' && title) {
+  show(feature, title);
+} else if (command === 'approve' && title) {
+  approve(feature, names);
+} else if (command === 'revoke' && title) {
+  revoke(feature, names);
+} else if (command === 'prove' && title && values.red !== values.green) {
+  prove(feature, title, values);
+} else if (command === 'gate' && values.base && !feature) {
+  gate(values);
+} else if (command === 'accept' && feature && !title && values.base && values.reason?.trim()) {
+  accept(feature, values);
+} else if (command === 'migrate' && !feature) {
+  migrate(values.write);
+} else {
+  stop(`unknown or incomplete command\n${USAGE}`);
+}

@@ -1,5 +1,39 @@
 # Changelog
 
+## 3.0.0 (unreleased)
+
+Makes approval a record that can be checked, and lets a merge check block a weaker test. The spec
+format changes: follow [Move a suite from 2.x to 3.0](docs/migrate-to-3.md). Every command keeps its
+name and its steps, the `/test-*` phases included.
+
+### Breaking
+
+- **Scenarios have ids:** `UI-14 · title` instead of a numbered title. An id never changes and is never
+  reused. Tests still use the title alone.
+- **Approval is a record, not a line in the spec.** `agentic approve` writes a hash of the scenario to
+  `paths.approvals`. An edit to the title, `Covers`, oracle, steps or expected results ends it.
+  `Status: approved` has no effect, and `spec:check` asks for the migration when it finds one.
+- **`spec:check` fails** when a scenario that has a test has no approval or was edited since, when an id
+  is missing or used twice, and when an approval has no scenario.
+- **The generator and the API tester cannot write feature specs.** A scenario with a block needs no
+  line under `## Scenarios` any more.
+- **`commands.agentic` is required** and defaults to `npm run agentic --`.
+- Nobody may edit `paths.approvals` by hand in a session, and no scoped agent may run `approve`,
+  `revoke`, `accept` or `migrate`.
+
+### Added
+
+- **`agentic gate --base <ref>`** compares a change with its base and reports removed or loosened
+  assertions, skips, added retries, raised timeouts, tests that assert nothing or that nobody
+  approved, removed tests, edited approved scenarios and changes to the gate's own settings. In GitHub
+  Actions it writes annotations and a job summary. `--strict` fails on a `weaker` finding.
+- **`agentic accept`** lets one `weaker` finding through with a reason, in that change only.
+- **`agentic approve`, `revoke` and `migrate`.**
+- **`agentic prove`** runs one test and records the red or green run. A red run counts only when an
+  assertion failed in one of the scenario's expected results. `gate --evidence` checks the records.
+- **`agentic status`** and **`agentic show`** say where each scenario stands, and print one block.
+- Config keys with defaults: `paths.approvals`, `paths.evidence`, `gate.assertionHelper`.
+
 ## 2.0.0 (2027-01-01)
 
 Closes gaps where a rule was only an instruction. No command changed: `/cover-spec` and the

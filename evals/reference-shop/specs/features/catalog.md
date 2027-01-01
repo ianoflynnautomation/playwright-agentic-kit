@@ -12,16 +12,16 @@ A shopper browses the product range and sees what each product costs today.
 
 | Criterion | Owned by   |
 | --------- | ---------- |
-| `#1`      | UI 1       |
-| `#2`      | UI 2       |
+| `#1`      | UI-1       |
+| `#2`      | UI-2       |
 | `#3`      | not tested |
 
 ## Scenarios
 
 ### UI
 
-1. shopper should see every product when opening the catalogue (`@smoke`) · `#1`
-2. shopper should see the sale price when a product is discounted · `#2`
+- UI-1 · shopper should see every product when opening the catalogue (`@smoke`) · `#1`
+- UI-2 · shopper should see the sale price when a product is discounted · `#2`
 
 ## Constraints
 
@@ -30,7 +30,7 @@ A shopper browses the product range and sees what each product costs today.
 
 ## Planned
 
-#### shopper should see every product when opening the catalogue
+#### UI-1 · shopper should see every product when opening the catalogue
 
 - Covers: `#1`
 - Oracle: the product count on the published product sheet.
@@ -40,7 +40,7 @@ A shopper browses the product range and sees what each product costs today.
   - Then every product in the range is listed
 - Why: an empty or partial catalogue loses every sale.
 
-#### shopper should see the sale price when a product is discounted
+#### UI-2 · shopper should see the sale price when a product is discounted
 
 - Covers: `#2`
 - Oracle: the sale price on the published product sheet (list price less the discount).

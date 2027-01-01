@@ -14,8 +14,10 @@ Copy a template, fill it, and delete the HTML comments. The agents read these fi
 
 A feature spec is the visitor-observable behaviour and the index of the tests that prove it.
 
-- The numbered titles under `## Scenarios` are the Playwright `test()` titles. A title is listed only when its test exists, in that same change.
-- A `####` block under `## Planned` with no numbered title is work not yet done. Keep the block after the test exists. The healer and the reviewer read it.
+- Every scenario has an id and a title: `UI-14 · shopper should pay`. The id never changes and is never reused, so a withdrawn scenario keeps its line (`- UI-9 withdrawn YYYY-MM-DD: "title" (why)`). The prefix is usually the layer.
+- The title, without the id, is the Playwright `test()` title. That links the two.
+- A `####` block under `## Planned` with no test is work not yet done. Keep the block after the test exists. The healer and the reviewer read it.
+- A line under `## Scenarios` (`- UI-14 · title · #142`) is an optional index entry. List a title only when its test exists.
 - `Covers:` is the requirement issue (`#142` in your requirements tracker), or `none` with the reason. The epic (`&<n>`) stays on the **Requirements** line. Never cite an epic, and never invent an id.
 - `Oracle:` says where the expected value comes from, independently of the app. The seeded record, a rule in the app spec, or a fixed mock body. A calculation shared with the app is not an oracle. For example, if the app multiplies a per-day price by the number of days and still labels it per day, a mapper that does the same multiplication passes too.
 - `Steps:` are the actions. `Expected results:` are the observations, one per bullet. Word them as the repository's scenario-style skill (`practices.scenarioStyle`) says; the examples here use Given/When/Then. With `specCheck.stepAgreement` `strict`, each line is one `test.step`. Three to six steps.
@@ -27,7 +29,7 @@ Issue numbers in a new spec may be placeholders until the issues exist. Replace 
 ## A filled block
 
 ```markdown
-#### visitor should find a product by part of its name
+#### UI-3 · visitor should find a product by part of its name
 
 - Covers: `#142`
 - Oracle: the seeded product's name. The search term is that product's seeded partial name.
@@ -45,15 +47,15 @@ Test design: UI · <tags> · `SEEDED_*_PARTIAL_NAME` · not mocked · default se
 
 ```text
 exploration report (candidate)  ──┐
-Requirement issue               ──┼──▶  ## Planned block  ──▶  numbered title + test
+Requirement issue               ──┼──▶  ## Planned block  ──▶  approval  ──▶  test
 risk the planner found          ──┘           │
                                               ├──▶  ## Held (product question open)
                                               └──▶  ## Rejected (with the reason)
 ```
 
-- **Planned.** The block exists. The title is not in the numbered list. The planner writes this and stops.
-- **Approved.** The block has `- Status: approved` as its last bullet. `/cover-spec` writes that line when the user accepts the scenario. `/resume-spec` implements approved blocks that still have no numbered title and no test. A block with no `Status:` line is still only proposed.
-- **Implemented.** The generator, the API tester, or you add the test and the numbered title together. The block stays.
+- **Planned.** The block exists, with no approval. The planner writes this and stops.
+- **Approved.** `{agentic} approve` recorded a hash of the title, `Covers:`, oracle, steps and expected results in `paths.approvals`. `/cover-spec` and `/test-tasks` run it when the user accepts the scenario. Editing any of those parts ends the approval; editing `Why:` or `Test design:` does not. `/resume-spec` implements approved blocks that still have no test.
+- **Implemented.** The generator, the API tester, or you add the test. The block stays.
 - **Held.** A product decision is required. Name the question and the owner. Do not implement it.
 - **Rejected.** Say why, so the next planner does not propose it again.
 
@@ -63,12 +65,15 @@ That is the life of one block. The full loop (plan, approve, implement, review) 
 
 `{specCheck}` (run it in pre-commit and CI) fails when:
 
-- a numbered title and a `test()` title differ, a `*.spec.ts` has no spec, or `// spec:` names the wrong file
+- a `test()` title is in no spec, a title under `## Scenarios` has no test, a `*.spec.ts` has no spec, or `// spec:` names the wrong file
 - a `####` block has no `Covers:` or `Oracle:`, or `Covers:` is not an issue id (`#142`) or `none`
 - an expected result is a visitor action (`goes`, `searches`, `filters`, `chooses`, and the same class of verb)
 - a block and a test both exist and their step titles differ
+- a scenario has no id, two scenarios share one, or a scenario has one id in the list and another on its block
+- a block that has a test has no approval, or was edited after it was approved
+- an approval has no block
 
-A numbered scenario with no block is grandfathered. New scenarios get a block first. The reviewer rejects a changed test that has no block.
+A listed scenario with no block is grandfathered. New scenarios get a block first. The reviewer rejects a changed test that has no block.
 
 The reviewer, not the script, judges oracle quality, declarative wording, and whether the scenario belongs in `{acceptanceTier}`. A lower-tier rule is a recommendation for `{appRepository}`.
 
@@ -76,7 +81,7 @@ The reviewer, not the script, judges oracle quality, declarative wording, and wh
 
 When `specCheck.coverage` is a repo-relative path, `{specCheck}` writes that JSON file on every run, including a run that exits 1. The default is `null`, which writes nothing. `--coverage <path>` overrides the config. `--no-coverage` skips the write. `--feature` filters the problem report only: the file still lists every feature, so one feature does not replace the map. The file is `JSON.stringify` output. Ignore that path in the repository's formatter so a later format run does not rewrite it.
 
-Version 1. Each feature lists the rows of its `## Coverage` table, the scenarios that cite each requirement (a numbered `· #id` note, or a block `Covers:`), and the test file when a `test()` uses that title. A row whose "Owned by" cell names the app repository (`App repo` or `application repository`) is recorded and is not a gap. A block with `Covers: none` is recorded under `none` and is not a requirement with no scenario.
+Version 1. Each feature lists the rows of its `## Coverage` table, the scenarios that cite each requirement (a listed `· #id` note, or a block `Covers:`), and the test file when a `test()` uses that title. A row whose "Owned by" cell names the app repository (`App repo` or `application repository`) is recorded and is not a gap. A block with `Covers: none` is recorded under `none` and is not a requirement with no scenario.
 
 Gaps in the file:
 
@@ -84,7 +89,7 @@ Gaps in the file:
 - `scenario-without-test`: a scenario has no `test()` yet. The state is `planned`, `approved`, or `numbered-without-test`.
 - `test-without-scenario`: a `test()` title is not a scenario.
 
-A scenario with no test is a gap in the file. It does not, by itself, make `{specCheck}` fail. A numbered title with no test still fails the check, as before.
+A scenario with no test is a gap in the file. It does not, by itself, make `{specCheck}` fail. A listed title with no test still fails the check.
 
 ## Rules that keep a spec honest
 

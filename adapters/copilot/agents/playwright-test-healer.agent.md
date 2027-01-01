@@ -133,6 +133,9 @@ PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
   <spec> --project=<project> -g "<title>" --repeat-each=<project.repeatEach>
 ```
 
+Run `{agentic} gate --base HEAD`. Undo each `weaker` finding your repair
+caused.
+
 Also rerun other tests that use a changed page-object method. Do not add
 `test.fixme`, `test.skip`, `@quarantine`, `waitForTimeout`, `networkidle`,
 `force: true`, raised timeouts or extra retries. Do not loosen an assertion or change an

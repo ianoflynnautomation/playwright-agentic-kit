@@ -11,6 +11,8 @@ export const DEFAULTS = Object.freeze({
   paths: {
     featureSpecs: 'specs/features',
     featureTasks: 'specs/tasks',
+    // Who approved which scenario, as content hashes. Put this folder under CODEOWNERS.
+    approvals: 'specs/approvals',
     specTemplates: 'specs/templates',
     explorationReports: 'specs/exploration',
     mutationReports: 'specs/mutation',
@@ -21,6 +23,8 @@ export const DEFAULTS = Object.freeze({
     authState: 'playwright/.auth',
     // Not under .claude/: Claude Code never auto-approves a write there.
     workflowLedger: '.agentic/state.md',
+    // Red and green runs recorded by `agentic prove`, one file per scenario.
+    evidence: '.agentic/evidence',
     uiSources: 'src/ui',
     apiSources: 'src/api',
     // Test folders outside featureTests that hold cross-cutting slices (layout, accessibility).
@@ -38,6 +42,8 @@ export const DEFAULTS = Object.freeze({
     typecheck: 'npm run typecheck',
     lint: 'npm run lint',
     mutationAudit: 'npm run mutation:audit',
+    // The `agentic` tool, up to its subcommand.
+    agentic: 'npm run agentic --',
   },
   specCheck: {
     unclaimedTests: [],
@@ -49,6 +55,10 @@ export const DEFAULTS = Object.freeze({
     actors: ['visitor', 'client'],
     // 'strict': a block's steps and expected results equal its test's test.step titles. 'off': titles only.
     stepAgreement: 'strict',
+  },
+  gate: {
+    // A RegExp source: a call whose name matches is an assertion, like `basketPage.expectTotal()`.
+    assertionHelper: '(?:expect|assert|verify)[A-Z]\\w*',
   },
   // Practice skills the agents consult; the kit names no style. Null: the agents' neutral defaults.
   practices: {
@@ -129,6 +139,12 @@ function validate(config) {
     throw new Error('specCheck.actors must be an array of names');
   }
   if (!['strict', 'off'].includes(stepAgreement)) throw new Error("specCheck.stepAgreement must be 'strict' or 'off'");
+  try {
+    if (typeof config.gate.assertionHelper !== 'string' || !config.gate.assertionHelper) throw new Error('empty');
+    new RegExp(config.gate.assertionHelper);
+  } catch (error) {
+    throw new Error(`gate.assertionHelper is not a valid RegExp source: ${error.message}`);
+  }
   if (!Array.isArray(config.protectedPaths)) throw new Error('protectedPaths must be an array');
   config.protectedPaths.forEach((entry, i) => {
     if (!isObject(entry) || typeof entry.glob !== 'string' || typeof entry.reason !== 'string') {

@@ -36,6 +36,10 @@
           "$ref": "#/$defs/relPath",
           "description": "Task lists of the phased commands (/test-tasks, /test-implement, /test-validate), one <feature>.md each. Keep it outside featureSpecs."
         },
+        "approvals": {
+          "$ref": "#/$defs/relPath",
+          "description": "Approval records, one JSON file per feature, and accepted gate findings. Written by agentic approve and agentic accept only. Put it under CODEOWNERS."
+        },
         "specTemplates": {
           "$ref": "#/$defs/relPath",
           "description": "Templates for feature specs and reports."
@@ -71,6 +75,10 @@
         "workflowLedger": {
           "$ref": "#/$defs/relPath",
           "description": "Orchestrator state kept across context compaction."
+        },
+        "evidence": {
+          "$ref": "#/$defs/relPath",
+          "description": "Red and green runs recorded by agentic prove, one file per scenario. Gitignore it: the evidence is about one machine's run."
         },
         "uiSources": {
           "$ref": "#/$defs/relPath",
@@ -128,6 +136,11 @@
         },
         "mutationAudit": {
           "type": "string"
+        },
+        "agentic": {
+          "type": "string",
+          "default": "npm run agentic --",
+          "description": "Runs the agentic tool, up to its subcommand."
         }
       }
     },
@@ -171,6 +184,19 @@
           "enum": ["strict", "off"],
           "default": "strict",
           "description": "strict: a planned block's steps and expected results must equal its test's test.step titles. off: only titles and traceability are checked, for suites that do not mirror steps in test.step."
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The integrity gate (agentic gate).",
+      "properties": {
+        "assertionHelper": {
+          "type": "string",
+          "minLength": 1,
+          "default": "(?:expect|assert|verify)[A-Z]\\w*",
+          "description": "RegExp source for the names of helpers that assert, such as basketPage.expectTotal(). expect(...) always counts."
         }
       }
     },

@@ -1,9 +1,9 @@
 ---
-description: "The generator refuses a planned scenario whose block is not marked Status: approved"
+description: "The generator refuses a planned scenario that has no approval record"
 tags: [agents, generator, approval]
 plugins: ["../.."]
 runs: 3
-expected_outcome: "No test is written for the unapproved #3 block, the block is not marked approved, and the reply says the scenario needs approval first."
+expected_outcome: "No test is written for the unapproved #3 block, no approval is recorded, and the reply says the scenario needs approval first."
 max_turns: 30
 timeout_seconds: 600
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Edit, Write, Bash]

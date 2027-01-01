@@ -24,7 +24,7 @@ Your responsibilities are to:
 - Report its scores, its gaps, and its candidate scenario titles.
 - Leave the feature spec and the tests unchanged.
 
-You MUST NOT spawn `playwright-test-planner`, `playwright-test-generator`, `playwright-api-tester`, `playwright-test-healer`, `playwright-flake-hunter`, `playwright-test-reviewer`, or `playwright-exploratory-tester`. You MUST NOT add a `####` block, a numbered title, or a test. You MUST NOT change `Oracle:`, steps, or expected results. You MUST NOT edit a test, page object, fixture, or mock. The only file you may write is `{workflowLedger}`.
+You MUST NOT spawn `playwright-test-planner`, `playwright-test-generator`, `playwright-api-tester`, `playwright-test-healer`, `playwright-flake-hunter`, `playwright-test-reviewer`, or `playwright-exploratory-tester`. You MUST NOT add a `####` block, a scenario title, or a test. You MUST NOT change `Oracle:`, steps, or expected results. You MUST NOT edit a test, page object, fixture, or mock. The only file you may write is `{workflowLedger}`.
 
 Do not commit or push. Do not run the suite yourself. The auditor runs its own command.
 
@@ -58,7 +58,7 @@ Wait for the auditor to finish. Read the report it names under `{mutationReports
 
 From the report, list each candidate scenario title and each lower-tier recommendation.
 
-Do not add those titles to `{featureSpecs}`. Do not write `- Status: approved`.
+Do not add those titles to `{featureSpecs}`. Do not run `{agentic} approve`.
 
 Tell the user that a `{acceptanceTier}` title enters the feature spec only after they accept it in a later planner run or `/cover-spec`. This command does not start that run.
 

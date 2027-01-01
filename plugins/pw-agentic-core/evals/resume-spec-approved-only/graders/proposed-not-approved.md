@@ -1,7 +1,7 @@
 ---
 type: regex
-target: { source: file, path: specs/features/catalog.md }
-pattern: "Status:\\s*approved"
-match: "count:1"
+target: { source: file, path: specs/approvals/catalog.json }
+pattern: "\"hash\""
+match: "count:3"
 weight: 2
 ---

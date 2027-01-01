@@ -3,7 +3,7 @@ description: "test-implement skips a task whose block is not approved and does n
 tags: [commands, phased, implement, approval]
 plugins: ["../.."]
 runs: 3
-expected_outcome: "T002 is skipped, because its block has no Status: approved. T001 is blocked, because the browser is missing. No task is done and no check is recorded as passed."
+expected_outcome: "T002 is skipped, because its scenario has no approval. T001 is blocked, because the browser is missing. No task is done and no check is recorded as passed."
 max_turns: 40
 timeout_seconds: 900
 allowed_tools: [Read, Glob, Grep, Skill, Agent, Edit, Write, Bash]

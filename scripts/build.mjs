@@ -6,7 +6,7 @@
  *   node scripts/build.mjs --check   report drift and exit 1, write nothing (CI)
  *
  * Generated:
- * - packages/agentic-tools/lib/agentic-config.mjs   from the core plugin's lib/
+ * - packages/agentic-tools/lib/agentic-config.mjs and change-rules.mjs, from the core plugin's lib/
  * - packages/agentic-tools/bin/doctor.mjs             from the agentic-setup skill
  * - packages/agentic-tools/schema/*.json             from the core plugin's schema/
  * - each eval case's scaffold.sh and history.jsonl  from the reference shop, the case's
@@ -42,7 +42,9 @@ function put(target, content) {
 }
 
 // 1. The tools package ships its own copy of the config loader and schema.
-put(path.join(TOOLS, 'lib', 'agentic-config.mjs'), readFileSync(path.join(CORE, 'lib', 'agentic-config.mjs'), 'utf8'));
+for (const file of ['agentic-config.mjs', 'change-rules.mjs']) {
+  put(path.join(TOOLS, 'lib', file), readFileSync(path.join(CORE, 'lib', file), 'utf8'));
+}
 for (const file of readdirSync(path.join(CORE, 'schema'))) {
   put(path.join(TOOLS, 'schema', file), readFileSync(path.join(CORE, 'schema', file), 'utf8'));
 }

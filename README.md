@@ -68,7 +68,7 @@ the build when the two drift apart.
 1. From your repository's root, add the marketplace and install the core plugin:
 
    ```sh
-   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v2.0.0" --scope project
+   claude plugin marketplace add "ianoflynnautomation/playwright-agentic-kit#v3.0.0" --scope project
    claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
    ```
 
@@ -87,7 +87,7 @@ the build when the two drift apart.
 
    ```json
    {
-     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v2.0.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
+     "$schema": "https://raw.githubusercontent.com/ianoflynnautomation/playwright-agentic-kit/v3.0.0/plugins/pw-agentic-core/schema/agentic.config.schema.json",
      "paths": { "featureSpecs": "specs/features", "featureTests": "tests/features" },
      "playwright": { "uiConfig": "playwright.config.ts", "seedProject": "chromium" },
      "commands": { "specCheck": "npm run spec:check", "lint": "npm run lint" },
@@ -147,7 +147,7 @@ To bring in several teams, see [Roll the kit out across a company](docs/org-roll
 | [`plugins/pw-agentic-quality`](plugins/pw-agentic-quality/README.md) | Optional: visual and design QA, and accessibility testing                                                              |
 | [`plugins/pw-agentic-squash`](plugins/pw-agentic-squash/README.md)   | Optional: Squash TM test-management integration                                                                        |
 | [`plugins/pw-agentic-tracing`](plugins/pw-agentic-tracing/README.md) | Optional: join failed attempts to backend traces or logs                                                               |
-| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic-spec-check`, `agentic-mutation-audit` and `agentic-doctor` CLIs                                           |
+| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic`, `agentic-spec-check`, `agentic-mutation-audit` and `agentic-doctor` CLIs                                         |
 | [`adapters/`](adapters/README.md)                                    | The agents for GitHub Copilot, OpenAI Codex and Grok                                                                   |
 | [`workflows/`](workflows/README.md)                                  | GitHub Agentic Workflows for spec review and test repair in CI                                                         |
 

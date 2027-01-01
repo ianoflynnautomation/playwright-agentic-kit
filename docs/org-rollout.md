@@ -27,7 +27,7 @@ marketplaces, put the settings in your managed settings file. See
 
 ## Install the command-line tools
 
-The plugin holds the agents, commands, skills and hooks. `agentic-spec-check`,
+The plugin holds the agents, commands, skills and hooks. `agentic`, `agentic-spec-check`,
 `agentic-mutation-audit` and `agentic-doctor` must also run in CI and in pre-commit hooks,
 where the plugin is not present. They are in `packages/agentic-tools`, which is not on the
 public npm registry. Choose one:
@@ -43,12 +43,17 @@ Then wire the scripts in the consuming repository:
 ```json
 {
   "scripts": {
+    "agentic": "agentic",
     "spec:check": "agentic-spec-check",
     "mutation:audit": "agentic-mutation-audit",
     "agentic:doctor": "agentic-doctor"
   }
 }
 ```
+
+The agents run `commands.agentic` too; its default is `npm run agentic --`. See
+[the integrity gate](integrity-gate.md) for what it reports, the CI step and who should own the
+approval records.
 
 ## Bring in one team
 
@@ -59,19 +64,20 @@ Then wire the scripts in the consuming repository:
 3. Write two short skills and name them in the config: the suite's conventions, and how its
    environments run. The agents work without them, but they then follow only `AGENTS.md`.
 4. Run `/cover-spec` on one small feature. Review the result as you would a new colleague's.
-5. Add `agentic-doctor` and the spec check to CI.
+5. Add `agentic-doctor`, the spec check and the integrity gate to CI, and make `paths.approvals` a
+   code-owned folder.
 
 Start with one or two teams. The kit has run on one real suite and on the small shop used by
 the evals, so expect a new stack to find assumptions we have not met.
 
 ## What each team owns
 
-| The kit owns                              | The team owns                                             |
-| ----------------------------------------- | --------------------------------------------------------- |
-| Agents, commands, hooks, policy           | `agentic.config.json` and `AGENTS.md`                     |
-| Style-neutral Playwright and test skills  | Conventions, environments and scenario-style skills       |
-| Spec templates to start from              | Its copy of the templates, and every feature spec         |
-| The approval mark and the evidence format | Who may approve a scenario, and what enters a merge check |
+| The kit owns                             | The team owns                                             |
+| ---------------------------------------- | --------------------------------------------------------- |
+| Agents, commands, hooks, policy          | `agentic.config.json` and `AGENTS.md`                     |
+| Style-neutral Playwright and test skills | Conventions, environments and scenario-style skills       |
+| Spec templates to start from             | Its copy of the templates, and every feature spec         |
+| The approval and evidence formats        | Who may approve a scenario, and what enters a merge check |
 
 Never edit an installed kit file. Put a local rule in the team's own skill, which wins where
 it is more specific. Send a rule that every team needs back to the kit.

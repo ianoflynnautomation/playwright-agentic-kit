@@ -61,6 +61,7 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 | `{specCheck}`               | `commands.specCheck`                          | Spec-to-test agreement check                  |
 | `{lint}`, `{typecheck}`     | `commands.lint`, `commands.typecheck`         | Lint and type check for the whole suite       |
 | `{mutationAudit}`           | `commands.mutationAudit`                      | Mutation audit runner                         |
+| `{agentic}`                 | `commands.agentic`                            | Scenario status, approval, evidence, the gate |
 | `{integrations}`            | `integrations`                                | Enabled optional integration skills           |
 | `{conventionsSkill}`        | `project.conventionsSkill`                    | Skill with this suite's test conventions      |
 | `{scenarioStyle}`           | `practices.scenarioStyle`                     | Skill for scenario wording (or `null`)        |
@@ -167,6 +168,8 @@ Agents must:
 An application disagreement is a finding, not permission to rewrite the specification.
 
 Only the authorised workflow or user may approve changes to expected behaviour.
+
+An approval is a record in `paths.approvals`: a hash of the scenario's title, `Covers:`, oracle, steps and expected results. Editing any of them ends it. `{agentic} approve` records the user's decision, and only an invoking command runs it, for a scenario the user named. No agent edits that folder, and no agent runs `{agentic} accept`, `revoke` or `migrate`.
 <!-- runtime:off -->
 
 ## 6. Repository and environment safety
@@ -260,6 +263,8 @@ When reporting a successful test run, include the command and result.
 Where required by the invoking workflow, preserve the specified repeat-run evidence.
 
 A test that passes once must not be described as repeatedly verified.
+
+A red run and a repeat run count only when `{agentic} prove` recorded them. Quote its `RED` or `GREEN` line. `NOT PROVEN` is a failure to report, not a message to work around.
 <!-- runtime:off -->
 
 <!-- runtime:on -->

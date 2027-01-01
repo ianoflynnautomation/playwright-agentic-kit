@@ -179,6 +179,7 @@ function checkSafety(config) {
   for (const [key, rel] of [
     ['paths.authState', path.posix.join(config.paths.authState, 'state.json')],
     ['paths.workflowLedger', config.paths.workflowLedger],
+    ['paths.evidence', config.paths.evidence],
   ]) {
     const status = ignored(rel);
     if (status === 0) report('PASS', `${key} is ignored by git`, rel);

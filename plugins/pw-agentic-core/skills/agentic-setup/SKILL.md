@@ -64,11 +64,14 @@ exists: propose the change instead. Never commit.
    are listed under that name.
 4. **Spec templates** at `paths.specTemplates`, copied from the `templates/` folder of the
    `agentic-testing` skill.
-5. **`.gitignore`** entries for `paths.authState`, `paths.workflowLedger`, `test-results/`,
+5. **`.gitignore`** entries for `paths.authState`, `paths.workflowLedger`, `paths.evidence`, `test-results/`,
    `playwright-report/`, `.playwright-cli/` and `.playwright-mcp/`.
 
-The spec check and the mutation audit come from the kit's tools package. When the
-repository has no script for `commands.specCheck`, say so and point to "Install the
+6. **`.github/CODEOWNERS`** lines, or the host's equivalent, for `paths.approvals` and
+   `agentic.config.json`. Ask who approves scenarios; do not guess an owner.
+
+The `agentic` tool, the spec check and the mutation audit come from the kit's tools package. When the
+repository has no script for `commands.agentic` or `commands.specCheck`, say so and point to "Install the
 command-line tools" in the kit's `docs/org-rollout.md`. The mutation audit also needs a
 fixture in the suite: [references/mutation-fixture.md](references/mutation-fixture.md).
 
