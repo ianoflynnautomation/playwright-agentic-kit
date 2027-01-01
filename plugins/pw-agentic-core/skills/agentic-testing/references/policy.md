@@ -283,7 +283,7 @@ Action:
 - Report observed behaviour.
 - Include relevant evidence.
 - Do not weaken or rewrite the test.
-- Do not send the issue to the test healer as a test defect.
+- Do not route it to a repair as a test defect.
 
 ### Deterministic test failure
 
@@ -292,7 +292,7 @@ The same test fails consistently, and the failure is attributable to test implem
 Action:
 
 - Provide reproducible evidence.
-- Route to the authorised test healer or original writer.
+- Have `playwright-test-investigator` confirm the cause, then route its diagnosis to the writer that owns the file.
 - Preserve the intended assertion.
 
 ### Intermittent test failure
@@ -303,7 +303,7 @@ Action:
 
 - Do not immediately rewrite the test.
 - Collect repeat-run evidence.
-- Route to the flake hunter only when authorised by the invoking workflow.
+- Route to `playwright-test-investigator` only when authorised by the invoking workflow. The writer that owns the file makes the repair.
 
 ### Environmental failure
 
@@ -432,16 +432,14 @@ The final report must make clear what changed, what was verified, what failed an
 
 Each specialist agent owns its own execution procedure.
 
-| Agent                           | Primary responsibility                                             |
-| ------------------------------- | ------------------------------------------------------------------ |
-| `playwright-test-planner`       | Analyse requirements and propose acceptance scenarios.             |
-| `playwright-test-generator`     | Implement accepted UI acceptance scenarios.                        |
-| `playwright-api-tester`         | Implement accepted API acceptance scenarios.                       |
-| `playwright-test-reviewer`      | Independently review test quality and correctness.                 |
-| `playwright-test-healer`        | Repair authorised deterministic UI test failures.                  |
-| `playwright-flake-hunter`       | Investigate intermittent test failures.                            |
-| `playwright-exploratory-tester` | Explore application behaviour and discover uncovered defects.      |
-| `playwright-mutation-auditor`   | Evaluate whether tests detect intentional behavioural regressions. |
+| Agent                           | Primary responsibility                                              |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `playwright-test-planner`       | Analyse requirements and propose acceptance scenarios.              |
+| `playwright-test-generator`     | Implement accepted UI scenarios, and repair a diagnosed UI test.    |
+| `playwright-api-tester`         | Implement accepted API scenarios, and repair a diagnosed API test.  |
+| `playwright-test-reviewer`      | Independently review test quality and correctness.                  |
+| `playwright-test-investigator`  | Find the cause of a failing or flaky test, and run mutation audits. |
+| `playwright-exploratory-tester` | Explore the application and report defects (optional plugin).       |
 
 The existence of an agent does not authorise its invocation.
 

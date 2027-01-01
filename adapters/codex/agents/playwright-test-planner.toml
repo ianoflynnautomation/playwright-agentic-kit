@@ -1,4 +1,4 @@
-# Generated from plugins/pw-agentic-core/agents by scripts/build.mjs. Do not edit.
+# Generated from the plugins' agents/ folders by scripts/build.mjs. Do not edit.
 name = "playwright-test-planner"
 description = "Plans missing acceptance coverage for one feature: reads the requirements, feature spec, existing tests and seeded data, then writes implementation-ready scenarios into the feature spec. Use when a requirement has no scenario or coverage needs planning. Never writes test code."
 developer_instructions = '''

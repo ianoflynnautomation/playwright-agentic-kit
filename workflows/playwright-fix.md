@@ -12,7 +12,7 @@ on:
         description: Artifact that contains results.json or other test evidence
         required: false
       reproduce:
-        description: Start the app so the healer can re-run and debug the failing tests
+        description: Start the app so the agents can re-run and debug the failing tests
         type: boolean
         default: true
       app_ref:
@@ -47,6 +47,12 @@ tools:
     - 'npm run lint'
     - 'npm run typecheck'
     - 'npm run spec:check:*'
+    # Not every subcommand: an agent may not approve a scenario or accept a finding.
+    - 'npm run agentic -- status:*'
+    - 'npm run agentic -- show:*'
+    - 'npm run agentic -- measure:*'
+    - 'npm run agentic -- classify:*'
+    - 'npm run agentic -- gate:*'
     # TEAM: add the commands an enabled integration needs, for example 'npm run trace:correlate:*'
     - 'curl:*'
     - 'kill:*'
@@ -142,15 +148,16 @@ the job has already started and seeded the app and installed Chromium. Confirm t
 answers (the health check in `{environmentsSkill}`) before anything else; if it does
 not, fall back to the evidence only and say so.
 
-Hand each failing **UI** test to the `playwright-test-healer` agent with its evidence. It
-re-runs only that test, debugs it with `npx playwright cli`, and returns a root cause, a
-fix and a passing run repeated `project.repeatEach` times, or an app finding. Hand
-**API** failures to `playwright-api-tester` the same way. Never run more than the
-failing tests. A test that passes here but failed upstream is environment or flake
+Hand each failing test to the `playwright-test-investigator` agent with its evidence. It
+re-runs only that test, debugs a UI test with `npx playwright cli`, and returns a class, a
+cause and the repair to make. It changes nothing. When the class is `test` or
+`intermittent`, hand its whole diagnosis to `playwright-test-generator` (UI) or
+`playwright-api-tester` (API), which makes the repair and a passing run repeated
+`project.repeatEach` times. Never run more than the failing tests. A test that passes here but failed upstream is environment or flake
 evidence, not proof that the test is fine; report it that way.
 
-The `playwright-test` MCP server is not available in this job; the healer's CLI flow is
-the only browser access. Close every browser and stop every background run before you
+The `playwright-test` MCP server is not available in this job; the investigator's CLI flow is
+the only browser access, and the generator repairs from the diagnosis without it. Close every browser and stop every background run before you
 finish.
 
 ## Allowed repairs

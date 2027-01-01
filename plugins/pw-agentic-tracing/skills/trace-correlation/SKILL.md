@@ -45,7 +45,7 @@ title. Apply the reading table below. Return the trace id, the decisive span or 
 line, and which row matched.
 
 - A 5xx, exception, or Mongo timeout is an application or environment finding. Triage
-  must not send that failure to the healer.
+  must not send that failure for repair.
 - A 429 is environment.
 - When neither backend is reachable, say so. Triage may classify from the report and
   the spec, and it must say the backend was not checked.
@@ -72,7 +72,7 @@ npm run trace:correlate -- --tempo <tempo query URL>
 
 The Docker window catches every request in that interval. With parallel workers
 (`shared with N other attempts`), lines may belong to another test. Reproduce the
-failing test alone first (`<spec>:<line>`, `--workers=1`; the healer does this anyway),
+failing test alone first (`<spec>:<line>`, `--workers=1`; the investigator does this anyway),
 then correlate that run. Tempo has no such problem.
 
 ## Reading the result

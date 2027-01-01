@@ -1,6 +1,6 @@
 # Mutation audit: <feature> (<YYYY-MM-DD>)
 
-<Written by `playwright-mutation-auditor` after `{mutationAudit} -- --feature <f>`.
+<Written by `playwright-test-investigator` after `{mutationAudit} -- --feature <f>`.
 One question: which wrong data would a visitor see while every test stays green?
 Previous report, if any: `{mutationReports}/<date>-<feature>.md` (keep it; this one says
 what moved).>

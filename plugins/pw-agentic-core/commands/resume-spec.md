@@ -34,8 +34,8 @@ Read and follow the `{conventionsSkill}` skill and the `{environmentsSkill}` ski
 1. Spawn one writer at a time. Never run two writers on the same feature spec or the same test file.
 2. Do not implement a block that is not in the confirmed set.
 3. Do not treat a proposed block as approved because it looks finished.
-4. Do not send an application disagreement to the healer. Mark that scenario `held` and continue with the next confirmed scenario.
-5. An intermittent failure stops for a separate yes before `playwright-flake-hunter`.
+4. Do not send an application disagreement for repair. Mark that scenario `held` and continue with the next confirmed scenario.
+5. An intermittent failure stops for a separate yes before `playwright-test-investigator` measures it.
 6. Do not add `test.skip`, `test.fixme`, `test.only`, or `@quarantine`.
 7. Preserve user changes outside this feature.
 
@@ -105,9 +105,9 @@ The writer reports the red run, `{specCheck}`, and `--repeat-each` for `project.
 
 If the writer says the scenario is below {acceptanceTier}, mark it `recommended`, leave the test unwritten, and continue.
 
-If the application disagrees with the spec, record expected and observed behaviour, mark the scenario `held`, and do not spawn the healer.
+If the application disagrees with the spec, record expected and observed behaviour, mark the scenario `held`, and do not start a repair.
 
-A deterministic UI failure may go to `playwright-test-healer` once, with the assertion preserved. An API failure goes back to `playwright-api-tester`, not the healer. An environment failure marks the scenario `blocked` and stops dependent work.
+A UI failure that happens on every run may go to `playwright-test-investigator` once. If its class is `test`, give the diagnosis to `playwright-test-generator`, with the assertion preserved. An API failure goes back to `playwright-api-tester`. An environment failure marks the scenario `blocked` and stops dependent work.
 
 ## 7. Review
 
@@ -115,7 +115,7 @@ After every confirmed scenario is implemented, held, blocked, or recommended, sp
 
 Route a correctness finding back to the writer that owns the file, then spawn the reviewer once more. Two review passes are the limit. A third finding stops the command and asks the user. A finding that the test is below {acceptanceTier} removes that test when the writer is allowed to, and records the recommendation. It does not become a different acceptance test.
 
-Do not spawn the exploratory tester or the mutation auditor. Those sessions are `/explore` and `/audit`.
+Do not start a mutation audit or an exploratory session. Those are separate commands.
 
 ## 8. Report
 

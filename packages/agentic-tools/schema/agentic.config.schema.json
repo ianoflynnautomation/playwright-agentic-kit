@@ -50,7 +50,7 @@
         },
         "mutationReports": {
           "$ref": "#/$defs/relPath",
-          "description": "The mutation auditor writes only here."
+          "description": "Mutation audit reports. The investigator writes only here."
         },
         "tests": {
           "$ref": "#/$defs/relPath",
@@ -82,11 +82,11 @@
         },
         "uiSources": {
           "$ref": "#/$defs/relPath",
-          "description": "UI page objects and fixtures. The generator, healer and flake hunter may write here."
+          "description": "UI page objects and fixtures. The generator may write here."
         },
         "apiSources": {
           "$ref": "#/$defs/relPath",
-          "description": "API clients. The API tester and flake hunter may write here. Protected paths still apply."
+          "description": "API clients. The API tester may write here. Protected paths still apply."
         },
         "sharedTests": {
           "type": "array",
@@ -94,7 +94,7 @@
             "$ref": "#/$defs/relPath"
           },
           "default": [],
-          "description": "Test folders outside featureTests that hold cross-cutting slices (for example layout or accessibility). The generator, API tester, healer and flake hunter may also write there."
+          "description": "Test folders outside featureTests that hold cross-cutting slices (for example layout or accessibility). The generator and API tester may also write there."
         }
       }
     },
@@ -114,7 +114,7 @@
         },
         "testProject": {
           "type": "string",
-          "description": "Playwright project a writer or healer runs one test on by default (red run, verification and repeat runs). Other projects a test's tags need come from the conventions skill."
+          "description": "Playwright project a writer or the investigator runs one test on by default (red run, verification and repeat runs). Other projects a test's tags need come from the conventions skill."
         }
       }
     },

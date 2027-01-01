@@ -89,7 +89,7 @@ it is more specific. Send a rule that every team needs back to the kit.
 | What should we test for this feature?     | `/cover-spec`, or the `/test-*` phases         |
 | Why is the run red?                       | `/triage`, always before a repair              |
 | Would our tests notice wrong data?        | `/audit <feature>`                             |
-| What did nobody think of?                 | `/explore`                                     |
+| What did nobody think of?                 | `/explore` (plugin `pw-agentic-explore`)       |
 | Does this page match the design?          | `/explore <design charter>`, then visual tests |
 | Is this test change good enough to merge? | `playwright-test-reviewer`                     |
 
@@ -103,7 +103,7 @@ would give one decision two owners.
 
 **Visual design QA** is a real need, but it is a charter and not a new role. It needs the
 browser, a read-only view of the tests, a report and confirmed defects, which is what the
-exploratory tester has. Give it a design charter, and install `pw-agentic-quality` for the
+exploratory tester has. Install `pw-agentic-explore`, give it a design charter, and install `pw-agentic-quality` for the
 visual and accessibility skills. A regression test for what it finds goes through the planner
 and the generator like any other scenario.
 
@@ -114,8 +114,8 @@ criteria, and it no longer fits a time-boxed session.
 
 ## Cost and models
 
-The core plugin adds about 2,700 tokens to every session. `npm run context:budget` measures it
-and fails when it passes the budget. The planner, writers, healer and auditor run on Sonnet. The reviewer, flake hunter and explorer
+The core plugin adds about 2,300 tokens to every session. `npm run context:budget` measures it
+and fails when it passes the budget. The planner and the writers run on Sonnet. The reviewer, the investigator and the explorer
 run on Opus. Each agent has a turn limit. At the limit it returns partial work, and Claude can
 resume it.
 

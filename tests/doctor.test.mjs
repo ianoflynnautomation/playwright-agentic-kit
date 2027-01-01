@@ -67,6 +67,14 @@ describe('agentic-setup doctor', () => {
     assert.match(config.detail, /paths\.featureSpec, projects/);
   });
 
+  test('instructions that name a retired agent are listed with its replacement', () => {
+    const repo = readyRepo();
+    put(repo, 'AGENTS.md', 'A flaky test goes to `playwright-flake-hunter`.');
+    const [found] = doctor(repo).results.filter(r => r.check === 'retired agent');
+    assert.equal(found.level, 'WARN');
+    assert.match(`${found.detail} ${found.fix}`, /AGENTS\.md.*playwright-test-investigator/);
+  });
+
   test('extra commands are allowed', () => {
     const run = doctor(readyRepo({ commands: { traceCorrelate: 'node trace.mjs' } }));
     assert.deepEqual(run.at('FAIL'), []);

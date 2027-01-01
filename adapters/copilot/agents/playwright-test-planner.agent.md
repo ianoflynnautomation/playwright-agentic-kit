@@ -4,7 +4,7 @@ description: "Plans missing acceptance coverage for one feature: reads the requi
 tools: ['search', 'read', 'edit', 'playwright-test/planner_setup_page', 'playwright-test/browser_navigate', 'playwright-test/browser_navigate_back', 'playwright-test/browser_snapshot', 'playwright-test/browser_find', 'playwright-test/browser_click', 'playwright-test/browser_type', 'playwright-test/browser_press_key', 'playwright-test/browser_select_option', 'playwright-test/browser_hover', 'playwright-test/browser_wait_for', 'playwright-test/browser_console_messages', 'playwright-test/browser_network_requests', 'playwright-test/browser_network_request', 'playwright-test/browser_take_screenshot', 'playwright-test/browser_close']
 ---
 
-<!-- Generated from plugins/pw-agentic-core/agents by scripts/build.mjs. Do not edit. -->
+<!-- Generated from the plugins' agents/ folders by scripts/build.mjs. Do not edit. -->
 
 ## Harness notes
 

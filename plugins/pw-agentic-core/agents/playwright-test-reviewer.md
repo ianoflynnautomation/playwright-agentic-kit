@@ -15,6 +15,7 @@ disallowedTools:
   - Write
 skills:
   - agentic-testing
+  - test-design
 model: opus
 maxTurns: 50
 color: purple

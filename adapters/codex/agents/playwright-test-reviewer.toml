@@ -1,4 +1,4 @@
-# Generated from plugins/pw-agentic-core/agents by scripts/build.mjs. Do not edit.
+# Generated from the plugins' agents/ folders by scripts/build.mjs. Do not edit.
 name = "playwright-test-reviewer"
 description = "Reviews Playwright spec, page-object, fixture or mock changes, read-only. Use after test code is written and before it is committed. Ranks findings on whether each test can fail, determinism, layer, spec agreement and TypeScript."
 developer_instructions = '''

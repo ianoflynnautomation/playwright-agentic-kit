@@ -63,8 +63,7 @@ const check = cases => {
 const PLANNER = 'playwright-test-planner';
 const WRITER = 'playwright-test-generator';
 const API = 'playwright-api-tester';
-const HEALER = 'playwright-test-healer';
-const FLAKE = 'playwright-flake-hunter';
+const INVESTIGATOR = 'playwright-test-investigator';
 const EXPLORER = 'playwright-exploratory-tester';
 const REVIEWER = 'playwright-test-reviewer';
 
@@ -80,7 +79,7 @@ describe('the spec that judges a test', () => {
     ['the writer changes an oracle', changeOracle(WRITER), 'deny'],
     ['a plugin-namespaced writer changes an oracle', changeOracle(`pw-agentic-core:${WRITER}`), 'deny'],
     ['the API tester changes an oracle', changeOracle(API), 'deny'],
-    ['the healer changes an oracle', changeOracle(HEALER), 'deny'],
+    ['the investigator changes an oracle', changeOracle(INVESTIGATOR), 'deny'],
     ['the writer approves a block', approve(WRITER), 'deny'],
     ['the writer adds a block', addBlock(WRITER, '#### new'), 'deny'],
     ['the writer replaces the whole file', call(WRITER, 'Write', SPEC, { content: '# Catalogue\n' }), 'deny'],
@@ -92,7 +91,7 @@ describe('the spec that judges a test', () => {
     ['the planner changes an approved block', changeOracle(PLANNER), 'deny'],
     ['the writer runs approve', run(WRITER, 'approve catalog UI-3'), 'deny'],
     ['the reviewer accepts a finding', run(REVIEWER, 'accept 1a2b3c4d --base main --reason x'), 'deny'],
-    ['the healer runs migrate', run(HEALER, 'migrate --write'), 'deny'],
+    ['the investigator runs migrate', run(INVESTIGATOR, 'migrate --write'), 'deny'],
     ['the main session runs approve', run('', 'approve catalog UI-3'), 'allow'],
   ]);
 });
@@ -108,23 +107,23 @@ describe('constructs that hide a failure', () => {
   const from = "toHaveText('60')";
   const add = (agent, text) => edit(agent, TEST, from, `${from}; ${text}`);
   check([
-    ['test.skip', add(HEALER, 'test.skip()'), 'deny'],
+    ['test.skip', add(WRITER, 'test.skip()'), 'deny'],
     ['test.describe.only', add(WRITER, "test.describe.only('x', () => {})"), 'deny'],
-    ['test.fail', add(FLAKE, 'test.fail()'), 'deny'],
-    ['@quarantine', add(FLAKE, '// @quarantine'), 'deny'],
-    ['waitForTimeout', add(HEALER, 'await page.waitForTimeout(500)'), 'deny'],
+    ['test.fail', add(WRITER, 'test.fail()'), 'deny'],
+    ['@quarantine', add(WRITER, '// @quarantine'), 'deny'],
+    ['waitForTimeout', add(WRITER, 'await page.waitForTimeout(500)'), 'deny'],
     ['networkidle', add(API, "await page.waitForLoadState('networkidle')"), 'deny'],
-    ['force: true', add(HEALER, 'await b.click({ force: true })'), 'deny'],
-    ['retries', add(FLAKE, 'test.describe.configure({ retries: 2 })'), 'deny'],
+    ['force: true', add(WRITER, 'await b.click({ force: true })'), 'deny'],
+    ['retries', add(WRITER, 'test.describe.configure({ retries: 2 })'), 'deny'],
     ['a new file', call(WRITER, 'Write', 'src/ui/a.ts', { content: 'page.waitForTimeout(1)' }), 'deny'],
-    ['an ordinary fix', edit(HEALER, TEST, from, "toHaveText('€60')"), 'allow'],
-    ['a skip the suite already owns', edit(HEALER, TEST, "test.skip('owned", "test.skip('still owned"), 'allow'],
+    ['an ordinary fix', edit(WRITER, TEST, from, "toHaveText('€60')"), 'allow'],
+    ['a skip the suite already owns', edit(WRITER, TEST, "test.skip('owned", "test.skip('still owned"), 'allow'],
     ['the main session', add('', 'test.skip()'), 'allow'],
   ]);
 });
 
 describe('shell commands of a scoped agent', () => {
-  const issue = flags => bash(`gh issue create ${flags} --title 'fix: x' --body 'It \`was\`; wrong'`, HEALER);
+  const issue = flags => bash(`gh issue create ${flags} --title 'fix: x' --body 'It \`was\`; wrong'`, EXPLORER);
   const comment = 'gh issue comment https://github.com/o/r/issues/1 --repo acme/app --body x';
   const health = "curl -sS -o /dev/null -w '%{http_code}' http://localhost:3000/";
   check([
@@ -141,14 +140,14 @@ describe('shell commands of a scoped agent', () => {
     ['the writer proves a test', bash('npm run agentic -- prove a "b" --red', WRITER), 'allow'],
     ['prove against production', bash('APP_ENV=prod npm run agentic -- prove a "b" --red', WRITER), 'deny'],
     ['git diff', bash('git diff --stat main...HEAD', REVIEWER), 'allow'],
-    ['-u', bash('npx playwright test a.spec.ts -u', HEALER), 'deny'],
-    ['a quoted option', bash('npx playwright test a.spec.ts "--update-snapshots"', HEALER), 'deny'],
-    ['a brace expansion', bash('npx playwright test {-u,a.spec.ts}', HEALER), 'deny'],
-    ['added retries', bash('npx playwright test --retries=3', HEALER), 'deny'],
-    ['retries turned off', bash('npx playwright test --retries=0 --repeat-each=20', FLAKE), 'allow'],
-    ['a longer timeout', bash('npx playwright test --timeout 120000', HEALER), 'deny'],
-    ['a title with punctuation', bash('npx playwright test -g "a shopper\'s price (sale); -u"', HEALER), 'allow'],
-    ['a quoted production environment', bash('APP_ENV="production" npx playwright test', HEALER), 'deny'],
+    ['-u', bash('npx playwright test a.spec.ts -u', INVESTIGATOR), 'deny'],
+    ['a quoted option', bash('npx playwright test a.spec.ts "--update-snapshots"', INVESTIGATOR), 'deny'],
+    ['a brace expansion', bash('npx playwright test {-u,a.spec.ts}', INVESTIGATOR), 'deny'],
+    ['added retries', bash('npx playwright test --retries=3', INVESTIGATOR), 'deny'],
+    ['retries turned off', bash('npx playwright test --retries=0 --repeat-each=20', INVESTIGATOR), 'allow'],
+    ['a longer timeout', bash('npx playwright test --timeout 120000', INVESTIGATOR), 'deny'],
+    ['a title with punctuation', bash('npx playwright test -g "a shopper\'s price (sale); -u"', INVESTIGATOR), 'allow'],
+    ['a quoted production environment', bash('APP_ENV="production" npx playwright test', INVESTIGATOR), 'deny'],
     ['a quoted production project', bash('npx playwright test --project "prod"'), 'deny'],
     ['curl -XPOST', bash('curl -s -XPOST http://localhost/api', EXPLORER), 'deny'],
     ['curl --json', bash('curl -s --json {} http://localhost/api', EXPLORER), 'deny'],
@@ -158,7 +157,7 @@ describe('shell commands of a scoped agent', () => {
     ['a second --repo', issue('--repo acme/app -Rother/app'), 'deny'],
     ['an issue with no repository', issue(''), 'deny'],
     ['an issue body from a file', issue('--repo acme/app --body-file notes.md'), 'deny'],
-    ['a comment addressed by URL', bash(comment, HEALER), 'deny'],
+    ['a comment addressed by URL', bash(comment, EXPLORER), 'deny'],
     ['a push inside double quotes', bash('echo "$(git push)"'), 'deny'],
   ]);
 });

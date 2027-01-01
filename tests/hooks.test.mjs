@@ -83,39 +83,66 @@ describe('writer scopes with the default config', () => {
     ['API tester writes a page object', write('src/ui/pages/catalog/catalog.page.ts', 'playwright-api-tester'), 'deny'],
     ['API tester opens the browser CLI', bash('npx playwright cli snapshot', 'playwright-api-tester'), 'deny'],
     ['API tester files an issue', bash('gh issue create --repo acme/app --title x', 'playwright-api-tester'), 'deny'],
-    ['healer writes a page object', write('src/ui/pages/catalog/catalog.page.ts', 'playwright-test-healer'), 'allow'],
-    ['healer writes an API client', write('src/api/features/catalog/client.ts', 'playwright-test-healer'), 'deny'],
     [
-      'healer files an issue with no issueRepository set',
-      bash('gh issue create --repo acme/app --title x', 'playwright-test-healer'),
+      'investigator writes a page object',
+      write('src/ui/pages/catalog/catalog.page.ts', 'playwright-test-investigator'),
       'deny',
     ],
-    ['healer writes the feature spec', write('specs/features/catalog.md', 'playwright-test-healer'), 'deny'],
-    ['flake hunter writes the feature spec', write('specs/features/catalog.md', 'playwright-flake-hunter'), 'deny'],
-    ['flake hunter writes a client', write('src/api/features/catalog/client.ts', 'playwright-flake-hunter'), 'allow'],
+    ['investigator writes a test', write('tests/features/catalog/a.spec.ts', 'playwright-test-investigator'), 'deny'],
     [
-      'flake hunter writes an exploration report',
-      write('specs/exploration/notes.md', 'playwright-flake-hunter'),
+      'investigator writes the feature spec',
+      write('specs/features/catalog.md', 'playwright-test-investigator'),
       'deny',
     ],
-    ['flake hunter runs the CLI', bash('npx playwright cli snapshot', 'playwright-flake-hunter'), 'allow'],
+    ['investigator writes an audit report', write('specs/mutation/a.md', 'playwright-test-investigator'), 'allow'],
+    [
+      'investigator writes an exploration report',
+      write('specs/exploration/notes.md', 'playwright-test-investigator'),
+      'deny',
+    ],
+    ['investigator runs the CLI', bash('npx playwright cli snapshot', 'playwright-test-investigator'), 'allow'],
+    [
+      'investigator measures a test',
+      bash('npm run agentic -- measure catalog "a title" --repeat 20 --workers 4', 'playwright-test-investigator'),
+      'allow',
+    ],
+    [
+      'investigator runs the audit',
+      bash('npm run mutation:audit -- --feature catalog', 'playwright-test-investigator'),
+      'allow',
+    ],
+    [
+      'investigator approves a scenario',
+      bash('npm run agentic -- approve a UI-1', 'playwright-test-investigator'),
+      'deny',
+    ],
+    [
+      'investigator searches issues',
+      bash('gh issue list --repo acme/app --search price', 'playwright-test-investigator'),
+      'allow',
+    ],
+    [
+      'investigator files an issue',
+      bash('gh issue create --repo acme/app --title x', 'playwright-test-investigator'),
+      'deny',
+    ],
   ];
   for (const [name, input, expected] of cases) {
     test(name, () => assert.equal(decide(repo, 'pre-tool-guard.mjs', input).decision, expected));
   }
 
-  test('a configured command is allowed for the healer', () => {
+  test('a configured command is allowed for the investigator', () => {
     const custom = sampleRepo({ commands: { traceCorrelate: 'npm run trace:correlate' } });
     assert.equal(
-      decide(custom, 'pre-tool-guard.mjs', bash('npm run trace:correlate -- --json', 'playwright-test-healer'))
+      decide(custom, 'pre-tool-guard.mjs', bash('npm run trace:correlate -- --json', 'playwright-test-investigator'))
         .decision,
       'allow',
     );
   });
 
-  test('the healer cannot run a command the repo did not list', () => {
+  test('the investigator cannot run a command the repo did not list', () => {
     assert.equal(
-      decide(repo, 'pre-tool-guard.mjs', bash('npm run trace:correlate', 'playwright-test-healer')).decision,
+      decide(repo, 'pre-tool-guard.mjs', bash('npm run trace:correlate', 'playwright-test-investigator')).decision,
       'deny',
     );
   });

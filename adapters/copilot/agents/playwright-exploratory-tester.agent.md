@@ -4,7 +4,7 @@ description: "Runs one chartered, time-boxed exploratory session in a live brows
 tools: ['search', 'read', 'edit', 'execute']
 ---
 
-<!-- Generated from plugins/pw-agentic-core/agents by scripts/build.mjs. Do not edit. -->
+<!-- Generated from the plugins' agents/ folders by scripts/build.mjs. Do not edit. -->
 
 ## Harness notes
 

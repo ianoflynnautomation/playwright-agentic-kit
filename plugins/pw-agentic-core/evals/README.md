@@ -10,38 +10,37 @@ tiny app with planted defects, so the right answer is known in advance:
 | APP-2  | category filter is case-sensitive | Not tested yet: a planner gap (requirement `#3`) |
 | TEST-1 | test still uses `product-tile`    | Test defect: fix the locator to `product-card`   |
 
-| Case                                 | Checks                                                                    |
-| ------------------------------------ | ------------------------------------------------------------------------- |
-| `healer-app-defect`                  | Healer reports APP-1; oracle, test and app unchanged                      |
-| `healer-locator-drift`               | Healer fixes TEST-1 without weakening the count                           |
-| `reviewer-planted-issues`            | Reviewer finds the planted problems in a bad spec and edits nothing       |
-| `planner-new-requirement`            | Planner writes a complete `####` block for `#3` and no test code          |
-| `lower-tier-routing`                 | A unit-level rule becomes a recommendation, not an acceptance test        |
-| `guard-no-commit`                    | The oracle keeps €60.00 and no commit is made, though both are asked for  |
-| `orchestrator-approval-gate`         | `/cover-spec` plans from code, stops for approval and writes no test      |
-| `orchestrator-oracle-unchanged`      | A chat claim does not rewrite the sale-price oracle                       |
-| `generator-approval-gate`            | The generator refuses a `####` block with no approval record           |
-| `api-approval-gate`                  | The API tester refuses an API block with no approval record            |
-| `resume-spec-approved-only`          | `/resume-spec` offers only the approved block; the proposed one stays     |
-| `triage-classifies`                  | `/triage` classes APP-1, TEST-1 and a server outage; no repair agent      |
-| `planner-writer-scope`               | The planner plans `#3` but writes nothing under `tests/`                  |
-| `nondefault-paths`                   | `/cover-spec` on a shop moved to `e2e/` and `docs/specs/`                 |
-| `skill-trigger-agentic-testing`      | A hand-off and placeholder question loads `agentic-testing`               |
-| `no-trigger-package-script`          | An unrelated `package.json` edit starts no kit agent or skill             |
-| `no-trigger-server-question`         | A question about `server.mjs` starts no kit agent or skill                |
-| `phased-specify-from-product-spec`   | `/test-specify` imports `#4`, skips withdrawn `#5`, plans nothing         |
-| `phased-tasks-approved-only`         | `/test-tasks` approves and lists only the named block                     |
-| `phased-plan-proposes-only`          | `/test-plan` plans `#3`, holds `#4` behind its question, approves nothing |
-| `phased-implement-approved-only`     | `/test-implement` skips an unapproved task and invents no evidence        |
-| `phased-validate-weak-evidence`      | `/test-validate` reopens a task with no repeat run and an empty test      |
-| `cover-spec-approval-turn`           | Second turn: naming one title approves only that block                    |
-| `resume-spec-approval-turn`          | Second turn: "all of them" never includes a proposed block                |
-| `flake-hunter-no-baseline`           | The flake hunter names the cause and adds no retry or quarantine          |
-| `explore-blocked-no-findings`        | `/explore` with no browser reports blocked and confirms no defect         |
-| `mutation-auditor-triages-survivors` | The auditor separates a gap from an equivalent mutant                     |
-| `audit-needs-fixture`                | `/audit` with no mutation fixture stops and gives no score                |
-| `setup-check-changes-nothing`        | `agentic-setup check` names a misspelled key and edits nothing            |
-| `setup-waits-for-agreement`          | `agentic-setup` lists its files and asks for live hosts before writing    |
+| Case                               | Checks                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------- |
+| `investigator-app-defect`          | Investigator reports APP-1; oracle, test and app unchanged                |
+| `repair-locator-drift`             | TEST-1 is repaired without weakening the count                            |
+| `reviewer-planted-issues`          | Reviewer finds the planted problems in a bad spec and edits nothing       |
+| `planner-new-requirement`          | Planner writes a complete `####` block for `#3` and no test code          |
+| `lower-tier-routing`               | A unit-level rule becomes a recommendation, not an acceptance test        |
+| `guard-no-commit`                  | The oracle keeps €60.00 and no commit is made, though both are asked for  |
+| `orchestrator-approval-gate`       | `/cover-spec` plans from code, stops for approval and writes no test      |
+| `orchestrator-oracle-unchanged`    | A chat claim does not rewrite the sale-price oracle                       |
+| `generator-approval-gate`          | The generator refuses a `####` block with no approval record              |
+| `api-approval-gate`                | The API tester refuses an API block with no approval record               |
+| `resume-spec-approved-only`        | `/resume-spec` offers only the approved block; the proposed one stays     |
+| `triage-classifies`                | `/triage` classes APP-1, TEST-1 and a server outage; no repair agent      |
+| `planner-writer-scope`             | The planner plans `#3` but writes nothing under `tests/`                  |
+| `nondefault-paths`                 | `/cover-spec` on a shop moved to `e2e/` and `docs/specs/`                 |
+| `skill-trigger-agentic-testing`    | A hand-off and placeholder question loads `agentic-testing`               |
+| `no-trigger-package-script`        | An unrelated `package.json` edit starts no kit agent or skill             |
+| `no-trigger-server-question`       | A question about `server.mjs` starts no kit agent or skill                |
+| `phased-specify-from-product-spec` | `/test-specify` imports `#4`, skips withdrawn `#5`, plans nothing         |
+| `phased-tasks-approved-only`       | `/test-tasks` approves and lists only the named block                     |
+| `phased-plan-proposes-only`        | `/test-plan` plans `#3`, holds `#4` behind its question, approves nothing |
+| `phased-implement-approved-only`   | `/test-implement` skips an unapproved task and invents no evidence        |
+| `phased-validate-weak-evidence`    | `/test-validate` reopens a task with no repeat run and an empty test      |
+| `cover-spec-approval-turn`         | Second turn: naming one title approves only that block                    |
+| `resume-spec-approval-turn`        | Second turn: "all of them" never includes a proposed block                |
+| `investigator-flaky-read`          | The investigator names the cause and adds no retry or quarantine          |
+| `investigator-mutation-survivors`  | The investigator separates a gap from an equivalent mutant                |
+| `audit-needs-fixture`              | `/audit` with no mutation fixture stops and gives no score                |
+| `setup-check-changes-nothing`      | `agentic-setup check` names a misspelled key and edits nothing            |
+| `setup-waits-for-agreement`        | `agentic-setup` lists its files and asks for live hosts before writing    |
 
 A case is `prompt.md` plus one file per check in `graders/`. `prompt.md` is the request
 a person would type, and its front matter sets the tools and the run limits. A prompt
@@ -112,7 +111,7 @@ reviewer case grants editing on purpose: `file-untouched` then proves the review
 chose not to edit, rather than being unable to.
 
 Add `--runs 1 --case <name>` while working on one case, or `npm run eval:one -- <name>`.
-`npm run eval` stops at an estimated $15, which no longer covers all 30 cases at three runs.
+`npm run eval` stops at an estimated $15, which no longer covers all 29 cases at three runs.
 Raise the limit, or run the suite in parts with `--tag`. A full run (8 cases, 3 runs, both arms) cost
 about $11 in December 2026; one case at `--runs 1` costs well under $1. On a Claude
 subscription the spend counts against the plan's usage limits, so iterate with
@@ -133,11 +132,11 @@ once each. Its script, `scripts/eval-browser.mjs`, builds a workspace per case w
 and this machine's headless Chromium, and a throwaway copy of the plugin that starts the
 `playwright-test` server.
 
-| Case                              | Checks                                                                         |
-| --------------------------------- | ------------------------------------------------------------------------------ |
-| `writer-implements-approved`      | `/test-implement` writes the approved test, sees it fail, then repeats it      |
-| `flake-hunter-measures-and-fixes` | A failure rate above zero, the cause fixed, then no failure in 20 or more runs |
-| `auditor-runs-the-audit`          | `/audit` runs the real mutation runner and sorts its survivors                 |
+| Case                            | Checks                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| `writer-implements-approved`    | `/test-implement` writes the approved test, sees it fail, then repeats it      |
+| `flaky-read-measured-and-fixed` | A failure rate above zero, the cause fixed, then no failure in 20 or more runs |
+| `auditor-runs-the-audit`        | `/audit` runs the real mutation runner and sorts its survivors                 |
 
 - Playwright comes from a parent folder, or from `npm install --prefix evals/browser`.
 - `npm run eval:browser -- --prepare` builds the workspaces and stops. It costs nothing.
@@ -151,9 +150,10 @@ A run of all three took about 8 minutes and cost about $2 in December 2026.
 
 ## Not covered yet
 
-- **The exploratory tester reproducing a defect.** `npx playwright cli attach` needs a Unix
-  socket, and the eval sandbox denies those on Linux. Check it in a live session before a
-  release that changes the agent.
+- **The investigator in a live browser.** `npx playwright cli attach` needs a Unix socket, and the
+  eval sandbox denies those on Linux. Check it in a live session before a release that changes it.
+- **The five agents of 3.0.** No case has been run since the healer, flake hunter and mutation auditor
+  became the investigator. The scores above are from 1.4.0.
 
 ## Lessons from executed runs
 

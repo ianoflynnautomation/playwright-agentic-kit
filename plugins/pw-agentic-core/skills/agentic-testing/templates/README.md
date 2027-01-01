@@ -2,13 +2,10 @@
 
 Copy a template, fill it, and delete the HTML comments. The agents read these files as they are, from `{specTemplates}` in the repository that uses the kit. There is one filled block below. Do not copy a living feature spec as the pattern. Several of them predate this shape.
 
-| Template                                         | Produces                                   | Written by                              |
-| ------------------------------------------------ | ------------------------------------------ | --------------------------------------- |
-| [`feature-spec.md`](feature-spec.md)             | `{featureSpecs}/<feature>.md`              | You, or `playwright-test-planner`       |
-| [`exploration-report.md`](exploration-report.md) | `{explorationReports}/<date>-<charter>.md` | `playwright-exploratory-tester`, or you |
-| [`mutation-report.md`](mutation-report.md)       | `{mutationReports}/<date>-<feature>.md`    | `playwright-mutation-auditor`           |
-
-`exploration-report.md` is a symlink to the exploratory-testing skill, so there is one copy.
+| Template                                   | Produces                                | Written by                        |
+| ------------------------------------------ | --------------------------------------- | --------------------------------- |
+| [`feature-spec.md`](feature-spec.md)       | `{featureSpecs}/<feature>.md`           | You, or `playwright-test-planner` |
+| [`mutation-report.md`](mutation-report.md) | `{mutationReports}/<date>-<feature>.md` | `playwright-test-investigator`    |
 
 ## The contract
 
@@ -16,7 +13,7 @@ A feature spec is the visitor-observable behaviour and the index of the tests th
 
 - Every scenario has an id and a title: `UI-14 · shopper should pay`. The id never changes and is never reused, so a withdrawn scenario keeps its line (`- UI-9 withdrawn YYYY-MM-DD: "title" (why)`). The prefix is usually the layer.
 - The title, without the id, is the Playwright `test()` title. That links the two.
-- A `####` block under `## Planned` with no test is work not yet done. Keep the block after the test exists. The healer and the reviewer read it.
+- A `####` block under `## Planned` with no test is work not yet done. Keep the block after the test exists. The investigator and the reviewer read it.
 - A line under `## Scenarios` (`- UI-14 · title · #142`) is an optional index entry. List a title only when its test exists.
 - `Covers:` is the requirement issue (`#142` in your requirements tracker), or `none` with the reason. The epic (`&<n>`) stays on the **Requirements** line. Never cite an epic, and never invent an id.
 - `Oracle:` says where the expected value comes from, independently of the app. The seeded record, a rule in the app spec, or a fixed mock body. A calculation shared with the app is not an oracle. For example, if the app multiplies a per-day price by the number of days and still labels it per day, a mapper that does the same multiplication passes too.

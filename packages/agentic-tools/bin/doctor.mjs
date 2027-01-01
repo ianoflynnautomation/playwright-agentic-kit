@@ -55,6 +55,28 @@ function checkConfig() {
   }
 }
 
+/** Agents that 3.0 replaced. Instructions that still name one send work to nobody. */
+const RETIRED = {
+  'playwright-test-healer': 'playwright-test-investigator',
+  'playwright-flake-hunter': 'playwright-test-investigator',
+  'playwright-mutation-auditor': 'playwright-test-investigator (with the mutation-audit skill)',
+};
+
+function checkRetiredAgents() {
+  const listed = ['.github/workflows', '.github/aw', '.claude/commands', '.claude/rules'].flatMap(dir =>
+    has(dir)
+      ? readdirSync(path.join(root, dir))
+          .filter(name => name.endsWith('.md'))
+          .map(name => `${dir}/${name}`)
+      : [],
+  );
+  const files = ['AGENTS.md', 'CLAUDE.md', '.claude/settings.json', ...listed].filter(has);
+  for (const [name, replacement] of Object.entries(RETIRED)) {
+    const where = files.filter(file => readFileSync(path.join(root, file), 'utf8').includes(name));
+    if (where.length > 0) report('WARN', 'retired agent', `${name} in ${where.join(', ')}`, `Use ${replacement}.`);
+  }
+}
+
 function checkPlaywright(config) {
   const installed = readJson('node_modules/@playwright/test/package.json');
   if (installed) report('PASS', 'playwright', `@playwright/test ${installed.version}`);
@@ -223,6 +245,7 @@ else report('FAIL', 'node', `${process.versions.node} is too old`, 'Use Node.js 
 
 const config = checkConfig();
 checkPlaywright(config);
+checkRetiredAgents();
 checkPaths(config);
 checkCommands(config);
 checkSkills(config);

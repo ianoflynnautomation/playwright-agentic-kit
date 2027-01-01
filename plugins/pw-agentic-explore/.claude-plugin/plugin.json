@@ -1,0 +1,19 @@
+{
+  "name": "pw-agentic-explore",
+  "version": "0.1.0",
+  "description": "Optional exploratory-testing pack for pw-agentic-core: the explore command, the playwright-exploratory-tester agent and the exploratory-testing skill. One chartered session in a live browser, one report, no tests.",
+  "author": {
+    "name": "ianoflynnautomation",
+    "url": "https://github.com/ianoflynnautomation"
+  },
+  "keywords": ["playwright", "exploratory-testing", "bug-hunt"],
+  "license": "MIT",
+  "homepage": "https://github.com/ianoflynnautomation/playwright-agentic-kit",
+  "repository": "https://github.com/ianoflynnautomation/playwright-agentic-kit",
+  "dependencies": [
+    {
+      "name": "pw-agentic-core",
+      "version": "^3.0.0"
+    }
+  ]
+}

@@ -15,10 +15,8 @@ const REQUIRED_SECTIONS = [
 const VALID_AGENTS = new Set([
   'playwright-api-tester',
   'playwright-exploratory-tester',
-  'playwright-flake-hunter',
-  'playwright-mutation-auditor',
   'playwright-test-generator',
-  'playwright-test-healer',
+  'playwright-test-investigator',
   'playwright-test-planner',
   'playwright-test-reviewer',
 ]);

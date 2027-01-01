@@ -11,7 +11,7 @@ metadata:
 # Diagnose a slow page
 
 Everything here runs inside an `npx playwright cli` session, so it works in the
-healer's `--debug=cli` session, the explorer's `{exploreSpec}` session, or a plain
+investigator's `--debug=cli` session, the explorer's `{exploreSpec}` session, or a plain
 `open`. Start a session the way the agent files describe, then use the scripts below with
 `run-code --filename`. Each script is a bare function expression and needs Chromium,
 because it uses CDP via `page.context().newCDPSession(page)`.

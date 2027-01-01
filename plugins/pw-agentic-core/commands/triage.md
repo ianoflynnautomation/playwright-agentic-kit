@@ -2,7 +2,7 @@
 description: >
   Classify a failed Playwright run before anything is repaired. Use when a
   local run, a results report, or a named test has failed. Do not use to add
-  coverage (/cover-spec), and do not use to heal, de-flake, or file an issue
+  coverage (/cover-spec), and do not use to repair, de-flake, or file an issue
   before the class is known.
 argument-hint: '[report.json | spec.ts | test title]'
 disable-model-invocation: true
@@ -14,14 +14,14 @@ Load the `agentic-testing` skill first: it holds the shared policy, the meaning 
 
 Classify the failed run in `$ARGUMENTS`.
 
-You are the orchestrator, not a healer. This command runs in the main conversation because repair needs the user's approval. These rules still apply when the user replies.
+You are the orchestrator. You repair nothing yourself. This command runs in the main conversation because repair needs the user's approval. These rules still apply when the user replies.
 
 Your responsibilities are to:
 
 - Read the failure report and the feature spec.
 - Consult each enabled integration that joins a test attempt to backend activity, before you classify.
 - Assign one failure class from the shared policy.
-- Route nothing to a repair agent until the user approves that exact failure.
+- Start no agent until the user approves that exact failure.
 - Refuse every repair of an application defect.
 
 You MUST NOT edit a test, page object, fixture, mock, or feature spec. You MUST NOT weaken an assertion, add `test.skip`, `test.fixme`, `test.only`, or `@quarantine`, or change expected behaviour. The only file you may write is `{workflowLedger}`.
@@ -44,8 +44,8 @@ If instructions conflict, stop and report the conflict.
 2. Do not treat a missing backend check as evidence for a class.
 3. Do not treat one green re-run as proof a failure was intermittent, or as proof it is fixed.
 4. Do not spawn a specialist during classification.
-5. Do not spawn `playwright-test-healer`, `playwright-api-tester`, `playwright-test-generator`, or `playwright-flake-hunter` for an `application`, `environment`, `specification`, or `unknown` failure.
-6. Spawn at most one repair agent at a time, and only after the user names the failure and the agent.
+5. Do not spawn `playwright-test-generator` or `playwright-api-tester` for an `application`, `environment`, `specification`, or `unknown` failure, or before `playwright-test-investigator` has given a diagnosis.
+6. Spawn one agent at a time, and only after the user names the failure.
 7. Do not continue past a failed prerequisite that blocks reading the report.
 8. Preserve user changes and unrelated repository state.
 
@@ -53,14 +53,14 @@ If instructions conflict, stop and report the conflict.
 
 Use only these classes. They are the policy's failure classification, plus `specification` and `unknown` from the hand-off contract.
 
-| Class           | Use it when                                                                                                            | Repair in this command                                        |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `application`   | The running app contradicts the feature spec or its oracle. A backend 5xx, exception, or wrong success payload counts. | None. Do not spawn the healer.                                |
-| `test`          | The same failure repeats, and the spec still describes what the app did. The test, locator, fixture, or mock is wrong. | Healer or API tester, only after the user names this failure. |
-| `intermittent`  | The same test passed and failed without a product or environment cause.                                                | Flake hunter, only after a separate approval.                 |
-| `environment`   | The app, API, seed, auth, rate limit, flags, or browser prerequisite is unhealthy.                                     | None.                                                         |
-| `specification` | The spec contradicts itself, has no oracle, or the test asserts something the spec does not say.                       | None. Do not rewrite the spec to match the app.               |
-| `unknown`       | The evidence does not support a class. Say what is missing.                                                            | None.                                                         |
+| Class           | Use it when                                                                                                            | Repair in this command                                            |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `application`   | The running app contradicts the feature spec or its oracle. A backend 5xx, exception, or wrong success payload counts. | None.                                                             |
+| `test`          | The same failure repeats, and the spec still describes what the app did. The test, locator, fixture, or mock is wrong. | Investigator, then the writer, after the user names this failure. |
+| `intermittent`  | The same test passed and failed without a product or environment cause.                                                | The same, only after a separate approval.                         |
+| `environment`   | The app, API, seed, auth, rate limit, flags, or browser prerequisite is unhealthy.                                     | None.                                                             |
+| `specification` | The spec contradicts itself, has no oracle, or the test asserts something the spec does not say.                       | None. Do not rewrite the spec to match the app.                   |
+| `unknown`       | The evidence does not support a class. Say what is missing.                                                            | None.                                                             |
 
 One failure has one class. A group of failures that share one signature may share one class. Do not promote `unknown` to `application` to have somewhere to send it.
 
@@ -77,7 +77,13 @@ Anything else: stop and state the four forms above. A spec path still reads the 
 
 If the report file is missing or is not a Playwright JSON report, stop. Say the path you opened and that classification did not start. Do not invent failures.
 
-From the report, keep each attempt whose status is `failed`, `timedOut`, or `interrupted`. Record the title, spec file and line, project, retry, error message, and any trace id annotation. Ignore passed attempts except when a title also has a failed attempt: that pair is evidence for `intermittent`.
+Group the failures with the tool instead of reading the whole report:
+
+```sh
+{agentic} classify <report.json>
+```
+
+It lists each failing test once, groups them by error, and marks a group `environment` or `intermittent` only when the report itself shows that. Treat a mark as evidence, not as the class: a test that passed on retry can still have hit an application defect. `unresolved` needs sections 5 and 6. Open the report only for what the summary leaves out, such as a trace id annotation.
 
 If the user named a title or a spec and nothing failed under it, stop. Report that the selection is absent or green. Do not widen it.
 
@@ -120,7 +126,7 @@ Record expected behaviour from the spec's oracle and expected results. Record ob
 
 ## 7. Assign the class
 
-Group failures that share the same error signature before listing them one by one.
+Work from the groups `{agentic} classify` printed.
 
 - The group matches an outage mode in `{environmentsSkill}`, or the health check failed: one `environment` row for the group. Do not open one repair per test.
 - The report shows a pass and a fail for the same title, project, and error, and sections 5 and 6 found no application or environment cause: `intermittent`.
@@ -163,14 +169,14 @@ For each failure or group:
 
 ### 8.3 What will not be repaired
 
-List every `application`, `environment`, `specification`, and `unknown` failure. State that no healer, API tester, generator, or flake hunter will be spawned for them.
+List every `application`, `environment`, `specification`, and `unknown` failure. State that no repair agent will be spawned for them.
 
 For each `application` failure, include a draft issue title and the `{issueRepository}` search you would run. Do not create or comment on the issue unless the user, in a later turn, names that failure and asks you to file it. When `{issueRepository}` is null, say the issue cannot be filed until it is set.
 
 ### 8.4 Approvals still required
 
-- A `test` failure needs the user to name the title and allow `playwright-test-healer` (UI, snapshot, or accessibility spec) or `playwright-api-tester` (API spec). Ask when the file name does not make the layer clear.
-- An `intermittent` failure needs a separate yes before `playwright-flake-hunter`.
+- A `test` or `unknown` failure needs the user to name the title. `playwright-test-investigator` then confirms the cause, and a `test` failure goes on to its repair.
+- An `intermittent` failure needs a separate yes, because measuring it runs the test many times.
 - "Fix them", "heal the run", or "continue" approves every `test` failure and no other class.
 - It never approves an `application` failure.
 
@@ -178,17 +184,20 @@ For each `application` failure, include a draft issue title and the `{issueRepos
 
 List each command with `[PASS]`, `[FAIL]`, `[NOT RUN]`, or `[BLOCKED]`. Include correlation. Do not mark a class as verified when the command it depends on did not run.
 
-## 9. Repair, only after approval
+## 9. Diagnose and repair, only after approval
 
-On a later turn, spawn a repair agent only for titles the user named that are class `test` or `intermittent`.
+On a later turn, take the approved titles one at a time. Diagnosis and repair are two agents, so the one that changes a test is not the one that decided the test was wrong.
 
-Pass the title, spec path, project, error, class, correlation evidence, and the instruction to preserve the assertion and the spec. Wait for that agent to finish before spawning another.
+1. Spawn `playwright-test-investigator` with the title, spec path, project, error, class and correlation evidence. Wait for it. It changes no test.
+2. Read the class it returns. It replaces yours.
+   - `test` or `intermittent`, with a repair: go to step 3.
+   - `application`, `environment`, `specification` or `unknown`: record it, tell the user, and stop for that title.
+3. Spawn the owner of the files with the whole diagnosis and the instruction to preserve the assertion and the spec: `playwright-test-generator` for a UI, snapshot or accessibility test, `playwright-api-tester` for an API test.
+4. If the writer reports that the cause does not hold, or the repair did not pass, record that and stop for that title. Do not start a second round without the user.
 
-If the repair agent reports that the app contradicts the spec, reclassify that title as `application`, keep its edits only if they did not weaken the test, and stop repair for that title. Do not send it to a second healer.
+When the user asks you to file one named `application` failure, search `{issueRepository}` and create or comment only for that failure. Environment faults and intermittent failures are not app issues.
 
-Do not spawn the healer to file an application issue. When the user asks you to file one named `application` failure, search `{issueRepository}` and create or comment only for that failure. Environment faults and intermittent failures are not app issues.
-
-Update `{workflowLedger}` with the agent, the command results it actually returned, and any title whose class changed.
+Update `{workflowLedger}` with each agent, the command results it actually returned, and any title whose class changed.
 
 ## 10. Completion
 

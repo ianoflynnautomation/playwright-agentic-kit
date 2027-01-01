@@ -17,6 +17,7 @@
     "context:budget": "node scripts/context-budget.mjs",
     "eval:bdd": "claude plugin eval plugins/pw-agentic-bdd --scaffold --trust-plugin --allow-tools Read Glob Grep Skill Edit Write Agent \"Bash(git *)\" --max-cost-usd 5",
     "eval:specs": "claude plugin eval plugins/pw-agentic-specs --scaffold --trust-plugin --allow-tools Read Glob Grep Skill Edit Write Agent \"Bash(git *)\" --max-cost-usd 5",
+    "eval:explore": "claude plugin eval plugins/pw-agentic-explore --scaffold --trust-plugin --allow-tools Read Glob Grep Skill Edit Write Agent \"Bash(git *)\" --max-cost-usd 5",
     "eval:quality": "claude plugin eval plugins/pw-agentic-quality --scaffold --trust-plugin --allow-tools Read Glob Grep Skill Edit Write Agent \"Bash(git *)\" --max-cost-usd 5"
   },
   "engines": {
