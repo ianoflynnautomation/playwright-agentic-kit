@@ -39,7 +39,8 @@ Run `{agentic} status <slug> --json`, again after any approval in step 1, and us
 | `changed`     | It was edited after its approval. It needs approval again.                      |
 | `proposed`    | Nobody approved it.                                                             |
 | `incomplete`  | It has no id, `Covers:`, `Oracle:`, or `Test design:`.                          |
-| `skipped`     | It is held, rejected, withdrawn or deferred.                                    |
+| `held`        | The application contradicts it. Report the reason. It does not become a task.   |
+| `skipped`     | It is rejected, withdrawn, deferred or waiting for a product decision.          |
 | `implemented` | It has a test. Report it as already implemented. Do not generate a second test. |
 
 Only `approved` blocks become tasks. Choose each writer from `Test design:` (or `Layer:`): starting with `UI`, `playwright-test-generator`; starting with `API`, `playwright-api-tester`; anything else, the task is `blocked: layer unclear` until a person fixes the block.

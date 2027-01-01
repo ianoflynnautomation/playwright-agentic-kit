@@ -41,7 +41,7 @@ Then update the task in the task list:
 
 - `done`, with an entry under `## Evidence`: files changed, and the red run, `{specCheck}` and repeat run results the writer actually reported. A missing result is written `unverified`, never `passed`.
 - `recommended`: the writer found the block below {acceptanceTier}. Record its recommendation for `{appRepository}`.
-- `held`: the application disagrees with the spec. Record expected and observed behaviour. Do not start a repair, and do not change the spec.
+- `held`: the application disagrees with the spec. Record expected and observed behaviour. Run `{agentic} hold <slug> <id> --reason "<observed behaviour>"`. Do not start a repair, and change nothing else in the spec.
 - `blocked`: an environment failure. Stop the tasks that depend on it.
 
 A UI test failure that happens on every run may go to `playwright-test-investigator` once. If its class is `test`, give the diagnosis to `playwright-test-generator`, with the assertion preserved. An API test failure goes back to `playwright-api-tester`. An intermittent failure stops for a separate yes from the user before `playwright-test-investigator` measures it. Never add `test.skip`, `test.fixme`, `test.only` or `@quarantine`.

@@ -65,11 +65,10 @@ for (const heading of REQUIRED_SECTIONS) {
   if (!sectionBody(message, heading)) missing.push(`### ${heading}`);
 }
 
-const status = sectionBody(message, 'Status')
-  .replace(/[`*_\s]/g, '')
-  .toUpperCase();
-if (status && !['COMPLETED', 'PARTIAL', 'BLOCKED', 'FAILED'].includes(status)) {
-  missing.push('Status must be COMPLETED, PARTIAL, BLOCKED, or FAILED');
+// A sentence may follow the status. The contract's own list of choices, left as it is, is not one.
+const status = sectionBody(message, 'Status');
+if (status && !/^[`*_]*(?:COMPLETED|PARTIAL|BLOCKED|FAILED)\b(?![`*_\s]*\|)/i.test(status)) {
+  missing.push('Status must start with COMPLETED, PARTIAL, BLOCKED, or FAILED');
 }
 const verification = sectionBody(message, 'Verification');
 if (verification && !/\[(PASS|FAIL|NOT RUN|BLOCKED)\]/i.test(verification)) {

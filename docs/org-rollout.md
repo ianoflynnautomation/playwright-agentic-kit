@@ -16,7 +16,10 @@ apart. A team upgrades when it changes the tag and reviews the [changelog](../CH
 
 Claude Code loads a marketplace in a folder straight from that folder. It does so only after the person
 trusts the repository, and in `claude -p` only when the folder is already trusted. Until `npm ci`
-has run, the agents and the hooks are absent. To allow only approved marketplaces, use your
+has run, the agents and the hooks are absent. The first session on a
+machine registers the marketplace in the background, so its first prompt can run without the kit's
+commands and agents. For `claude -p` and CI, set `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1`, which makes the
+session wait. To allow only approved marketplaces, use your
 [managed settings](https://code.claude.com/docs/en/plugins/org).
 
 ### Install without npm
