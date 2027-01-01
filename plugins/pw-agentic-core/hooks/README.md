@@ -7,20 +7,20 @@ repository's `agentic.config.json`. They need Node.js and nothing else.
 | ------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pre-tool-guard.mjs`      | `PreToolUse`   | For every agent: denies commits and pushes, test runs against production, and reads or searches of `.env.<name>` and `paths.authState`. For the kit's agents: also enforces the scopes below. |
 | `guard-edit.mjs`          | `PreToolUse`   | Denies edits to `.env` files, run output, `*.lock.yml` workflows, `paths.authState` and `protectedPaths`. While `agentic.config.json` is invalid, it allows an edit to that file only.        |
-| `format-after-write.mjs`  | `PostToolUse`  | Runs the repository's Prettier on a changed file, when Prettier is installed.                                                                                                                 |
+| `format-after-write.mjs`  | `PostToolUse`  | Runs `commands.format` on a changed file, or Prettier when that is not set and Prettier is installed.                                                                                         |
 | `subagent-stop.mjs`       | `SubagentStop` | Sends a kit agent back once when its hand-off lacks a section, a valid status or an evidence marker. It checks structure, not truth.                                                          |
 | `precompact-workflow.mjs` | `PreCompact`   | Adds the file at `paths.workflowLedger` to the compaction context.                                                                                                                            |
 
 ## Agent scopes
 
-| Agent                                | May write under                              | May run                                                               |
-| ------------------------------------ | -------------------------------------------- | --------------------------------------------------------------------- |
-| Planner                              | `featureSpecs`                               | No shell                                                              |
-| Generator                            | `featureTests`, `uiSources`, `sharedTests`   | Configured `commands`, `npx playwright test`, `npx playwright cli`    |
-| API tester                           | `featureTests`, `apiSources`, `sharedTests`  | Configured `commands`, `npx playwright test`                          |
-| Investigator                         | `mutationReports`, for a mutation audit only | Same as the generator, and `gh issue list` and `view`                 |
-| Exploratory tester (optional plugin) | `explorationReports`                         | `npx playwright cli`, the explore test, read-only `curl`, `gh issue`  |
-| Reviewer                             | Nothing                                      | Read-only git, lint, type check, spec check, `playwright test --list` |
+| Agent                                | May write under                              | May run                                                                 |
+| ------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------- |
+| Planner                              | `featureSpecs`                               | No shell                                                                |
+| Generator                            | `featureTests`, `uiSources`, `sharedTests`   | Configured `commands`, `npx playwright test`, `npx playwright cli`      |
+| API tester                           | `featureTests`, `apiSources`, `sharedTests`  | Configured `commands`, `npx playwright test`                            |
+| Investigator                         | `mutationReports`, for a mutation audit only | Same as the generator, `gh issue list` and `view`, and read-only `curl` |
+| Exploratory tester (optional plugin) | `explorationReports`                         | `npx playwright cli`, the explore test, read-only `curl`, `gh issue`    |
+| Reviewer                             | Nothing                                      | Read-only git, lint, type check, spec check, `playwright test --list`   |
 
 The folder names are keys under `paths`. Every scope except the planner's also allows read
 commands such as `grep` and `cat`, and the core agents' scopes allow read-only git such as `git diff` and `git log`. For a scoped agent the guard refuses command chaining,

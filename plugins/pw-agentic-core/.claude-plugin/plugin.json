@@ -1,6 +1,6 @@
 {
   "name": "pw-agentic-core",
-  "version": "3.1.2",
+  "version": "3.2.0",
   "description": "Spec-driven Playwright acceptance testing: planner, generator, API tester, investigator and reviewer agents, the cover-spec, resume-spec, triage and audit orchestrators, the test-* phases, guardrail hooks and shared skills. Each repository configures it with agentic.config.json.",
   "author": {
     "name": "ianoflynnautomation",

@@ -43,6 +43,9 @@ cat > 'agentic.config.json' <<'KIT_EOF'
   },
   "specCheck": {
     "unclaimedTests": ["tests/seed.spec.ts"]
+  },
+  "mutationAudit": {
+    "specPattern": "{featureTests}/{feature}/{feature}.ui.acceptance.spec.ts"
   }
 }
 KIT_EOF
@@ -283,7 +286,7 @@ cat > 'specs/templates/feature-spec.md' <<'KIT_EOF'
 # Acceptance spec: <Feature>
 
 <!--
-Copy this file to {featureSpecs}/<feature>.md and delete these comments.
+Copy this file to {specFile} and delete these comments.
 Steps, expected results and Why are the behaviour a product owner can read.
 The Test design line is for the generator. Keep selectors, test ids, URLs,
 status codes and field names out of the steps.
@@ -391,14 +394,14 @@ Previous report, if any: `{mutationReports}/<date>-<feature>.md` (keep it; this 
 what moved).>
 
 - Environment: `APP_ENV=<local|docker>`, `<BASE_URL>`, project `<mutationAudit.project>`, working tree `<branch or sha>`
-- Specs audited: `<feature>.ui.acceptance.spec.ts` (<n> tests), `<feature>-<area>.ui.acceptance.spec.ts` (<n> tests)
+- Specs audited: `<test file>` (<n> tests), `<test file>` (<n> tests)
 - Mutants: <resource> only, <n> per spec. <Say if the run also enumerated other resources and that they are out of scope.>
 
 ## Scores
 
 | Spec                              | Tests | Killed | Survived | No-op | Raw |
 | --------------------------------- | ----- | ------ | -------- | ----- | --- |
-| `<feature>.ui.acceptance.spec.ts` | n     | n      | n        | n     | nn% |
+| `<test file>` | n     | n      | n        | n     | nn% |
 | **Union (real-data specs)**       |       | n      | n        | n     | nn% |
 
 Raw is the runner score: killed / (killed + survived). No-ops are excluded.
@@ -460,7 +463,7 @@ Copy a template, fill it, and delete the HTML comments. The agents read these fi
 
 | Template                                   | Produces                                | Written by                        |
 | ------------------------------------------ | --------------------------------------- | --------------------------------- |
-| [`feature-spec.md`](feature-spec.md)       | `{featureSpecs}/<feature>.md`           | You, or `playwright-test-planner` |
+| [`feature-spec.md`](feature-spec.md)       | `{specFile}`                            | You, or `playwright-test-planner` |
 | [`mutation-report.md`](mutation-report.md) | `{mutationReports}/<date>-<feature>.md` | `playwright-test-investigator`    |
 
 ## The contract
@@ -519,7 +522,7 @@ That is the life of one block. The full loop (plan, approve, implement, review) 
 
 `{specCheck}` (run it in pre-commit and CI) fails when:
 
-- a `test()` title is in no spec, a title under `## Scenarios` has no test, a `*.spec.ts` has no spec, or `// spec:` names the wrong file
+- a `test()` title is in no spec, a title under `## Scenarios` has no test, a test file (`specCheck.testFile`) has no spec, or `// spec:` names the wrong file
 - a `####` block has no `Covers:` or `Oracle:`, or `Covers:` is not an issue id (`#142`) or `none`
 - an expected result is a visitor action (`goes`, `searches`, `filters`, `chooses`, and the same class of verb)
 - a block and a test both exist and their step titles differ
@@ -673,7 +676,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { CONFIG_FILE, asDir, escapeRegExp, loadConfig } from '../lib/agentic-config.mjs';
+import { CONFIG_FILE, asDir, escapeRegExp, loadConfig, specFeature, specPath } from '../lib/agentic-config.mjs';
 import { byLevel, compareChange } from '../lib/gate.mjs';
 import { classifyReport, plain, readReport } from '../lib/report.mjs';
 import { findTests, scan } from '../lib/source.mjs';
@@ -708,6 +711,9 @@ const { paths, playwright } = config;
 const SPECS = asDir(paths.featureSpecs);
 const TESTS = asDir(paths.tests);
 const APPROVALS = asDir(paths.approvals);
+const testFile = new RegExp(config.specCheck.testFile);
+const isTestFile = file => testFile.test(file);
+const featureOf = file => specFeature(paths, file);
 const { readSpec } = specParser({ tests: paths.tests, requirementId: config.specCheck.requirementId });
 
 const isFile = rel => {
@@ -729,9 +735,7 @@ function walk(rel) {
 
 const specFiles = () =>
   existsSync(path.join(ROOT, SPECS))
-    ? readdirSync(path.join(ROOT, SPECS))
-        .filter(name => name.endsWith('.md'))
-        .map(name => `${SPECS}${name}`)
+    ? walk(SPECS).filter(file => featureOf(file) !== null)
     : stop(`no ${SPECS} folder`);
 
 const approvalsFile = feature => `${APPROVALS}${feature}.json`;
@@ -753,14 +757,14 @@ function write(file, text) {
 }
 
 function featureSpec(feature) {
-  const file = `${SPECS}${feature}.md`;
+  const file = specPath(paths, feature);
   if (!/^[\w.-]+$/.test(feature) || !isFile(file)) stop(`no spec file ${file}`);
   return { file, feature, approvals: approvalsNow(feature), ...readSpec(read(file)) };
 }
 
 function sliceTests(spec) {
   const slice = spec.slice ?? `${asDir(paths.featureTests)}${spec.feature}/`;
-  const files = isFile(slice) ? [slice] : walk(slice).filter(file => /\.spec\.[cm]?tsx?$/.test(file));
+  const files = isFile(slice) ? [slice] : walk(slice).filter(isTestFile);
   return files.flatMap(file => findTests(scan(read(file))).map(test => ({ ...test, file })));
 }
 
@@ -887,7 +891,7 @@ function hold(feature, wanted, reason) {
 function migrate(save) {
   let changed = 0;
   for (const file of specFiles()) {
-    const feature = path.basename(file, '.md');
+    const feature = featureOf(file);
     const before = read(file);
     const spec = featureSpec(feature);
     const tested = new Set(sliceTests(spec).map(test => normalise(test.title)));
@@ -937,10 +941,9 @@ function codeHash() {
   return hash.digest('hex').slice(0, 16);
 }
 
-function runTest({ file, title }, { project, repeat, workers = null, trace = false }) {
+function runTest({ file, title, isApi }, { project, repeat, workers = null, trace = false }) {
   const dir = mkdtempSync(path.join(tmpdir(), 'agentic-prove-'));
   const report = path.join(dir, 'report.json');
-  const isApi = /\.api\./.test(path.basename(file));
   const pattern = title
     .split(/\$\{[^}]*\}/)
     .map(escapeRegExp)
@@ -984,8 +987,11 @@ function failingStep(steps = []) {
 
 /** The test for a scenario id or title. */
 function testFor(spec, title) {
-  const named = [...spec.blocks, ...spec.numbered].find(item => item.id === title)?.title ?? title;
-  const tests = sliceTests(spec);
+  const scenarios = [...spec.blocks, ...spec.numbered];
+  const named = scenarios.find(item => item.id === title)?.title ?? title;
+  // The scenario's id says which config runs it, so a suite may name its API files as it likes.
+  const isApi = test => /^API-/.test(scenarios.find(item => normalise(item.title) === normalise(test.title))?.id ?? '');
+  const tests = sliceTests(spec).map(test => ({ ...test, isApi: isApi(test) }));
   const found = pick(tests, named, 'tests');
   if (found) return found;
   const filled = pickFilled(tests, named);
@@ -1214,7 +1220,6 @@ function runGate({ base, evidence }) {
   const isConfig = file => /^[^/]*config[^/]*\.[cm]?[jt]s$/.test(file);
   const inScope = file =>
     isConfig(file) || (CODE.test(file) && roots.some(root => file.startsWith(root)) && !ignored(file));
-  const isSpec = file => file.startsWith(SPECS) && file.endsWith('.md') && !file.slice(SPECS.length).includes('/');
 
   const { changes, old } = changedFiles(base);
   const files = changes
@@ -1224,12 +1229,13 @@ function runGate({ base, evidence }) {
   const features = new Set(
     changes
       .flatMap(change => [change.path, change.from])
-      .filter(file => file && (isSpec(file) || isApprovals(file)))
-      .map(file => path.basename(file, path.extname(file))),
+      .filter(Boolean)
+      .map(file => featureOf(file) ?? (isApprovals(file) ? path.basename(file, '.json') : null))
+      .filter(Boolean),
   );
   const specs = { before: [], after: [] };
   for (const feature of features) {
-    const file = `${SPECS}${feature}.md`;
+    const file = specPath(paths, feature);
     const records = approvalsFile(feature);
     const was = old(file);
     const common = { file, feature, approvalsFile: records };
@@ -1240,15 +1246,15 @@ function runGate({ base, evidence }) {
   const { findings, tests } = compareChange({
     files,
     specs,
-    allSpecs: specFiles().map(file => featureSpec(path.basename(file, '.md'))),
+    allSpecs: specFiles().map(file => featureSpec(featureOf(file))),
     helper: config.gate.assertionHelper,
-    isData: file => file.startsWith(TESTS) && !/\.(?:spec|test|config)\.[cm]?tsx?$/.test(file),
+    isData: file => file.startsWith(TESTS) && !isTestFile(file) && !/\.(?:spec|test|config)\.[cm]?tsx?$/.test(file),
   });
 
   if (evidence) {
     for (const test of tests) {
       const named = /^\/\/ spec: (\S+)/.exec(read(test.file))?.[1] ?? '';
-      const why = evidenceProblem(readEvidence(evidenceFile(path.basename(named, '.md'), test.title)), test);
+      const why = evidenceProblem(readEvidence(evidenceFile(featureOf(named) ?? '', test.title)), test);
       if (why) {
         findings.push({
           rule: 'not-proven',
@@ -1363,7 +1369,7 @@ const [title] = names;
 if (names.length > 1 && !['approve', 'revoke'].includes(command)) stop(`put the title in quotes\n${USAGE}`);
 
 if (command === 'status' && !title) {
-  status(feature ? [feature] : specFiles().map(file => path.basename(file, '.md')), values.json);
+  status(feature ? [feature] : specFiles().map(featureOf), values.json);
 } else if (command === 'show' && title) {
   show(feature, title);
 } else if (command === 'approve' && title) {
@@ -1516,6 +1522,7 @@ function checkPaths(config) {
 function checkCommands(config) {
   const scripts = readJson('package.json')?.scripts ?? {};
   for (const [name, command] of Object.entries(config.commands)) {
+    if (command === null) continue;
     const script = /^(?:npm run|pnpm(?: run)?|yarn(?: run)?|bun run)\s+([\w:.-]+)/.exec(command)?.[1];
     if (!script || script in scripts) report('PASS', `commands.${name}`, command);
     else {
@@ -1868,12 +1875,12 @@ cat > '.kit-tools/bin/spec-check.mjs' <<'KIT_EOF'
 /**
  * spec:check — the living spec and the tests must agree.
  *
- * For every `specs/features/<name>.md`, each `test(...)` title in the slice the spec names on
+ * For every feature spec (paths.specFile), each `test(...)` title in the slice the spec names on
  * its `**Slice**:` line (the first backticked path under paths.tests, a directory or a file)
  * must be a `####` block under `## Planned` or a line under `## Scenarios`, and each listed
- * line must have a test. Both carry a stable id: `UI-14 · title`. Every `*.spec.ts` under
+ * line must have a test. Both carry a stable id: `UI-14 · title`. Every test file (specCheck.testFile) under
  * paths.tests must be claimed by exactly one spec, and must start with
- * `// spec: specs/features/<name>.md` (Playwright's test-agent convention) naming it.
+ * `// spec: <that file>` (Playwright's test-agent convention) naming it.
  *
  * A block that has a test must match its record in paths.approvals: editing the title, Covers,
  * oracle, steps or expected results ends the approval until a person gives it again.
@@ -1904,7 +1911,7 @@ cat > '.kit-tools/bin/spec-check.mjs' <<'KIT_EOF'
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { loadConfig } from '../lib/agentic-config.mjs';
+import { loadConfig, specFeature, specPath } from '../lib/agentic-config.mjs';
 import { approvalState, normalise, parseApprovals, specParser } from '../lib/spec.mjs';
 
 const ROOT = process.cwd();
@@ -1915,6 +1922,7 @@ const TESTS_REL = config.paths.tests.replace(/\/+$/, '');
 const TEMPLATES_README = `${config.paths.specTemplates.replace(/\/+$/, '')}/README.md`;
 const SPECS_DIR = path.join(ROOT, SPECS_REL);
 const TESTS_DIR = path.join(ROOT, TESTS_REL);
+const TEST_FILE = new RegExp(config.specCheck.testFile);
 const UNCLAIMED_OK = config.specCheck.unclaimedTests;
 const CUSTOM_ID = config.specCheck.requirementId;
 const ONE_COVER = CUSTOM_ID ? new RegExp(`(?:${CUSTOM_ID})`) : /(?:#\d+|(?:[\w.-]+\/)*[\w.-]+#\d+)/;
@@ -2020,7 +2028,7 @@ const walkSpecFiles = dir =>
   fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) return walkSpecFiles(full);
-    return entry.name.endsWith('.spec.ts') ? [full] : [];
+    return TEST_FILE.test(entry.name) ? [full] : [];
   });
 
 const rel = file => path.relative(ROOT, file).split(path.sep).join('/');
@@ -2209,15 +2217,27 @@ function blockProblems(blocks, tests) {
   return problems;
 }
 
-const allSpecFiles = fs
-  .readdirSync(SPECS_DIR)
-  .filter(f => f.endsWith('.md'))
-  .map(f => path.join(SPECS_DIR, f));
-
-if (onlyFeature && !allSpecFiles.some(file => path.basename(file) === `${onlyFeature}.md`)) {
-  console.error(`spec:check: no spec file ${SPECS_REL}/${onlyFeature}.md`);
+if (!fs.existsSync(SPECS_DIR)) {
+  console.error(`spec:check: no ${SPECS_REL}/ folder. Create it, or set paths.featureSpecs in agentic.config.json.`);
   process.exit(1);
 }
+const allSpecFiles = fs
+  .readdirSync(SPECS_DIR, { recursive: true })
+  .map(f => path.join(SPECS_DIR, f))
+  .filter(file => specFeature(config.paths, rel(file)) !== null)
+  .sort();
+
+if (onlyFeature && !allSpecFiles.some(file => specFeature(config.paths, rel(file)) === onlyFeature)) {
+  console.error(`spec:check: no spec file ${specPath(config.paths, onlyFeature)}`);
+  process.exit(1);
+}
+
+/**
+ * Tests from before the specs stay exempt inside a slice that now has one, so a team can adopt a
+ * feature a file at a time. A `// spec:` header ends the exemption.
+ */
+const isExempt = file =>
+  UNCLAIMED_OK.some(prefix => rel(file).startsWith(prefix)) && !fs.readFileSync(file, 'utf8').startsWith('// spec:');
 
 const allTestFiles = walkSpecFiles(TESTS_DIR);
 const claimed = new Map();
@@ -2225,10 +2245,10 @@ const coverageRecords = [];
 let failures = 0;
 
 for (const specFile of allSpecFiles) {
-  const name = path.basename(specFile, '.md');
+  const name = specFeature(config.paths, rel(specFile));
   const parsed = readSpec(fs.readFileSync(specFile, 'utf8'));
   const { slice, titles: specTitles, blocks } = parsed;
-  const files = sliceFiles(slice);
+  const files = sliceFiles(slice).filter(file => !isExempt(file));
   const { tests, dynamic } = readTests(files);
   const approvals = readApprovals(name);
   coverageRecords.push(coverageRecord(name, specFile, parsed, tests, approvals.records));
@@ -2240,14 +2260,14 @@ for (const specFile of allSpecFiles) {
     problems.push(`no \`**Slice**:\` line with a \`${TESTS_REL}/...\` path`);
   } else {
     if (files.length === 0 && specTitles.length > 0) {
-      problems.push(`slice \`${slice}\` has no *.spec.ts files`);
+      problems.push(`slice \`${slice}\` has no test files (specCheck.testFile: ${TEST_FILE.source})`);
     }
     for (const f of files) {
       const owner = claimed.get(f);
-      if (owner && owner !== name) problems.push(`${rel(f)} is also claimed by ${SPECS_REL}/${owner}.md`);
+      if (owner && owner !== name) problems.push(`${rel(f)} is also claimed by ${specPath(config.paths, owner)}`);
       claimed.set(f, name);
       const firstLine = fs.readFileSync(f, 'utf8').split('\n', 1)[0];
-      const expected = `// spec: ${SPECS_REL}/${name}.md`;
+      const expected = `// spec: ${rel(specFile)}`;
       if (firstLine.trim() !== expected)
         problems.push(`${rel(f)} must start with \`${expected}\` (found: ${firstLine.trim() || 'empty line'})`);
     }
@@ -2282,7 +2302,7 @@ for (const specFile of allSpecFiles) {
     console.log(`✓ ${name}: ${tests.length} tests match ${slice}`);
   } else {
     failures += problems.length;
-    console.log(`✗ ${SPECS_REL}/${name}.md`);
+    console.log(`✗ ${rel(specFile)}`);
     for (const p of problems) console.log(`    ${p}`);
   }
 }
@@ -2331,6 +2351,8 @@ export const CONFIG_FILE = 'agentic.config.json';
 export const DEFAULTS = Object.freeze({
   paths: {
     featureSpecs: 'specs/features',
+    // One feature's spec inside featureSpecs: '{feature}.md', or '{feature}/spec.md' for a folder each.
+    specFile: '{feature}.md',
     featureTasks: 'specs/tasks',
     // Who approved which scenario, as content hashes. Put this folder under CODEOWNERS.
     approvals: 'specs/approvals',
@@ -2365,8 +2387,12 @@ export const DEFAULTS = Object.freeze({
     mutationAudit: 'npm run mutation:audit',
     // The `agentic` tool, up to its subcommand.
     agentic: 'npm run agentic --',
+    // Formats the files an agent writes, given as arguments. Null: Prettier, when it is installed.
+    format: null,
   },
   specCheck: {
+    // File names that hold tests, as a RegExp source.
+    testFile: '\\.spec\\.[cm]?tsx?$',
     unclaimedTests: [],
     // Null writes no file. A repository sets a repo-relative path to opt in.
     coverage: null,
@@ -2389,7 +2415,7 @@ export const DEFAULTS = Object.freeze({
   mutationAudit: {
     project: 'chromium',
     allowedEnvs: ['local'],
-    specPattern: '{featureTests}/{feature}/{feature}.ui.acceptance.spec.ts',
+    specPattern: '{featureTests}/{feature}/{feature}.spec.ts',
   },
   protectedPaths: [],
   integrations: [],
@@ -2436,16 +2462,27 @@ function validate(config) {
   for (const [key, value] of Object.entries(config.paths)) {
     if (key !== 'sharedTests') assertRelative(`paths.${key}`, value);
   }
+  // With a fixed name, every feature would share one spec and one set of approvals.
+  if (!/^[^{}]*\{feature\}[^{}]*\.md$/.test(config.paths.specFile)) {
+    throw new Error("paths.specFile must name {feature} once and end in .md, such as '{feature}/spec.md'");
+  }
   if (!Array.isArray(config.paths.sharedTests)) throw new Error('paths.sharedTests must be an array');
   config.paths.sharedTests.forEach((p, i) => assertRelative(`paths.sharedTests[${i}]`, p));
   for (const [key, value] of Object.entries(config.playwright)) assertRelative(`playwright.${key}`, value);
   for (const [key, value] of Object.entries(config.commands)) {
+    if (key === 'format' && value === null) continue;
     if (typeof value !== 'string' || value.trim() === '') throw new Error(`commands.${key} must be a command`);
   }
   if (!Array.isArray(config.specCheck.unclaimedTests)) throw new Error('specCheck.unclaimedTests must be an array');
   config.specCheck.unclaimedTests.forEach((p, i) => assertRelative(`specCheck.unclaimedTests[${i}]`, p));
   if (config.specCheck.coverage !== null) assertRelative('specCheck.coverage', config.specCheck.coverage);
-  const { requirementId, actors, stepAgreement } = config.specCheck;
+  const { requirementId, actors, stepAgreement, testFile } = config.specCheck;
+  try {
+    if (typeof testFile !== 'string' || !testFile) throw new Error('empty');
+    new RegExp(testFile);
+  } catch (error) {
+    throw new Error(`specCheck.testFile is not a valid RegExp source: ${error.message}`);
+  }
   if (requirementId !== null) {
     if (typeof requirementId !== 'string' || requirementId === '') {
       throw new Error('specCheck.requirementId must be a RegExp source or null');
@@ -2521,6 +2558,16 @@ export function productionHostPattern(hosts) {
 
 /** A directory path with exactly one trailing slash, for prefix checks. */
 export const asDir = p => `${p.replace(/\/+$/, '')}/`;
+
+/** The repo-relative spec file of one feature. */
+export const specPath = (paths, feature) =>
+  `${asDir(paths.featureSpecs)}${paths.specFile.replace('{feature}', () => feature)}`;
+
+/** The feature a repo-relative file is the spec of, or null when it is not a feature spec. */
+export function specFeature(paths, file) {
+  const [before, after] = `${asDir(paths.featureSpecs)}${paths.specFile}`.split('{feature}');
+  return new RegExp(`^${escapeRegExp(before)}([\\w.-]+)${escapeRegExp(after)}$`).exec(file)?.[1] ?? null;
+}
 
 /** Escapes a literal string for use inside a RegExp. */
 export const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -3711,7 +3758,13 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
       "properties": {
         "featureSpecs": {
           "$ref": "#/$defs/relPath",
-          "description": "Living feature specs, one <feature>.md each. The planner writes only here."
+          "description": "Folder of the living feature specs. The planner writes only here."
+        },
+        "specFile": {
+          "type": "string",
+          "pattern": "^[^{}]*\\{feature\\}[^{}]*\\.md$",
+          "default": "{feature}.md",
+          "description": "One feature's spec inside featureSpecs. Use \"{feature}/spec.md\" or \"{feature}/plan.md\" for a folder per feature. {feature} is the name that commands take."
         },
         "featureTasks": {
           "$ref": "#/$defs/relPath",
@@ -3735,7 +3788,7 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
         },
         "tests": {
           "$ref": "#/$defs/relPath",
-          "description": "Root that spec-check scans for *.spec.ts files."
+          "description": "Root that spec-check scans for test files (specCheck.testFile)."
         },
         "featureTests": {
           "$ref": "#/$defs/relPath",
@@ -3822,6 +3875,11 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
           "type": "string",
           "default": "npm run agentic --",
           "description": "Runs the agentic tool, up to its subcommand."
+        },
+        "format": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Formats the files an agent writes. The paths are added as arguments, for example \"npx biome format --write --no-errors-on-unmatched\". It must exit 0 for a file it does not format. Runs without a shell. Null uses Prettier when it is installed."
         }
       }
     },
@@ -3829,12 +3887,18 @@ cat > '.kit-tools/schema/agentic.config.schema.json' <<'KIT_EOF'
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "testFile": {
+          "type": "string",
+          "minLength": 1,
+          "default": "\\.spec\\.[cm]?tsx?$",
+          "description": "File names that hold tests, as a RegExp source, for a suite that does not use *.spec.ts. Example: \"\\.(web|service)\\.ts$\"."
+        },
         "unclaimedTests": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/relPath"
           },
-          "description": "Test path prefixes that no feature spec has to claim."
+          "description": "Test path prefixes that no feature spec has to claim. List the tests you had before the kit: each stays exempt, also inside a feature that gets a spec, until it starts with a // spec: header."
         },
         "coverage": {
           "anyOf": [

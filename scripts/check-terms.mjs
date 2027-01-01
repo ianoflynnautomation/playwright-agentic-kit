@@ -49,13 +49,21 @@ const CORE_ONLY_TERMS = [
   ['practice pack named in core (use {scenarioStyle} or {specSource})', /playwright-bdd|pw-agentic-bdd|pw-agentic-specs|speckit-spec-source|openspec-spec-source|pw-agentic-quality|visual-testing|accessibility-testing/],
   ['issue tracker named in core (say "requirement id" or "the tracker")', /\bGitLab\b|\bJira\b/],
 ];
+const FILE_NAME_TERMS = [
+  ['one suite\'s test file names (say "test file"; specCheck.testFile names them)', /\.(ui|api)\.acceptance\b/],
+];
 const CORE_PATHS = [`plugins${path.sep}pw-agentic-core${path.sep}`, `adapters${path.sep}`, `packages${path.sep}`];
 
 const hits = [];
 for (const file of files(KIT)) {
   const lines = readFileSync(file, 'utf8').split('\n');
   const rel = path.relative(KIT, file);
-  const terms = CORE_PATHS.some(prefix => rel.startsWith(prefix)) ? [...TERMS, ...CORE_ONLY_TERMS] : TERMS;
+  const terms = [
+    ...TERMS,
+    ...(CORE_PATHS.some(prefix => rel.startsWith(prefix)) ? CORE_ONLY_TERMS : []),
+    // A sample suite in the evals or the unit tests is a team of its own, and may use any name.
+    ...(/(^|[\\/])(evals|tests)[\\/]/.test(rel) || rel === 'CHANGELOG.md' ? [] : FILE_NAME_TERMS),
+  ];
   lines.forEach((line, i) => {
     if (line.includes('kit-terms: allow')) return;
     for (const [label, pattern] of terms) {

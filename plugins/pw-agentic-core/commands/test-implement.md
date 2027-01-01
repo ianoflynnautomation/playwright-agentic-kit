@@ -35,7 +35,7 @@ If a check fails, mark the tasks `blocked` with the command and its result, and 
 
 One task at a time. Wait for the writer to finish before the next.
 
-Spawn the writer the task names. Pass the slug, the exact `####` title, `{featureSpecs}/<slug>.md`, any `reopened` finding, and the instruction to implement only that block: add the test, leave the spec as it is, and report the red run, `{specCheck}`, and `--repeat-each` for `project.repeatEach`.
+Spawn the writer the task names. Pass the slug, the exact `####` title, `{specFile}`, any `reopened` finding, and the instruction to implement only that block: add the test, leave the spec as it is, and report the red run, `{specCheck}`, and `--repeat-each` for `project.repeatEach`.
 
 Then update the task in the task list:
 

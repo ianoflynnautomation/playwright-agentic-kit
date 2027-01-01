@@ -1,7 +1,7 @@
 # Acceptance spec: <Feature>
 
 <!--
-Copy this file to {featureSpecs}/<feature>.md and delete these comments.
+Copy this file to {specFile} and delete these comments.
 Steps, expected results and Why are the behaviour a product owner can read.
 The Test design line is for the generator. Keep selectors, test ids, URLs,
 status codes and field names out of the steps.

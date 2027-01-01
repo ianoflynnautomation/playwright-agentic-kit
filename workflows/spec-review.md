@@ -42,7 +42,7 @@ Read, in this order:
 2. `AGENTS.md`, then the shared agent policy.
 3. `.github/aw/instructions.md`, if present: this repository's extra review rules.
 4. The `{conventionsSkill}` skill and the `{scenarioStyle}` skill, when set.
-5. `{featureSpecs}/<feature>.md` for each touched feature, and its tests under
+5. `{specFile}` for each touched feature, and its tests under
    `{featureTests}/<feature>/`.
 
 ## Required effects
@@ -50,7 +50,7 @@ Read, in this order:
 Comment once, listing each problem with `file:line`, when:
 
 - A test title does not use `<actor> should <outcome> [when <context>]` domain language.
-- A test is added without its scenario in `{featureSpecs}/<feature>.md`, or a listed title
+- A test is added without its scenario in `{specFile}`, or a listed title
   has no test.
 - A scenario's oracle, steps or expected results changed, or a file under `paths.approvals` did.
   Say what changed, so that a person confirms it.

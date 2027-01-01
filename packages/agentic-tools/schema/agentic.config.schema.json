@@ -30,7 +30,13 @@
       "properties": {
         "featureSpecs": {
           "$ref": "#/$defs/relPath",
-          "description": "Living feature specs, one <feature>.md each. The planner writes only here."
+          "description": "Folder of the living feature specs. The planner writes only here."
+        },
+        "specFile": {
+          "type": "string",
+          "pattern": "^[^{}]*\\{feature\\}[^{}]*\\.md$",
+          "default": "{feature}.md",
+          "description": "One feature's spec inside featureSpecs. Use \"{feature}/spec.md\" or \"{feature}/plan.md\" for a folder per feature. {feature} is the name that commands take."
         },
         "featureTasks": {
           "$ref": "#/$defs/relPath",
@@ -54,7 +60,7 @@
         },
         "tests": {
           "$ref": "#/$defs/relPath",
-          "description": "Root that spec-check scans for *.spec.ts files."
+          "description": "Root that spec-check scans for test files (specCheck.testFile)."
         },
         "featureTests": {
           "$ref": "#/$defs/relPath",
@@ -141,6 +147,11 @@
           "type": "string",
           "default": "npm run agentic --",
           "description": "Runs the agentic tool, up to its subcommand."
+        },
+        "format": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Formats the files an agent writes. The paths are added as arguments, for example \"npx biome format --write --no-errors-on-unmatched\". It must exit 0 for a file it does not format. Runs without a shell. Null uses Prettier when it is installed."
         }
       }
     },
@@ -148,12 +159,18 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "testFile": {
+          "type": "string",
+          "minLength": 1,
+          "default": "\\.spec\\.[cm]?tsx?$",
+          "description": "File names that hold tests, as a RegExp source, for a suite that does not use *.spec.ts. Example: \"\\.(web|service)\\.ts$\"."
+        },
         "unclaimedTests": {
           "type": "array",
           "items": {
             "$ref": "#/$defs/relPath"
           },
-          "description": "Test path prefixes that no feature spec has to claim."
+          "description": "Test path prefixes that no feature spec has to claim. List the tests you had before the kit: each stays exempt, also inside a feature that gets a spec, until it starts with a // spec: header."
         },
         "coverage": {
           "anyOf": [

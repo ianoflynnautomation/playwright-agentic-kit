@@ -142,6 +142,9 @@ resume it.
 
 ## Known limits
 
+- Claude Code keeps one marketplace of each name per user. In a trusted folder, each session points it at that
+  repository's own copy. In a folder you have not trusted, the plugin can load from the repository you used last,
+  in that repository's version. Trust the folder first, above all before `claude -p`.
 - The hooks are guardrails, not a sandbox. See [their limits](../plugins/pw-agentic-core/hooks/README.md#limits).
 - The hooks run in Claude Code and Grok. In Copilot and Codex the same rules are text only.
 - Issue filing uses the GitHub CLI. A team on another tracker leaves `issueRepository` unset

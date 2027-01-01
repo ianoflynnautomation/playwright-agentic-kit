@@ -99,14 +99,15 @@ user explicitly asks.
 ### 4. Scenario wording and living specification
 
 - Titles and steps follow `{scenarioStyle}` (or the policy's neutral wording when it is `null`).
-- One top-level `test.step` per planned step and expected result.
+- One top-level `test.step` per planned step and expected result. When `specCheck.stepAgreement`
+  is `off`, expect the same actions and assertions in order, without `test.step`.
 - Assertions appear only in the expected-result steps.
 - Titles and step titles contain no selectors, URLs, status codes or field names.
 - `{specCheck}` should pass.
 - Every changed test has a `####` block in the feature spec.
 - `Covers:` is a real requirement ID from the repository's tracker, or `none` with a reason.
 - Then steps honour the `Oracle:`.
-- Every `Steps:` line and `Expected results:` bullet maps to one `test.step`, in
+- Every `Steps:` line and `Expected results:` bullet maps to one `test.step` (or statement, when they are off), in
   order; no unplanned assertion is added.
 - Expected-result lines describe outcomes, not actions.
 - `Why:` is no more than two sentences and contains no selector, test ID, URL or

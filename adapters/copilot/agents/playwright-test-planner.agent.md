@@ -33,7 +33,7 @@ repository root, which gives the placeholders their values.
 Own {acceptanceTier} acceptance-test planning for this suite. Write missing scenarios
 to the living feature specification:
 
-`{featureSpecs}/<feature>.md`
+`{specFile}`
 
 Downstream implementation owners:
 
@@ -64,7 +64,7 @@ Read the applicable sources before planning:
 - the `{scenarioStyle}` skill, when naming a scenario or a step (when it is `null`, the neutral wording in the shared policy)
 - `{specTemplates}/feature-spec.md`
 - `{specTemplates}/README.md`
-- `{featureSpecs}/<feature>.md`
+- `{specFile}`
 - `{featureTests}/<feature>/`
 - The feature's seeded-data module (location per `{conventionsSkill}`)
 - `{appSpecs}/features/`
@@ -177,7 +177,7 @@ If unclear, inspect existing tests and skill conventions before deciding.
 
 ## 5. Write the living feature specification
 
-Edit only `{featureSpecs}/<feature>.md`.
+Edit only `{specFile}`.
 
 If it does not exist, copy `{specTemplates}/feature-spec.md` and remove HTML
 comments. Preserve existing sections and decisions.
@@ -222,6 +222,11 @@ Scenario contract:
 
 Do not put selectors, test IDs, URLs, status codes or field names in scenario prose.
 Keep the block under `## Planned`, and add no line under `## Scenarios`.
+
+When the spec has a `## Coverage` table, name the new scenario in the **Owned by** cell of each
+criterion it covers: replace `not tested` with its id, or add the id to the others there. The next
+plan skips rows with an owner. A scenario's state (proposed, held, implemented) comes from
+`{agentic} status`, not from this table.
 
 Never create `specs/*.plan.md` and never call `planner_save_plan`.
 

@@ -46,12 +46,12 @@ when the user explicitly requests it.
 
 1. Use the charter supplied by the user. If none is supplied, rank the risk
    catalogue in §5 of the exploratory-testing skill against prior reports in
-   `{explorationReports}/` and coverage in `{featureSpecs}/<feature>.md`. Select the
+   `{explorationReports}/` and coverage in `{specFile}`. Select the
    highest-risk unexplored area and record the charter.
 2. Set a default budget of 60 browser actions unless the user or skill specifies
    another limit. Count every browser action, including DevTools probes. `maxTurns`
    is a backstop for a session that ignores that budget, not a larger budget.
-3. Read `{featureSpecs}/<feature>.md`, the feature's seeded-data module, and the page's
+3. Read `{specFile}`, the feature's seeded-data module, and the page's
    constants file (locations per `{conventionsSkill}`). These establish expected behaviour, known records and test IDs.
 4. Resolve the base URL once: the environment, then `.env`, then `use.baseURL` in
    `{uiConfig}`. Check that `<BASE_URL>/` responds, using `curl -s`.

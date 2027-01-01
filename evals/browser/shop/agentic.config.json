@@ -40,6 +40,7 @@
     "unclaimedTests": ["tests/seed.spec.ts", "tests/agents/"]
   },
   "mutationAudit": {
-    "project": "chromium"
+    "project": "chromium",
+    "specPattern": "{featureTests}/{feature}/{feature}.ui.acceptance.spec.ts"
   }
 }

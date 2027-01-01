@@ -1,6 +1,32 @@
 # Changelog
 
-## 3.1.2 (unreleased)
+## 3.2.0 (unreleased)
+
+Fixes from a trial on a second project, with other folders, file names, sign-in, style and tools.
+
+- **Any test file name:** `specCheck.testFile` is a pattern for the files that hold tests. `spec:check`, `agentic`
+  and the gate saw only `*.spec.ts`. The default is unchanged.
+- **Any spec file name:** `paths.specFile` names one feature's spec, for example `{feature}/spec.md` or
+  `{feature}/plan.md` for a folder per feature. The default is still `{feature}.md`.
+- **No test name is built in:** the agents name a new test file as the suite names its others. `agentic` picks the API
+  config by the scenario's id (`API-1`), no longer by `.api.` in the file name. The default
+  `mutationAudit.specPattern` is now `{featureTests}/{feature}/{feature}.spec.ts`: set it when your UI tests have
+  another name.
+- **Any formatter:** `commands.format` formats each file an agent writes, for example
+  `npx biome format --write --no-errors-on-unmatched`.
+  Without it, the hook still uses Prettier when it is installed.
+- **Suites without `test.step`:** with `specCheck.stepAgreement` set to `off`, the writers no longer add steps and
+  the reviewer no longer asks for them.
+- **The planner fills in the Coverage table.** Nothing did, so a second `/test-plan` would plan the same rules again.
+- **`/test-validate` runs each test in its own project,** so API tests run when they have a separate project.
+- **The investigator can check that the application answers,** with read-only `curl`. Its instructions asked for this,
+  but the hook refused it.
+- **Existing tests can move to specs one file at a time.** A test in `specCheck.unclaimedTests` stays exempt when its
+  feature gets a spec, until it has a `// spec:` header. The first spec used to fail the check for all of them.
+- **`spec:check` with no specs folder** says what to do. It crashed before.
+- **Two repositories on one machine:** the docs say why an untrusted folder can load another repository's kit.
+
+## 3.1.2 (2027-01-01)
 
 Fixes from the first live run of the investigator and a repair.
 

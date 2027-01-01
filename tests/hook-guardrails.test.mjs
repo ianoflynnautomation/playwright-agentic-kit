@@ -113,6 +113,17 @@ describe('the hand-off check', () => {
 });
 
 describe('hooks that make no decision', () => {
+  test('format-after-write runs commands.format with the file', () => {
+    const repo = sampleRepo({ commands: { format: 'node fmt.cjs --write' } });
+    writeFileSync(
+      path.join(repo, 'fmt.cjs'),
+      "require('fs').writeFileSync('ran.json', JSON.stringify(process.argv.slice(2)));",
+    );
+    writeFileSync(path.join(repo, 'a $(x).ts'), '');
+    assert.equal(decide(repo, 'format-after-write.mjs', write('a $(x).ts')).decision, 'allow');
+    const ran = JSON.parse(readFileSync(path.join(repo, 'ran.json'), 'utf8'));
+    assert.deepEqual(ran, ['--write', path.join(repo, 'a $(x).ts')]);
+  });
   test('format-after-write does not block a repository without Prettier', () => {
     const repo = sampleRepo();
     writeFileSync(path.join(repo, 'a.md'), '# a\n');

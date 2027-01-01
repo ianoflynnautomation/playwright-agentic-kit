@@ -17,7 +17,7 @@ You MUST NOT spawn an agent, run a test, or write a test. You MUST NOT add, rewr
 
 ## 1. Argument
 
-The first word of `$ARGUMENTS` is the feature slug. If `{featureSpecs}/<slug>.md` is missing, stop.
+The first word of `$ARGUMENTS` is the feature slug. If `{specFile}` is missing, stop.
 
 The rest is optional and starts with `approve:`:
 
@@ -52,7 +52,7 @@ Write `{featureTasks}/<slug>.md` in this shape. When the file exists, keep every
 ```markdown
 # Test tasks: <Feature>
 
-- Spec: `{featureSpecs}/<slug>.md`
+- Spec: `{specFile}`
 - Listed: YYYY-MM-DD by /test-tasks · Approved in this run: <titles, or none>
 
 ## Tasks

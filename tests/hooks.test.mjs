@@ -116,6 +116,8 @@ describe('writer scopes with the default config', () => {
       bash('npm run agentic -- approve a UI-1', 'playwright-test-investigator'),
       'deny',
     ],
+    ['investigator checks the app', bash('curl -s http://localhost:3000/', 'playwright-test-investigator'), 'allow'],
+    ['investigator posts data', bash('curl -d a=1 http://localhost:3000/', 'playwright-test-investigator'), 'deny'],
     ...['playwright-test-investigator', 'playwright-test-generator', 'playwright-api-tester'].flatMap(agent => [
       [`${agent} reads a diff`, bash('git diff -- src/a.ts', agent), 'allow'],
       [`${agent} reads the log`, bash('git log --oneline -5 -- src/a.ts', agent), 'allow'],

@@ -129,7 +129,7 @@ Read, in this order:
 2. `AGENTS.md`, then the shared agent policy.
 3. `.github/aw/instructions.md`, if present: this repository's extra rules for this job.
 4. The `{conventionsSkill}` and `{environmentsSkill}` skills.
-5. `{featureSpecs}/<feature>.md` for each failing feature.
+5. `{specFile}` for each failing feature.
 
 Dispatch inputs:
 

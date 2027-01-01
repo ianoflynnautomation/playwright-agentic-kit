@@ -30,7 +30,7 @@ This command runs in the main conversation because it stops for the user's appro
 Stop at the first failure in steps 1 to 3 and report the command and its output.
 
 1. **Slug.** `<slug>` is one word with no path separator. If it is missing or invalid, ask for one; do not guess. Any text after it is context for this run. It is never approval, and it never skips a gate.
-2. **Spec and slice.** Look for `{featureSpecs}/<slug>.md` and `{featureTests}/<slug>/`. If either exists, continue: the planner creates a missing spec from `{specTemplates}/feature-spec.md`, and a writer creates a missing test folder. If both are missing, stop. Suggest the repository's own scaffolding command when `AGENTS.md` names one, or `/test-specify <slug> <source>`.
+2. **Spec and slice.** Look for `{specFile}` and `{featureTests}/<slug>/`. If either exists, continue: the planner creates a missing spec from `{specTemplates}/feature-spec.md`, and a writer creates a missing test folder. If both are missing, stop. Suggest the repository's own scaffolding command when `AGENTS.md` names one, or `/test-specify <slug> <source>`.
 3. **Environment.** When `AGENTS.md` or `{environmentsSkill}` documents a development environment, this session must be inside it. Then run each command in `project.preflight`, exactly as written and in order.
 4. **Browser.** Check that the application answers, that the health conditions in `{environmentsSkill}` hold, that `{exploreSpec}` passes in `{seedProject}`, and that the `playwright-test` MCP tools (for example `planner_setup_page`) are available to you. All pass: a **live run**. Any failure, or the user says there is no browser: a **code-only run**.
 
