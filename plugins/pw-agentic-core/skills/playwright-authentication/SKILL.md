@@ -58,6 +58,9 @@ click can store a half-finished session, and every later test then fails.
 
 ```ts
 test('approver should see a request as soon as it is submitted', async ({ requesterPage, approverPage }) => {
+  await test.step('When a requester submits a request', () => requesterPage.submit(newRequest));
+  await test.step('Then the approver sees it', () => approverPage.expectRequest(newRequest));
+});
 ```
 
 Each fixture opens `browser.newContext({ storageState })` and closes it after `use()`. Do not

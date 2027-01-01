@@ -1,10 +1,10 @@
 // Guardrails that apply to every agent, and the hooks that do not make a decision.
 // Run: npm test
 import assert from 'node:assert/strict';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, test } from 'node:test';
-import { bash, decide, runHook, sampleRepo, write } from './support/hook-runner.mjs';
+import { SCRIPTS, bash, decide, runHook, sampleRepo, write } from './support/hook-runner.mjs';
 
 const GUARD = 'pre-tool-guard.mjs';
 
@@ -97,6 +97,17 @@ describe('the hand-off check', () => {
   test('verification without an evidence marker is sent back', () =>
     assert.equal(stop(handoff('COMPLETED', 'All good')), 'block'));
   test('an unknown status is sent back', () => assert.equal(stop(handoff('DONE', '[PASS] `npm run lint`')), 'block'));
+  test('the marker may follow an introduction', () =>
+    assert.equal(stop(handoff('COMPLETED', 'Commands run:\n\n- [PASS] `npm run lint`')), 'allow'));
+  test('headings one level deeper are accepted', () =>
+    assert.equal(stop(handoff('COMPLETED', '[PASS] `npm run lint`').replace(/^#/gm, '##')), 'allow'));
+  test('an empty section is sent back', () => assert.equal(stop(handoff('COMPLETED', '')), 'block'));
+  test('the format shown in the preloaded skill passes its own check', () => {
+    const skill = readFileSync(path.join(SCRIPTS, '../../skills/agentic-testing/SKILL.md'), 'utf8');
+    const shown = /```markdown\n(## Agent Handoff[\s\S]*?)\n```/.exec(skill)?.[1];
+    assert.ok(shown, 'the skill shows the format in a fenced block');
+    assert.equal(stop(shown.replace(/`COMPLETED`.*/, 'COMPLETED')), 'allow');
+  });
   test('a second attempt is let through, so the agent cannot loop', () =>
     assert.equal(stop('Done.', { stop_hook_active: true }), 'allow'));
 });

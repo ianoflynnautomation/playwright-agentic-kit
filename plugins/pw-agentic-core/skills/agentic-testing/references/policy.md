@@ -73,9 +73,10 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 
 Preflight commands are listed in `project.preflight` (missing means none); the required repeat count is `project.repeatEach`. If a value an instruction needs is missing or `null`, stop and report it instead of guessing.
 
-Six values are optional, and `null` means the repository has none:
+Seven values are optional, and `null` means the repository has none:
 
 - `{conventionsSkill}` or `{environmentsSkill}` is `null`: the repository has no overlay skill of that kind. Follow `AGENTS.md`, the repository's own documentation and the kit's skills instead, and do not stop. Where an instruction needs a fact only that skill would give (for example, a health check), say in the hand-off that it was not available.
+- `{appRepository}` is `null`: make the lower-tier recommendation anyway, and say "the application repository" for its location.
 - `{issueRepository}` is `null`: do not file an issue. Report a confirmed application defect in the hand-off.
 - `{appSpecs}` is `null`: there is no separate application specification. Use the feature spec and the application source.
 - `{scenarioStyle}` is `null`: word scenarios neutrally. A title states one observable behaviour of one actor; steps are actions; each expected result is one observation; nothing names a selector, URL or implementation detail. Follow `AGENTS.md` and `{conventionsSkill}` where they say more.

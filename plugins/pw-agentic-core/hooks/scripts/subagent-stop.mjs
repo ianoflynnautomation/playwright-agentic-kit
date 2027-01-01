@@ -31,10 +31,16 @@ function readInput() {
   }
 }
 
+/** The text under a heading, up to the next heading of the same or a higher level. */
 function sectionBody(message, heading) {
-  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = message.match(new RegExp(`^###\\s+${escaped}\\s*\\n([\\s\\S]*?)(?=^###\\s+|^##\\s+|$)`, 'm'));
-  return match?.[1]?.trim() ?? '';
+  const lines = message.split(/\r?\n/);
+  const isHeading = line => /^(#{2,6})\s+(.+?)\s*#*$/.exec(line);
+  const start = lines.findIndex(line => isHeading(line)?.[2].toLowerCase() === heading.toLowerCase());
+  if (start === -1) return '';
+  const level = isHeading(lines[start])[1].length;
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex(line => (isHeading(line)?.[1].length ?? Infinity) <= level);
+  return (end === -1 ? rest : rest.slice(0, end)).join('\n').trim();
 }
 
 function emit(payload) {
@@ -56,7 +62,7 @@ const message =
       ? input.lastAssistantMessage
       : '';
 const missing = [];
-if (!/^##\s+Agent Handoff\s*$/m.test(message)) missing.push('## Agent Handoff');
+if (!/^#{2,4}\s+Agent Handoff\s*$/m.test(message)) missing.push('## Agent Handoff');
 for (const heading of REQUIRED_SECTIONS) {
   if (!sectionBody(message, heading)) missing.push(`### ${heading}`);
 }

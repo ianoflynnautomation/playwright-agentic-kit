@@ -2,6 +2,9 @@
 
 All eight Playwright specialist agents must finish with this exact structure. Keep it concise, factual, and specific to the assigned task. The `SubagentStop` hook checks that the sections exist; it does **not** prove that claims or test results are true.
 
+Copy the headings below at these levels.
+
+```markdown
 ## Agent Handoff
 
 ### Status
@@ -37,8 +40,6 @@ Use one or more explicit evidence lines:
 - `[NOT RUN]` reason — explain why verification was not run.
 - `[BLOCKED]` reason — explain the blocker.
 
-Do not report `[PASS]` unless the command actually ran and passed. Distinguish generated tests from executed tests. Include repeat-run counts when relevant.
-
 ### Outstanding issues
 
 - List unresolved defects, contradictions, flaky results, assumptions, and risks.
@@ -48,13 +49,16 @@ Do not report `[PASS]` unless the command actually ran and passed. Distinguish g
 
 - Name the next responsible agent or the orchestrator/user decision.
 - If no action is needed, write `None`.
+```
+
+Do not report `[PASS]` unless the command actually ran and passed. Distinguish generated tests from executed tests. Include repeat-run counts when relevant.
 
 ## Shared rules
 
 - Never claim a test passed because it was generated, reviewed, or merely listed.
 - Never hide failures by adding `.skip`, `.fixme`, quarantine markers, weakening assertions, or increasing timeouts without an approved reason.
 - Separate observed application behaviour from expected behaviour in the specification.
-- Classify failures as `environment`, `test`, `application`, `specification`, or `unknown` only when evidence supports the classification. Otherwise use `unknown` and state what is missing.
+- Classify failures as `application`, `test`, `intermittent`, `environment`, `specification`, or `unknown` only when evidence supports the classification. Otherwise use `unknown` and state what is missing.
 - Report every file changed, including supporting fixtures and configuration.
 - Do not include secrets, credentials, tokens, personal data, or full environment variable values in the handoff.
 - `BLOCKED` and `FAILED` are valid outcomes. Do not manufacture success to satisfy the contract.

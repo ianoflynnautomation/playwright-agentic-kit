@@ -161,6 +161,12 @@ function checkKit() {
   same('.claude-plugin/marketplace.json', market.metadata.version);
   same('packages/agentic-tools/package.json', json('packages/agentic-tools/package.json').version);
   same(`${core}/.claude-plugin/plugin.json`, json(`${core}/.claude-plugin/plugin.json`).version);
+  // Install instructions must not send a new team to an old release.
+  for (const file of ['README.md', `${core}/README.md`, 'workflows/README.md']) {
+    for (const [pin, found] of read(file).matchAll(/playwright-agentic-kit(?:#|\/[\w./-]*@|\/)v(\d+\.\d+\.\d+)/g)) {
+      if (found !== version) add(file, [`'${pin}' is not version ${version}`]);
+    }
+  }
   for (const plugin of plugins) {
     const entry = market.plugins.find(p => p.name === plugin);
     const own = json(`plugins/${plugin}/.claude-plugin/plugin.json`).version;

@@ -36,8 +36,8 @@ shards: the `ci-playwright` skill.
 
 API specs use `{apiConfig}`; UI specs use
 `{uiConfig}`. Never commit or run against production. Edit only `{featureTests}`,
-`{sharedTests}`, `{featureSpecs}`, `{uiSources}`, and `{apiSources}`, and only the files that own the
-failing test. The hook denies every other tree.
+`{sharedTests}`, `{uiSources}`, and `{apiSources}`, and only the files that own the
+failing test. The feature spec is read-only for you. The hook denies it and every other tree.
 
 ## 1. Measure before changing code
 

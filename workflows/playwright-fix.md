@@ -93,10 +93,9 @@ safe-outputs:
   create-pull-request:
     title-prefix: 'fix(test): '
     labels: [playwright-heal]
-    allowed-files: # TEAM: your test sources, page objects, API clients and paths.featureSpecs
+    allowed-files: # TEAM: your test sources, page objects and API clients, never paths.featureSpecs
       - 'tests/**'
       - 'src/**'
-      - 'specs/features/**'
   create-issue:
     title-prefix: 'fix: '
     labels: [type/fix]
@@ -158,12 +157,12 @@ finish.
 
 - A locator that drifted (test id, role, page-object method).
 - A missing navigation helper or web-first assertion in place of a timeout.
-- A title or spec mapping, only when the scenario was already specified.
 - A page-object helper that still asserts the same business outcome.
 
 ## Forbidden
 
 - Weakening an assertion to match an application bug.
+- Editing a feature spec. A spec that looks wrong is a finding: report it with `noop`.
 - Adding `test.skip`, `test.fixme`, `test.only` or `@quarantine`.
 - Regenerating snapshot baselines unless the dispatch text says the change is visual.
 - Editing anything outside `allowed-files`, or anything in `protectedPaths`.

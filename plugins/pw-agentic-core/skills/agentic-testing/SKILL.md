@@ -85,9 +85,10 @@ Each repository describes itself in `agentic.config.json` at its root (schema: `
 
 Preflight commands are listed in `project.preflight` (missing means none); the required repeat count is `project.repeatEach`. If a value an instruction needs is missing or `null`, stop and report it instead of guessing.
 
-Six values are optional, and `null` means the repository has none:
+Seven values are optional, and `null` means the repository has none:
 
 - `{conventionsSkill}` or `{environmentsSkill}` is `null`: the repository has no overlay skill of that kind. Follow `AGENTS.md`, the repository's own documentation and the kit's skills instead, and do not stop. Where an instruction needs a fact only that skill would give (for example, a health check), say in the hand-off that it was not available.
+- `{appRepository}` is `null`: make the lower-tier recommendation anyway, and say "the application repository" for its location.
 - `{issueRepository}` is `null`: do not file an issue. Report a confirmed application defect in the hand-off.
 - `{appSpecs}` is `null`: there is no separate application specification. Use the feature spec and the application source.
 - `{scenarioStyle}` is `null`: word scenarios neutrally. A title states one observable behaviour of one actor; steps are actions; each expected result is one observation; nothing names a selector, URL or implementation detail. Follow `AGENTS.md` and `{conventionsSkill}` where they say more.
@@ -268,33 +269,36 @@ The orchestrator, not an individual specialist, determines whether the overall w
 
 All eight Playwright specialist agents must finish with this exact structure. Keep it concise, factual, and specific to the assigned task. The `SubagentStop` hook checks that the sections exist; it does **not** prove that claims or test results are true.
 
-### Agent Handoff
+Copy the headings below at these levels.
 
-#### Status
+```markdown
+## Agent Handoff
+
+### Status
 
 `COMPLETED` | `PARTIAL` | `BLOCKED` | `FAILED`
 
-#### Task
+### Task
 
 - Feature/slug:
 - Assigned objective:
 
-#### Scope
+### Scope
 
 - In scope:
 - Out of scope:
 
-#### Findings
+### Findings
 
 - State concrete findings and link each to a requirement, scenario, file/line, assertion, report, or observed behaviour.
 - If there are no findings, write `None`.
 
-#### Changed files
+### Changed files
 
 - List repository-relative paths and a short description.
 - If no files changed, write `None`.
 
-#### Verification
+### Verification
 
 Use one or more explicit evidence lines:
 
@@ -303,24 +307,25 @@ Use one or more explicit evidence lines:
 - `[NOT RUN]` reason — explain why verification was not run.
 - `[BLOCKED]` reason — explain the blocker.
 
-Do not report `[PASS]` unless the command actually ran and passed. Distinguish generated tests from executed tests. Include repeat-run counts when relevant.
-
-#### Outstanding issues
+### Outstanding issues
 
 - List unresolved defects, contradictions, flaky results, assumptions, and risks.
 - If none, write `None`.
 
-#### Recommended next action
+### Recommended next action
 
 - Name the next responsible agent or the orchestrator/user decision.
 - If no action is needed, write `None`.
+```
+
+Do not report `[PASS]` unless the command actually ran and passed. Distinguish generated tests from executed tests. Include repeat-run counts when relevant.
 
 ### Shared rules
 
 - Never claim a test passed because it was generated, reviewed, or merely listed.
 - Never hide failures by adding `.skip`, `.fixme`, quarantine markers, weakening assertions, or increasing timeouts without an approved reason.
 - Separate observed application behaviour from expected behaviour in the specification.
-- Classify failures as `environment`, `test`, `application`, `specification`, or `unknown` only when evidence supports the classification. Otherwise use `unknown` and state what is missing.
+- Classify failures as `application`, `test`, `intermittent`, `environment`, `specification`, or `unknown` only when evidence supports the classification. Otherwise use `unknown` and state what is missing.
 - Report every file changed, including supporting fixtures and configuration.
 - Do not include secrets, credentials, tokens, personal data, or full environment variable values in the handoff.
 - `BLOCKED` and `FAILED` are valid outcomes. Do not manufacture success to satisfy the contract.

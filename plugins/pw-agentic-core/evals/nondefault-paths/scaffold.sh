@@ -1053,8 +1053,8 @@ cat > '.kit-tools/bin/spec-check.mjs' <<'KIT_EOF'
  *
  * For every `specs/features/<name>.md`, the numbered titles under `## Scenarios`
  * must equal the `test(...)` titles in the slice the spec names on its `**Slice**:`
- * line (the first backticked `tests/...` path, a directory or a file). Every
- * `*.spec.ts` under `tests/` must be claimed by exactly one spec, and must start with
+ * line (the first backticked path under paths.tests, a directory or a file). Every
+ * `*.spec.ts` under paths.tests must be claimed by exactly one spec, and must start with
  * `// spec: specs/features/<name>.md` (Playwright's test-agent convention) naming it.
  *
  * Every `####` block under `## Planned` must have `Covers:` (one or more requirement
@@ -1106,6 +1106,7 @@ const ACTION = ACTORS.length
       `^(?:And|Then|But) the (?:${ACTORS.join('|')}) (?:goes|searches|filters|chooses|switches|retries|reloads|clears|opens|follows|reads)\\b`,
     )
   : null;
+const SLICE = new RegExp(`\`(${TESTS_REL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/[^\`]+)\``);
 const STEP_AGREEMENT = config.specCheck.stepAgreement;
 
 const args = process.argv.slice(2);
@@ -1280,7 +1281,7 @@ function plannedBlocks(md) {
 function readSpec(file) {
   const md = fs.readFileSync(file, 'utf8');
   const sliceLine = md.match(/^\*\*Slice\*\*:(.*)$/m);
-  const slice = sliceLine?.[1].match(/`(tests\/[^`]+)`/)?.[1] ?? null;
+  const slice = sliceLine?.[1].match(SLICE)?.[1] ?? null;
   const numbered = scenarioEntries(md);
   return {
     slice,

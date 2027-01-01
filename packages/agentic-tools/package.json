@@ -1,6 +1,6 @@
 {
   "name": "@playwright-agentic-kit/tools",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "description": "Setup doctor, spec check and mutation audit for spec-driven Playwright suites, configured by agentic.config.json.",
   "type": "module",
   "private": true,
