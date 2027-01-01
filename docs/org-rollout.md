@@ -22,6 +22,22 @@ commands and agents. For `claude -p` and CI, set `CLAUDE_CODE_SYNC_PLUGIN_INSTAL
 session wait. To allow only approved marketplaces, use your
 [managed settings](https://code.claude.com/docs/en/plugins/org).
 
+### Upgrade the kit
+
+Install the new tag with `--allow-git=all`:
+
+```sh
+npm install --save-dev --allow-git=all "github:your-org/playwright-agentic-kit#<new tag>"
+npx agentic-doctor
+```
+
+Without the flag, npm can stop with `EALLOWGIT`, even with `allow-git=root` in `.npmrc`: npm 11.20 refuses to
+replace a git package that is already installed. The flag applies to that one command, so leave `.npmrc`
+as it is. It allows every git package in the tree, so check that the lockfile change names only the kit.
+
+Commit `package.json` and `package-lock.json`, then start a new session. CI and the other contributors run
+`npm ci` as usual, without the flag.
+
 ### Install without npm
 
 Add this repository as a marketplace instead, pinned to the tag:

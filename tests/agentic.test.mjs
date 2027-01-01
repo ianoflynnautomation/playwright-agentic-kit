@@ -471,6 +471,18 @@ describe('agentic prove', () => {
     const args = readFileSync(path.join(dir, 'bin/args'), 'utf8').split('\n');
     assert.ok(args.includes('--retries=0') && args.includes('--repeat-each=2') && args.includes('--project=chromium'));
   });
+  test('a scenario held by an application defect is proven after a deliberate red run', () => {
+    const dir = suite();
+    agentic(dir, ['hold', 'orders', 'UI-1', '--reason', 'the total is empty']);
+    red(dir); // The application's defect, with the test as it is.
+    assert.equal(green(dir).status, 1);
+    breakIt(dir);
+    red(dir);
+    repair(dir);
+    const run = green(dir);
+    assert.equal(run.status, 0, run.stdout);
+    assert.match(run.stdout, /still held; run agentic release orders UI-1/);
+  });
   test('editing the test after its green run makes the evidence stale', () => {
     const dir = suite();
     breakIt(dir);
@@ -516,7 +528,7 @@ describe('agentic prove', () => {
       red(dir);
       return green(dir);
     },
-    /same code failed and then passed/,
+    /same code failed and then passed.*break the assertion on purpose/,
   );
   refused(
     'a green run on corrupted data',

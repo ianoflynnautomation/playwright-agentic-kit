@@ -4,38 +4,29 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Spec-driven Playwright acceptance testing with AI agents. Feature specs are the source of
-truth. Specialist agents plan, write, heal and review tests against them, while guardrail
-hooks and a human approval gate keep every change reviewable.
+truth. Specialist agents plan, write, repair and review tests against them. You approve each
+scenario, hooks limit what each agent can do, and a merge check fails when a change weakens a test.
 
 The kit is a [Claude Code](https://code.claude.com) plugin marketplace. Adapters for GitHub
 Copilot, OpenAI Codex and Grok are included.
 
 ## Features
 
-- **Five specialist agents:** planner, UI test generator, API tester, investigator and an
-  independent read-only reviewer. An agent exists only where the permissions or the context must
-  differ: the investigator finds the cause of a failure and cannot change the test, and the
-  generator or the API tester then makes the repair.
-- **Guided setup:** `/pw-agentic-core:agentic-setup` writes the config and the seed tests, and a doctor
-  script says what is still missing.
-- **Orchestrator commands:** `/cover-spec <feature>` plans scenarios, waits for
-  your approval, implements them and has them reviewed. `/resume-spec <feature>`
-  implements scenarios already marked approved that still have no test. `/triage`
-  classifies a failed run before any repair, and never repairs an application defect.
-  `/audit <feature>` measures whether the UI tests catch wrong data. `/explore`,
-  from the optional `pw-agentic-explore` plugin, runs one chartered session. Those two stay
-  outside `/cover-spec`: a candidate title is accepted later, in the planner or `/cover-spec`.
-- **A phased, spec-driven flow:** for teams that work in Spec Kit style phases,
-  `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`
-  does the same work as `/cover-spec` one reviewed artifact at a time. See
-  [docs/phased-workflow.md](docs/phased-workflow.md).
+- **Five specialist agents:** planner, UI test generator, API tester, investigator and a read-only
+  reviewer. An agent exists only where the permissions or the context must differ: the investigator
+  finds the cause of a failure and cannot change the test, and a writer then makes the repair.
+- **Recorded approvals:** you approve a scenario by its id, and the kit stores a hash of it. Editing its
+  oracle, steps or expected results ends the approval, and the spec check fails until you approve it again.
+- **A merge check against weaker tests:** `agentic gate` finds removed or loosened assertions, skips,
+  retries, longer timeouts and edited scenarios. See [docs/integrity-gate.md](docs/integrity-gate.md).
+- **Proof, not claims:** `agentic prove` runs the test itself. A test counts as proven when it fails with its
+  assertion broken on purpose and then passes every repeat.
+- **Application defects stay visible:** a scenario that the application contradicts is marked `held`. Its
+  test stays as it is, and the coverage file shows the gap. No agent weakens a test to make it pass.
 - **Guardrail hooks:** no commits or pushes, no production runs, no secret reads, protected
   files and per-agent write scopes, enforced by the harness rather than by the prompt.
-- **Failure triage:** every failure is classified as an app defect, a test defect, a flake
-  or an environment problem before anything changes. App defects are reported, never
-  hidden by weakening a test.
-- **Evidence-based hand-offs:** each agent ends with a structured report that marks every
-  check as passed, failed, not run or blocked.
+- **Two ways to work:** one command that stops for your approval, or a
+  [phased flow](docs/phased-workflow.md) in the style of Spec Kit with one reviewed artifact at a time.
 - **One config file:** `agentic.config.json` describes your repository, so the same agents
   work in any Playwright suite.
 
@@ -43,6 +34,7 @@ Copilot, OpenAI Codex and Grok are included.
 
 ```text
 feature spec ─▶ planner ─▶ you approve ─▶ generator or API tester ─▶ reviewer ─▶ you merge
+                                                     └── the application is wrong: held, and reported
 
 failed run ─▶ /triage classifies ─▶ you approve ─▶ investigator ─▶ generator or API tester
                                 └── application defect: report only, no repair
@@ -70,12 +62,13 @@ the build when the two drift apart.
 1. Add the kit as a dev dependency, pinned to a release tag:
 
    ```sh
-   npm install --save-dev "github:ianoflynnautomation/playwright-agentic-kit#v3.1.0"
    echo "allow-git=root" >> .npmrc
+   npm install --save-dev "github:ianoflynnautomation/playwright-agentic-kit#v3.1.1"
    ```
 
    npm 12 refuses git dependencies without that `.npmrc` line. It allows the ones your own
-   `package.json` names, and no others.
+   `package.json` names, and no others. To move to a later release, see
+   [Upgrade the kit](docs/org-rollout.md#upgrade-the-kit).
 
 2. Turn the plugin on in `.claude/settings.json`, and commit the file:
 
@@ -94,14 +87,16 @@ the build when the two drift apart.
    lockfile gives everyone the same commit. Without npm, [install it from the
    marketplace](docs/org-rollout.md#install-without-npm).
 
-3. Restart Claude Code and run the setup. If it does not know the command, restart once more: the first
-   session on a machine registers the kit in the background. It shows you each file before it writes it:
+3. Restart Claude Code and run the setup. It shows you each file before it writes it:
 
    ```text
    /pw-agentic-core:agentic-setup
    ```
 
-   It creates `agentic.config.json`, the seed and explore tests, the `playwright-test` entry in
+   If Claude Code does not know the command, restart it once more: the first session on a machine loads
+   the kit in the background. For `claude -p` and CI, set `CLAUDE_CODE_SYNC_PLUGIN_INSTALL=1`.
+
+   The setup creates `agentic.config.json`, the seed and explore tests, the `playwright-test` entry in
    `.mcp.json` that the planner and generator use for the browser, and the spec templates.
    Every config key has a default, so the file holds only what differs:
 
@@ -121,15 +116,13 @@ the build when the two drift apart.
 4. Add the [command-line tools](docs/org-rollout.md#wire-the-command-line-tools) to your
    `package.json` scripts. The same dependency provides them, and CI runs them too.
 
-5. Run the orchestrator:
+5. Cover one small feature:
 
    ```text
-   /cover-spec checkout
-   /resume-spec checkout
-   /triage
-   /audit checkout
-   /explore checkout
+   /pw-agentic-core:cover-spec checkout
    ```
+
+   It proposes scenarios and stops. Nothing is written until you approve them by id.
 
 The agents do better with an `AGENTS.md` and two skills of your own, named in
 `project.conventionsSkill` and `project.environmentsSkill`: your test conventions, and how
@@ -143,6 +136,31 @@ named, the agents use neutral defaults. The spec checker's id pattern, actors an
 matching are set under `specCheck`.
 
 To bring in several teams, see [Roll the kit out across a company](docs/org-rollout.md).
+
+## Commands
+
+In Claude Code, put the plugin's name in front, as in `/pw-agentic-core:triage`.
+
+| Command                                                                           | What it does                                                                            |
+| --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `/cover-spec <feature>`                                                           | Plans scenarios, waits for your approval, implements them and has them reviewed         |
+| `/resume-spec <feature>`                                                          | Implements approved scenarios that still have no test                                   |
+| `/triage`                                                                         | Classifies a failed run, and repairs a test only after your yes                         |
+| `/audit <feature>`                                                                | Measures whether the UI tests catch wrong data                                          |
+| `/explore`                                                                        | Runs one chartered exploratory session (optional plugin `pw-agentic-explore`)           |
+| `/test-specify`, `/test-plan`, `/test-tasks`, `/test-implement`, `/test-validate` | The same work as `/cover-spec`, one [reviewed phase](docs/phased-workflow.md) at a time |
+
+The `agentic` command-line tool holds the facts that the agents would otherwise have to claim. You and
+CI run it too:
+
+| Command                          | What it does                                                           |
+| -------------------------------- | ---------------------------------------------------------------------- |
+| `agentic status`, `show`         | Show where each scenario stands, or print one                          |
+| `agentic approve`, `revoke`      | Record or remove your approval                                         |
+| `agentic prove --red`, `--green` | Run a test and record the result as evidence                           |
+| `agentic hold`, `release`        | Mark a scenario that the application contradicts, and end the hold     |
+| `agentic measure`, `classify`    | Measure a test's failure rate, and group a run's failures              |
+| `agentic gate`, `accept`         | Check a change for weaker tests, and let one finding through on record |
 
 ## Agents
 
@@ -166,7 +184,7 @@ To bring in several teams, see [Roll the kit out across a company](docs/org-roll
 | [`plugins/pw-agentic-quality`](plugins/pw-agentic-quality/README.md) | Optional: visual and design QA, and accessibility testing                                                  |
 | [`plugins/pw-agentic-squash`](plugins/pw-agentic-squash/README.md)   | Optional: Squash TM test-management integration                                                            |
 | [`plugins/pw-agentic-tracing`](plugins/pw-agentic-tracing/README.md) | Optional: join failed attempts to backend traces or logs                                                   |
-| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic`, `agentic-spec-check`, `agentic-mutation-audit` and `agentic-doctor` CLIs                    |
+| [`packages/agentic-tools`](packages/agentic-tools/)                  | The `agentic`, `agentic-spec-check`, `agentic-mutation-audit` and `agentic-doctor` command-line tools      |
 | [`adapters/`](adapters/README.md)                                    | The agents for GitHub Copilot, OpenAI Codex and Grok                                                       |
 | [`workflows/`](workflows/README.md)                                  | GitHub Agentic Workflows for spec review and test repair in CI                                             |
 
@@ -177,8 +195,13 @@ under `"integrations"` in `agentic.config.json`. The core plugin never depends o
 
 The agents run with your permissions. The hooks deny commits, pushes, production test
 runs, reads of `.env.*` files and auth state, and edits to protected paths, and keep each
-agent inside its own write scope. They are a safety net, not a sandbox: review every
-change before you merge it, and keep your own CI checks. With the adapters for other tools
+agent inside its own write scope. They do not run until `npm ci` has installed the kit and you have trusted
+the folder. They are a safety net, not a sandbox: review every change before you merge it.
+
+Two settings on your Git host make the merge check count: make the CI job that runs `agentic gate --strict` a
+required check, and add code owners for `paths.approvals` and `agentic.config.json`.
+
+With the adapters for other tools
 the same rules are instructions only. See the
 [agent policy](plugins/pw-agentic-core/skills/agentic-testing/references/policy.md).
 
