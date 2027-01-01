@@ -122,7 +122,7 @@ the build when the two drift apart.
    /pw-agentic-core:cover-spec checkout
    ```
 
-   It proposes scenarios and stops. Nothing is written until you approve them by id.
+   It adds proposed scenarios to the feature spec and stops. No test is written until you approve them.
 
 The agents do better with an `AGENTS.md` and two skills of your own, named in
 `project.conventionsSkill` and `project.environmentsSkill`: your test conventions, and how
@@ -139,7 +139,7 @@ To bring in several teams, see [Roll the kit out across a company](docs/org-roll
 
 ## Commands
 
-In Claude Code, put the plugin's name in front, as in `/pw-agentic-core:triage`.
+In Claude Code, put the plugin's name in front: `/pw-agentic-core:triage`, `/pw-agentic-explore:explore`.
 
 | Command                                                                           | What it does                                                                            |
 | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
