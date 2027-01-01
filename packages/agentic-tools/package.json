@@ -1,6 +1,6 @@
 {
   "name": "@playwright-agentic-kit/tools",
-  "version": "3.1.1",
+  "version": "3.1.2",
   "description": "Integrity gate, run evidence, setup doctor, spec check and mutation audit for spec-driven Playwright suites, configured by agentic.config.json.",
   "type": "module",
   "private": true,

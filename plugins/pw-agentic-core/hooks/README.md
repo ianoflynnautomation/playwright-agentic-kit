@@ -23,7 +23,7 @@ repository's `agentic.config.json`. They need Node.js and nothing else.
 | Reviewer                             | Nothing                                      | Read-only git, lint, type check, spec check, `playwright test --list` |
 
 The folder names are keys under `paths`. Every scope except the planner's also allows read
-commands such as `grep` and `cat`. For a scoped agent the guard refuses command chaining,
+commands such as `grep` and `cat`, and the core agents' scopes allow read-only git such as `git diff` and `git log`. For a scoped agent the guard refuses command chaining,
 redirects, command substitution (also inside double quotes), snapshot updates, added retries, a
 changed `--timeout`, and options that write a file or run another program. `gh issue create` and
 `comment` need `--repo` with the value of `project.issueRepository`. To let the writers run another command, add it to `commands` in

@@ -676,6 +676,33 @@ describe('agentic classify and measure', () => {
     const args = run.args();
     assert.ok(args.includes('--repeat-each=4') && args.includes('--workers=2') && args.includes('--retries=0'));
   });
+  test('a title from a report finds the test with placeholders, and measures only that title', () => {
+    const dir = suite();
+    put(
+      dir,
+      TEST,
+      `${TEST_TEXT}\nfor (const { name, path } of LINKS) {\n  test(\`shopper should open \${path} by selecting "\${name}"\`, async ({ page }) => {\n    await expect(page).toHaveURL(path);\n  });\n}\n`,
+    );
+    const title = 'shopper should open /shop by selecting "Shop"';
+    const passed = [item(attempt('passed'))];
+    put(
+      dir,
+      'bin/report.json',
+      JSON.stringify(report({ [title]: passed, 'shopper should open /a by selecting "A"': passed })),
+    );
+    put(
+      dir,
+      'bin/npx',
+      `#!/bin/sh\nprintf '%s\\n' "$@" > "${dir}/bin/args"\ncp "${dir}/bin/report.json" "$PLAYWRIGHT_JSON_OUTPUT_NAME"\n`,
+    );
+    chmodSync(path.join(dir, 'bin/npx'), 0o755);
+    const env = { PATH: `${path.join(dir, 'bin')}${path.delimiter}${process.env.PATH}` };
+    const run = agentic(dir, ['measure', 'orders', title, '--repeat', '1'], env);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /^0 of 1 run failed .*: shopper should open \/shop by selecting "Shop"/);
+    assert.ok(readFileSync(path.join(dir, 'bin/args'), 'utf8').includes('/shop by selecting "Shop"'));
+    assert.equal(agentic(dir, ['measure', 'orders', 'shopper should close /shop'], env).status, 2);
+  });
   test('measure exits 0 when every run passed', () => {
     const run = measure([item(attempt('passed'))]);
     assert.equal(run.status, 0);
@@ -721,6 +748,14 @@ describe('agentic hold and release', () => {
     assert.equal(agentic(dir, ['release', 'orders', 'UI-4']).status, 0);
     assert.equal(readFileSync(path.join(dir, SPEC), 'utf8'), SPEC_TEXT);
     assert.equal(row(dir, 'UI-4').set, 'approved');
+  });
+  test('release says when the workflow ledger still mentions the scenario', () => {
+    const dir = suite();
+    for (const note of [false, true]) {
+      agentic(dir, ['hold', 'orders', 'UI-4', '--reason', 'why']);
+      if (note) put(dir, '.agentic/state.md', '- held: `UI-4 · shopper should cancel`\n');
+      assert.equal(/still mentions it/.test(agentic(dir, ['release', 'orders', 'UI-4']).stdout), note);
+    }
   });
   test('only the named block is edited', () => {
     const dir = suite();

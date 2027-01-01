@@ -6,14 +6,14 @@
   },
   "metadata": {
     "description": "Spec-driven Playwright testing agents with an orchestrator, guardrail hooks and shared skills.",
-    "version": "3.1.1"
+    "version": "3.1.2"
   },
   "plugins": [
     {
       "name": "pw-agentic-core",
       "source": "./plugins/pw-agentic-core",
       "description": "Five Playwright test agents, the cover-spec, resume-spec, triage and audit orchestrators, the five test-* spec-driven phase commands, the shared agent policy and hand-off contract, guardrail hooks and generic Playwright and test-design skills.",
-      "version": "3.1.1",
+      "version": "3.1.2",
       "category": "testing",
       "keywords": ["playwright", "testing", "agents", "spec-driven"]
     },
