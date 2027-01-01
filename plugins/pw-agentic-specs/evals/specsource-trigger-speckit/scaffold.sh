@@ -756,6 +756,24 @@ function pick(items, wanted, what) {
   return stop(`${found.length} ${what} match "${wanted}":\n${found.map(item => `  - ${item.title}`).join('\n')}`);
 }
 
+const PLACEHOLDER = /\$\{[^}]*\}|<[^>]+>/;
+
+/**
+ * The item whose title has placeholders that this full title fills in, as a report prints it:
+ * `open /shop by selecting "Shop"` for `open ${path} by selecting "${name}"`. The title with the
+ * most fixed text wins.
+ */
+function pickFilled(items, full) {
+  const wanted = full.replace(/\s+/g, ' ').trim();
+  const fixed = item => item.title.split(PLACEHOLDER).join('').length;
+  return (
+    items
+      .filter(({ title }) => PLACEHOLDER.test(title))
+      .filter(({ title }) => new RegExp(`^${title.split(PLACEHOLDER).map(escapeRegExp).join('.+')}$`).test(wanted))
+      .sort((a, b) => fixed(b) - fixed(a))[0] ?? null
+  );
+}
+
 // --- status and show ---
 
 function status(features, json) {
@@ -786,7 +804,7 @@ function status(features, json) {
 
 function show(feature, title) {
   const spec = featureSpec(feature);
-  const block = pick(spec.blocks, title, 'scenarios');
+  const block = pick(spec.blocks, title, 'scenarios') ?? pickFilled(spec.blocks, title);
   if (!block) stop(`no planned scenario in ${spec.file} matches "${title}"`);
   const [row] = scenarioSets({ ...spec, blocks: [block] }, sliceTests(spec), spec.approvals);
   console.log(
@@ -840,6 +858,10 @@ function hold(feature, wanted, reason) {
   if (reason !== null && block.held === null && block.status) stop(`"${name}" already has Status: ${block.status}`);
   write(spec.file, setHeld(read(spec.file), block, reason?.replace(/\s+/g, ' ').trim() ?? null));
   console.log(`${reason === null ? 'released' : 'held'}: ${name}`);
+  const ledger = paths.workflowLedger;
+  if (reason === null && isFile(ledger) && read(ledger).includes(block.title)) {
+    console.log(`  ${ledger} still mentions it; correct that note`);
+  }
 }
 
 function migrate(save) {
@@ -943,7 +965,14 @@ function failingStep(steps = []) {
 /** The test for a scenario id or title. */
 function testFor(spec, title) {
   const named = [...spec.blocks, ...spec.numbered].find(item => item.id === title)?.title ?? title;
-  return pick(sliceTests(spec), named, 'tests') ?? stop(`no test in ${spec.slice ?? 'the slice'} matches "${title}"`);
+  const tests = sliceTests(spec);
+  const found = pick(tests, named, 'tests');
+  if (found) return found;
+  const filled = pickFilled(tests, named);
+  // `only` is the one title that was asked for. `prove` ignores it: its evidence is for every title.
+  return filled
+    ? { ...filled, only: named.replace(/\s+/g, ' ').trim() }
+    : stop(`no test in ${spec.slice ?? 'the slice'} matches "${title}"`);
 }
 
 function prove(feature, title, { red, project }) {
@@ -1035,18 +1064,19 @@ function measure(feature, title, { repeat = '20', workers, project, json }) {
   const runs = number('repeat', repeat, 200);
   const parallel = workers === undefined ? null : number('workers', workers, 16);
   const test = testFor(featureSpec(feature), title);
-  const run = runTest(test, { project, repeat: runs, workers: parallel, trace: true });
+  const name = test.only ?? test.title;
+  const run = runTest({ ...test, title: name }, { project, repeat: runs, workers: parallel, trace: true });
   const ran = run.results.filter(item => item.status !== 'skipped');
   if (ran.length === 0) stop('every run was skipped');
   const failed = ran.filter(item => item.status !== 'expected').length;
   const groups = failed === 0 ? [] : classifyReport(run.json);
   if (json) {
-    const result = { version: 1, title: test.title, file: test.file, project: run.project, workers: parallel };
+    const result = { version: 1, title: name, file: test.file, project: run.project, workers: parallel };
     console.log(JSON.stringify({ ...result, runs: ran.length, failed, groups }, null, 2));
   } else {
     const load = parallel ? `, ${count(parallel, 'worker')}` : '';
     console.log(
-      `${failed} of ${count(ran.length, 'run')} failed (${Math.round((failed / ran.length) * 100)}%${load}): ${test.title}`,
+      `${failed} of ${count(ran.length, 'run')} failed (${Math.round((failed / ran.length) * 100)}%${load}): ${name}`,
     );
     printGroups(groups);
   }

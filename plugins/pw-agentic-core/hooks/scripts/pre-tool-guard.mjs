@@ -37,6 +37,8 @@ const commandPattern = command => new RegExp(`^${escapeRegExp(command.trim())}(?
 
 function buildPolicies(config) {
   const { paths, commands } = config;
+  // What changed is often the best clue. stageProblem() refuses the flags that write a file.
+  const readGit = /^git (status|diff|log|show|ls-files|rev-parse|merge-base|blame)(?=\s|$)/;
   const readCommands = /^(head|tail|wc|sort|cut|grep|rg|ls|cat|uniq)\b/;
   const exploreSeed = new RegExp(`^npx playwright test\\b.*\\b${escapeRegExp(paths.exploreSpec)}\\b.*--debug=cli\\b`);
 
@@ -78,7 +80,7 @@ function buildPolicies(config) {
   const profiles = {
     none: [],
     readonly: [
-      /^git (status|diff|log|show|ls-files|rev-parse|merge-base|blame)\b/,
+      readGit,
       commandPattern(commands.lint),
       commandPattern(commands.typecheck),
       commandPattern(commands.specCheck),
@@ -97,14 +99,21 @@ function buildPolicies(config) {
     ],
     // Every command the repo listed, plus one Playwright invocation.
     // stageProblem() refuses snapshot updates, added retries and other write-shaped flags.
-    'playwright-test': [...configuredCommands, /^npx playwright test\b/, /^npx playwright cli\b/, readCommands],
-    'api-test': [...configuredCommands, /^npx playwright test\b/, readCommands],
+    'playwright-test': [
+      ...configuredCommands,
+      /^npx playwright test\b/,
+      /^npx playwright cli\b/,
+      readGit,
+      readCommands,
+    ],
+    'api-test': [...configuredCommands, /^npx playwright test\b/, readGit, readCommands],
     // Diagnoses, so it runs tests and reads issues, but files none.
     investigate: [
       ...configuredCommands,
       /^npx playwright test\b/,
       /^npx playwright cli\b/,
       /^gh issue (list|view)\b/,
+      readGit,
       readCommands,
     ],
   };

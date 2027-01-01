@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.1.2 (unreleased)
+
+Fixes from the first live run of the investigator and a repair.
+
+- **The investigator, the generator and the API tester can read Git history:** `git diff`, `log`, `show` and the
+  other read-only commands that the reviewer already had. What changed is often the best clue.
+- **`agentic measure`, `prove` and `show` accept a title as a report prints it,** for a test whose title is built
+  from variables. `measure` then runs only that title.
+- **An old note can no longer pass for a hold.** The policy says that only the spec's `Status: held` line counts,
+  and `agentic release` says when the workflow ledger still mentions the scenario.
+
 ## 3.1.1 (2027-01-01)
 
 - **The steps that end a hold now work.** They said to prove the test green and release it, but

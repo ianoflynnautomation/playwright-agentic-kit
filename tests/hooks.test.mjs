@@ -116,6 +116,14 @@ describe('writer scopes with the default config', () => {
       bash('npm run agentic -- approve a UI-1', 'playwright-test-investigator'),
       'deny',
     ],
+    ...['playwright-test-investigator', 'playwright-test-generator', 'playwright-api-tester'].flatMap(agent => [
+      [`${agent} reads a diff`, bash('git diff -- src/a.ts', agent), 'allow'],
+      [`${agent} reads the log`, bash('git log --oneline -5 -- src/a.ts', agent), 'allow'],
+      [`${agent} writes a diff to a file`, bash('git diff --output=x.patch', agent), 'deny'],
+      [`${agent} runs git checkout`, bash('git checkout -- src/a.ts', agent), 'deny'],
+      [`${agent} runs git stash`, bash('git stash', agent), 'deny'],
+      [`${agent} commits`, bash('git commit -m x', agent), 'deny'],
+    ]),
     [
       'investigator searches issues',
       bash('gh issue list --repo acme/app --search price', 'playwright-test-investigator'),

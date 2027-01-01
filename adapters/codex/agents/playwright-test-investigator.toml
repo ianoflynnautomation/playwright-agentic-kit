@@ -62,7 +62,8 @@ container environment; staging only when the user asked for it.
 ## 2. Find the divergence
 
 1. Read the scenario: `{agentic} show <feature> "<title>"`. It is what the product should do.
-   Compare it with what the application did and with what the test asserts.
+   Compare it with what the application did and with what the test asserts. Then look at what
+   changed: `git diff` and `git log --oneline -5 -- <file>`. A recent change is a lead, not proof.
 2. Consult each skill in `{integrations}` that joins a test attempt to backend activity. Cite
    the trace or log line. Without one, say the backend was not checked.
 3. Look at the page with `npx playwright cli`, attached to the failing test. The
