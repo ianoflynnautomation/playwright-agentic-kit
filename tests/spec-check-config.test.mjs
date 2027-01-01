@@ -127,3 +127,23 @@ describe('practices', () => {
     assert.match(output(run(dir)), /practices\.scenarioStyle/);
   });
 });
+
+test('a suite whose tests are not under tests/ can name its slice', () => {
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), 'spec-check-config-')));
+  made.push(dir);
+  mkdirSync(path.join(dir, 'docs', 'specs'), { recursive: true });
+  mkdirSync(path.join(dir, 'e2e', 'cart'), { recursive: true });
+  const config = {
+    paths: { featureSpecs: 'docs/specs', tests: 'e2e', featureTests: 'e2e' },
+    specCheck: { stepAgreement: 'off', actors: [], requirementId: 'SHOP-\\d+' },
+  };
+  writeFileSync(path.join(dir, 'agentic.config.json'), JSON.stringify(config));
+  writeFileSync(path.join(dir, 'docs', 'specs', 'cart.md'), SPEC.replace('tests/features/cart/', 'e2e/cart/'));
+  writeFileSync(
+    path.join(dir, 'e2e', 'cart', 'cart.ui.acceptance.spec.ts'),
+    TEST.replace('specs/features/cart.md', 'docs/specs/cart.md'),
+  );
+  const result = run(dir);
+  assert.equal(result.status, 0, output(result));
+  assert.match(result.stdout, /match e2e\/cart\//);
+});

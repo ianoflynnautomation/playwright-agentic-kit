@@ -4,6 +4,8 @@
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import path from 'node:path';
 import { asDir, defaultConfig, escapeRegExp, loadConfig, productionHostPattern } from '../../lib/agentic-config.mjs';
+import { hiddenFailure, predictChange, specProblem } from '../../lib/change-rules.mjs';
+import { parseCommand, splitAssignments, stageProblem, targetsProduction } from '../../lib/shell-words.mjs';
 
 const SHELL_TOOLS = new Set(['Bash', 'Monitor', 'PowerShell', 'Shell', 'run_terminal_command']);
 const READ_TOOLS = new Set(['Read', 'read_file', 'view_file']);
@@ -31,7 +33,7 @@ function readConfig(root) {
   }
 }
 
-const commandPattern = command => new RegExp(`^${escapeRegExp(command.trim())}\\b`);
+const commandPattern = command => new RegExp(`^${escapeRegExp(command.trim())}(?=\\s|$)`);
 
 function buildPolicies(config) {
   const { paths, commands } = config;
@@ -43,20 +45,33 @@ function buildPolicies(config) {
   // A protected path inside those trees is still refused by guard-edit.mjs.
   const shared = paths.sharedTests.map(asDir);
   const roots = (...keys) => [...keys.map(key => asDir(paths[key])), ...shared];
-  const featureAndUi = roots('featureTests', 'featureSpecs', 'uiSources');
-  const featureAndApi = roots('featureTests', 'featureSpecs', 'apiSources');
+  const configuredSpecs = asDir(paths.featureSpecs);
   const configuredCommands = Object.values(commands).map(commandPattern);
 
+  // `spec` limits what a change to a feature spec may do; see lib/change-rules.mjs. The
+  // healer and the flake hunter have no spec access: they may not edit what judges them.
+  // `tests: true` also refuses constructs that hide a failure.
   const agents = {
     'playwright-test-reviewer': { write: null, shell: 'readonly' },
-    'playwright-test-planner': { write: asDir(paths.featureSpecs), shell: 'none' },
+    'playwright-test-planner': { write: configuredSpecs, spec: 'proposals', shell: 'none' },
     'playwright-exploratory-tester': { write: asDir(paths.explorationReports), shell: 'playwright-cli' },
     'playwright-mutation-auditor': { write: asDir(paths.mutationReports), shell: 'mutation-audit' },
-    'playwright-test-generator': { write: featureAndUi, shell: 'playwright-test' },
-    'playwright-api-tester': { write: featureAndApi, shell: 'api-test' },
-    'playwright-test-healer': { write: featureAndUi, shell: 'healer' },
+    'playwright-test-generator': {
+      write: roots('featureTests', 'featureSpecs', 'uiSources'),
+      spec: 'frozen',
+      tests: true,
+      shell: 'playwright-test',
+    },
+    'playwright-api-tester': {
+      write: roots('featureTests', 'featureSpecs', 'apiSources'),
+      spec: 'frozen',
+      tests: true,
+      shell: 'api-test',
+    },
+    'playwright-test-healer': { write: roots('featureTests', 'uiSources'), tests: true, shell: 'healer' },
     'playwright-flake-hunter': {
-      write: roots('featureTests', 'featureSpecs', 'uiSources', 'apiSources'),
+      write: roots('featureTests', 'uiSources', 'apiSources'),
+      tests: true,
       shell: 'playwright-test',
     },
   };
@@ -75,7 +90,7 @@ function buildPolicies(config) {
     'playwright-cli': [
       /^npx playwright cli\b/,
       exploreSeed,
-      /^curl -s\b(?!.*\s(-X|--request|-d|--data\S*|-F|--form|-T|--upload-file)\b)/,
+      /^curl\b/,
       /^gh issue (list|view|create|comment)\b/,
       readCommands,
     ],
@@ -87,7 +102,7 @@ function buildPolicies(config) {
       readCommands,
     ],
     // Every command the repo listed, plus one Playwright invocation.
-    // `--update-snapshots` and other write-shaped flags are refused for a scoped agent.
+    // stageProblem() refuses snapshot updates, added retries and other write-shaped flags.
     'playwright-test': [...configuredCommands, /^npx playwright test\b/, /^npx playwright cli\b/, readCommands],
     'api-test': [...configuredCommands, /^npx playwright test\b/, readCommands],
     healer: [
@@ -106,6 +121,8 @@ function buildPolicies(config) {
     authInCommand: new RegExp(`(^|[\\s'"/=])${auth}`),
     authInPath: new RegExp(`(^|/)${auth}`),
     productionHost: productionHostPattern(config.project.productionHosts),
+    specs: configuredSpecs,
+    issueRepository: config.project.issueRepository,
   };
 }
 
@@ -171,6 +188,8 @@ const {
   authInCommand,
   authInPath,
   productionHost,
+  specs,
+  issueRepository,
 } = buildPolicies(readConfig(root));
 const policy = AGENT_POLICIES[agent];
 
@@ -187,6 +206,13 @@ if (SHELL_TOOLS.has(toolName) && typeof toolInput.command === 'string') {
   if (gitWrite.test(bare) || (runsQuotedText && gitWrite.test(command))) {
     deny('Git commit and push must be performed manually.');
   }
+  // Double quotes do not stop a substitution: `echo "$(git push)"` pushes.
+  const substituted = (command.match(/\\.|'[^']*'|"(?:\\.|[^"\\])*"/g) ?? []).filter(text => text.startsWith('"'));
+  if (substituted.some(text => /(?:\$\(|`)\s*git\b[^)`]*\s(?:commit|push)(?![\w-])/.test(text))) {
+    deny('Git commit and push must be performed manually.');
+  }
+
+  const { stages, unsafe } = parseCommand(command);
 
   if (productionHost?.test(command) && /\b(playwright|curl|wget|test|\w*URL)\b/i.test(command)) {
     deny('This command names a host in project.productionHosts.');
@@ -196,6 +222,9 @@ if (SHELL_TOOLS.has(toolName) && typeof toolInput.command === 'string') {
   if (/\b(prod|production)\b/i.test(bare) && /--project\b|PW_ENV\b|ENV\b|BASE_URL\b|test:/i.test(bare)) {
     deny('Tests must not target production.');
   }
+  if (targetsProduction(stages)) {
+    deny('Tests must not target production.');
+  }
 
   if (/(^|[\s'"/=])\.env\.(?!example\b)[\w.-]+/.test(command) || authInCommand.test(command)) {
     deny('Do not read or modify local environment secrets or Playwright auth state.');
@@ -203,19 +232,14 @@ if (SHELL_TOOLS.has(toolName) && typeof toolInput.command === 'string') {
 
   if (policy) {
     const allowed = SHELL_PROFILES[policy.shell] ?? [];
-    const unsafeSyntax = /[;&><`\n]|\$\(|--fix\b|--write\b|--update-snapshots\b|--output\b|--pre\b|\s-o\b/;
-    const stages = bare
-      .replace(/\s-o \/dev\/null\b/g, '')
-      .split('|')
-      .map(stage => stage.trim().replace(/^(?:[A-Z_][A-Z0-9_]*=\S*\s+)*/, ''));
-
-    if (
-      allowed.length === 0 ||
-      !command ||
-      unsafeSyntax.test(bare) ||
-      !stages.every(stage => allowed.some(pattern => pattern.test(stage)))
-    ) {
-      deny(`${agent} shell command is outside its '${policy.shell}' scope.`);
+    if (unsafe) deny(`${agent} shell command contains ${unsafe}.`);
+    for (const stage of stages) {
+      const line = splitAssignments(stage).argv.join(' ');
+      if (!allowed.some(pattern => pattern.test(line))) {
+        deny(`${agent} shell command is outside its '${policy.shell}' scope.`);
+      }
+      const problem = stageProblem(stage, { issueRepository });
+      if (problem) deny(`${agent}: ${problem}.`);
     }
   }
 }
@@ -287,6 +311,19 @@ if (WRITE_TOOLS.has(toolName)) {
 
       if (!prefixes.some(prefix => relative.startsWith(prefix))) {
         deny(`${agent} may only write under ${prefixes.map(prefix => `'${prefix}'`).join(', ')}.`);
+      }
+
+      const inSpecs = relative.startsWith(specs);
+      if ((inSpecs && policy.spec) || (!inSpecs && policy.tests)) {
+        const change = predictChange(toolInput, target);
+        if (change.error) deny(`Write blocked: ${change.error}. Read '${relative}' again and use its exact text.`);
+        if (inSpecs) {
+          const problem = specProblem(policy.spec, change.before, change.after);
+          if (problem) deny(`${agent} ${problem}.`);
+        } else {
+          const added = hiddenFailure(change.before, change.after);
+          if (added) deny(`${agent} may not add ${added}: it hides a failure instead of fixing it.`);
+        }
       }
     }
   }

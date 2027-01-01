@@ -85,7 +85,13 @@ describe('writer scopes with the default config', () => {
     ['API tester files an issue', bash('gh issue create --repo acme/app --title x', 'playwright-api-tester'), 'deny'],
     ['healer writes a page object', write('src/ui/pages/catalog/catalog.page.ts', 'playwright-test-healer'), 'allow'],
     ['healer writes an API client', write('src/api/features/catalog/client.ts', 'playwright-test-healer'), 'deny'],
-    ['healer files an issue', bash('gh issue create --repo acme/app --title x', 'playwright-test-healer'), 'allow'],
+    [
+      'healer files an issue with no issueRepository set',
+      bash('gh issue create --repo acme/app --title x', 'playwright-test-healer'),
+      'deny',
+    ],
+    ['healer writes the feature spec', write('specs/features/catalog.md', 'playwright-test-healer'), 'deny'],
+    ['flake hunter writes the feature spec', write('specs/features/catalog.md', 'playwright-flake-hunter'), 'deny'],
     ['flake hunter writes a client', write('src/api/features/catalog/client.ts', 'playwright-flake-hunter'), 'allow'],
     [
       'flake hunter writes an exploration report',

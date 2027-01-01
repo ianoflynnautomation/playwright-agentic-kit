@@ -1,6 +1,6 @@
 {
   "name": "playwright-agentic-kit",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Spec-driven Playwright testing agents for Claude Code: marketplace, plugins, tools and adapters.",

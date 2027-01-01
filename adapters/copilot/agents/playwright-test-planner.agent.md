@@ -179,6 +179,9 @@ Edit only `{featureSpecs}/<feature>.md`.
 If it does not exist, copy `{specTemplates}/feature-spec.md` and remove HTML
 comments. Preserve existing sections and decisions.
 
+Never write `- Status: approved`, and never change or remove a block that has it: only the
+user approves, and the hook denies both. When an approved block looks wrong, report it.
+
 Check `## Rejected` and `## Held` before adding anything. Each new scenario is one
 `####` block under `## Planned`.
 

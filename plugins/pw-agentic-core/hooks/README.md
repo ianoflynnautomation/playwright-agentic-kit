@@ -13,26 +13,42 @@ repository's `agentic.config.json`. They need Node.js and nothing else.
 
 ## Agent scopes
 
-| Agent              | May write under                                                          | May run                                                                 |
-| ------------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
-| Planner            | `featureSpecs`                                                           | No shell                                                                |
-| Generator          | `featureTests`, `featureSpecs`, `uiSources`, `sharedTests`               | Configured `commands`, `npx playwright test`, `npx playwright cli`      |
-| API tester         | `featureTests`, `featureSpecs`, `apiSources`, `sharedTests`              | Configured `commands`, `npx playwright test`                            |
-| Healer             | Same as the generator                                                    | Same as the generator, and `gh issue list`, `view`, `create`, `comment` |
-| Flake hunter       | `featureTests`, `featureSpecs`, `uiSources`, `apiSources`, `sharedTests` | Same as the generator                                                   |
-| Exploratory tester | `explorationReports`                                                     | `npx playwright cli`, the explore test, `curl -s`, `gh issue`           |
-| Mutation auditor   | `mutationReports`                                                        | `commands.mutationAudit`, `npx playwright test`, `npx playwright cli`   |
-| Reviewer           | Nothing                                                                  | Read-only git, lint, type check, spec check, `playwright test --list`   |
+| Agent              | May write under                                             | May run                                                                 |
+| ------------------ | ----------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Planner            | `featureSpecs`                                              | No shell                                                                |
+| Generator          | `featureTests`, `featureSpecs`, `uiSources`, `sharedTests`  | Configured `commands`, `npx playwright test`, `npx playwright cli`      |
+| API tester         | `featureTests`, `featureSpecs`, `apiSources`, `sharedTests` | Configured `commands`, `npx playwright test`                            |
+| Healer             | `featureTests`, `uiSources`, `sharedTests`                  | Same as the generator, and `gh issue list`, `view`, `create`, `comment` |
+| Flake hunter       | `featureTests`, `uiSources`, `apiSources`, `sharedTests`    | Same as the generator                                                   |
+| Exploratory tester | `explorationReports`                                        | `npx playwright cli`, the explore test, read-only `curl`, `gh issue`    |
+| Mutation auditor   | `mutationReports`                                           | `commands.mutationAudit`, `npx playwright test`, `npx playwright cli`   |
+| Reviewer           | Nothing                                                     | Read-only git, lint, type check, spec check, `playwright test --list`   |
 
 The folder names are keys under `paths`. Every scope except the planner's also allows read
-commands such as `grep` and `cat`. Command chaining, redirects and `--update-snapshots` are
-refused for a scoped agent. To let the writers run another command, add it to `commands` in
+commands such as `grep` and `cat`. For a scoped agent the guard refuses command chaining,
+redirects, command substitution (also inside double quotes), snapshot updates, added retries, a
+changed `--timeout`, and options that write a file or run another program. `gh issue create` and
+`comment` need `--repo` with the value of `project.issueRepository`. To let the writers run another command, add it to `commands` in
 `agentic.config.json`.
+
+## What a change may contain
+
+A write inside an agent's folders is still refused when it breaks one of these rules:
+
+| Agent                                          | Refused                                                                                                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generator, API tester                          | In a feature spec: adding, changing or removing a `####` block. They add the numbered title.                                                   |
+| Planner                                        | Adding `- Status: approved`, and changing or removing a block that has it. Only the user approves, through a command.                          |
+| Generator, API tester, healer and flake hunter | In test code: a new `.skip`, `.only`, `.fixme` or `.fail`, `@quarantine`, `waitForTimeout`, `networkidle`, `force: true` or a `retries` value. |
+
+What a file already contains may stay. The main session is not scoped, because the commands
+record the user's approval there.
 
 ## Limits
 
 The hooks are guardrails, not a sandbox. They read command text with regular expressions, so
-a script that commits, or a test config that points at production, gets past them.
+a script that commits, or a test config that points at production, gets past them. They do not
+see a weaker assertion either, such as `toBeVisible` in place of `toHaveText`: the reviewer does.
 
 - List your production hosts in `project.productionHosts`. Without it, only commands that
   contain the word `prod` or `production` are refused.

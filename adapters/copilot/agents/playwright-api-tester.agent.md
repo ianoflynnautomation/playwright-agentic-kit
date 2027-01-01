@@ -35,7 +35,8 @@ to writing or renaming a test.
 Never launch a browser, import UI page objects or UI fixtures, edit generated API
 schemas, or test against production. Write only under the feature's slice (`{featureTests}/<feature>/`,
 or the spec's **Slice** folder when it is one of `{sharedTests}`), `{featureSpecs}/<feature>.md`,
-and `{apiSources}`. The hook denies a page object and anything outside those trees.
+and `{apiSources}`. The hook denies a page object and anything outside those trees. In the
+feature spec, add the numbered title only: the hook denies a change to any `####` block.
 
 ## Input and tier gate
 

@@ -103,7 +103,7 @@ specific than this list.
 
 - Put locators and intent methods in the feature's page object under `{uiSources}`,
   extending the suite's shared base page where it has one.
-- Write only under the feature's slice, `{featureSpecs}/<feature>.md`, and `{uiSources}`. The slice is `{featureTests}/<feature>/`, or the spec's **Slice** folder when it is one of `{sharedTests}`. The hook denies anything else. Do not edit `{apiSources}`.
+- Write only under the feature's slice, `{featureSpecs}/<feature>.md`, and `{uiSources}`. The slice is `{featureTests}/<feature>/`, or the spec's **Slice** folder when it is one of `{sharedTests}`. The hook denies anything else, including `{apiSources}`. In the feature spec, add the numbered title only: the hook denies a change to any `####` block.
 - Put repeated strings and test IDs in the feature's constants, where the suite keeps them.
 - Action methods do not assert. Assertion methods begin with `expect`.
 - Add the test to the slice's UI spec file that owns the scenario (by default

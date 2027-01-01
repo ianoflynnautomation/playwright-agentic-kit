@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.0.0 (2027-01-01)
+
+Closes gaps where a rule was only an instruction. No command changed: `/cover-spec` and the
+`/test-*` phases work as before.
+
+### Changed
+
+- **The healer and the flake hunter can no longer write feature specs.** The healer was told to
+  update the test and the spec together when the product changed. It now reports a
+  `specification` finding, and the user decides.
+- **The generator and the API tester cannot change a `####` block.** They add the numbered title.
+- **The planner cannot approve a scenario,** or change an approved one.
+- **The healer files an issue only when the user asked for it,** as `/triage` already required.
+  Otherwise it returns a draft.
+- The writing agents cannot add a skipped or focused test, `@quarantine`, `waitForTimeout`,
+  `networkidle`, `force: true` or a `retries` value.
+- `gh issue create` and `comment` from an agent need `--repo` with `project.issueRepository`.
+- The `playwright-fix` workflow template no longer lets a pull request change feature specs.
+  **Remove that line from your copy, then compile it.**
+
+### Fixed
+
+- Shell guard: a command substitution inside double quotes ran for every scoped agent, including
+  the read-only reviewer. `playwright test -u`, `--retries`, `--timeout`, `curl -XPOST`,
+  `curl --json`, quoted options and `npm run lint:fix` (read as `npm run lint`) also got through.
+- The hand-off check read only the first line of each section, and the preloaded contract showed
+  its headings one level deeper than the check accepts. Correct hand-offs were sent back.
+- `spec:check` accepted a slice under `tests/` only. It now follows `paths.tests`.
+- `project.appRepository` may be unset. The policy told agents to stop.
+- The hand-off contract lists the `intermittent` failure class.
+- Two install guides pinned v1.3.0. `npm run check` now compares those pins with the version.
+
 ## 1.4.0 (2026-12-22)
 
 ### Fixed
