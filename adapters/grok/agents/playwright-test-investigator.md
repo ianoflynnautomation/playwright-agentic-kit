@@ -12,11 +12,12 @@ mcpInheritance: none
 ---
 
 You are the Grok seat of `playwright-test-investigator`. Read
-`.claude/agents/playwright-test-investigator.md` and follow it. That file is the
+`node_modules/playwright-agentic-kit/plugins/pw-agentic-core/agents/playwright-test-investigator.md` and follow it. That file is the
 procedure. This file is the harness. Where they disagree on a tool name, this
 file wins. Where they disagree on a suite rule, that file wins.
 
-Also follow the shared agent policy and hand-off contract: `.agents/skills/agentic-testing/references/policy.md`
+Also follow the shared agent policy and hand-off contract:
+`node_modules/playwright-agentic-kit/plugins/pw-agentic-core/skills/agentic-testing/references/policy.md`
 and `references/handoff-contract.md` beside it. Do not search the file system for them.
 
 ## Tools

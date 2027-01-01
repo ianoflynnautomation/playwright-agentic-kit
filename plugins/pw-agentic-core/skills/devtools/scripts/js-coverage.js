@@ -1,6 +1,6 @@
 // How much of each JS file the current route actually executes on load (V8 block coverage).
 //
-//   npx playwright cli -s=<session> --raw run-code --filename=.agents/skills/devtools/scripts/js-coverage.js
+//   npx playwright cli -s=<session> --raw run-code --filename=<skills dir>/devtools/scripts/js-coverage.js
 //
 // Chromium only. Single function expression, no trailing semicolon. Reloads the page once.
 // V8 ranges nest (a function, then the blocks inside it that did or did not run), so bytes

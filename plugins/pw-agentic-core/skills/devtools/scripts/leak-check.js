@@ -2,7 +2,7 @@
 // header nav link for several rounds (no reloads, so the SPA's heap persists), forces GC,
 // and samples heap, DOM nodes and event listeners after each round.
 //
-//   npx playwright cli -s=<session> --raw run-code --filename=.agents/skills/devtools/scripts/leak-check.js
+//   npx playwright cli -s=<session> --raw run-code --filename=<skills dir>/devtools/scripts/leak-check.js
 //
 // Chromium only (CDP). Single function expression, no trailing semicolon. Growth that
 // keeps climbing after round 1 (the warm-up) is a leak suspect. A one-off step is caching.

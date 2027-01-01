@@ -1446,8 +1446,40 @@ function checkCommands(config) {
   }
 }
 
+/** Plugins that .claude/settings.json turns on from a marketplace in a folder, such as the npm package. */
+function folderPlugins() {
+  const settings = readJson('.claude/settings.json');
+  return Object.entries(settings?.enabledPlugins ?? {}).flatMap(([id, on]) => {
+    const [name, marketplace] = id.split('@');
+    const source = settings?.extraKnownMarketplaces?.[marketplace]?.source;
+    if (on === false || source?.source !== 'directory' || typeof source.path !== 'string') return [];
+    return [{ name, folder: path.posix.join(source.path, 'plugins', name) }];
+  });
+}
+
+function checkPlugins() {
+  for (const { name, folder } of folderPlugins()) {
+    if (path.isAbsolute(folder)) {
+      report('WARN', `plugin ${name}`, `${folder} is an absolute path`, 'Use a path inside the repository.');
+    } else if (has(path.posix.join(folder, '.claude-plugin/plugin.json'))) {
+      report('PASS', `plugin ${name}`, folder);
+    } else {
+      report(
+        'FAIL',
+        `plugin ${name}`,
+        `${folder} does not exist, so its agents and hooks do not load`,
+        'Run npm ci, or correct the name or the marketplace path in .claude/settings.json.',
+      );
+    }
+  }
+}
+
 function checkSkills(config) {
-  const folders = ['.claude/skills', '.agents/skills'];
+  const folders = [
+    '.claude/skills',
+    '.agents/skills',
+    ...folderPlugins().map(({ folder }) => path.posix.join(folder, 'skills')),
+  ];
   const named = [
     ['project.conventionsSkill', config.project.conventionsSkill],
     ['project.environmentsSkill', config.project.environmentsSkill],
@@ -1559,6 +1591,7 @@ checkPlaywright(config);
 checkRetiredAgents();
 checkPaths(config);
 checkCommands(config);
+checkPlugins();
 checkSkills(config);
 checkMutationFixture(config);
 checkSafety(config);

@@ -17,11 +17,13 @@ still take context in every session. The core hooks hold the agent to its report
 
 ## Turn it on
 
-```sh
-claude plugin install pw-agentic-explore@playwright-agentic-kit --scope project
+In `.claude/settings.json`, next to the core plugin:
+
+```json
+{ "enabledPlugins": { "pw-agentic-explore@playwright-agentic-kit": true } }
 ```
 
-This installs `pw-agentic-core` too when it is missing. The agent needs `paths.exploreSpec`, which
+It needs `pw-agentic-core`, so turn that on as well. The agent needs `paths.exploreSpec`, which
 `/pw-agentic-core:agentic-setup` writes.
 
 To check a page against its design, install `pw-agentic-quality` as well and give `/explore` a

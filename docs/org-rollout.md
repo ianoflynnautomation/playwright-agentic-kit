@@ -7,38 +7,40 @@ needs the [quick start](../README.md#quick-start).
 
 1. Fork or mirror this repository into your organisation.
 2. Tag each release you approve.
-3. In each consuming repository, commit this to `.claude/settings.json`:
+3. In each consuming repository, add the kit as a dev dependency at that tag and turn the plugins
+   on, as in the [quick start](../README.md#quick-start), with your fork's address.
 
-   ```json
-   {
-     "extraKnownMarketplaces": {
-       "playwright-agentic-kit": {
-         "source": { "source": "github", "repo": "your-org/playwright-agentic-kit", "ref": "<approved tag>" }
-       }
-     },
-     "enabledPlugins": { "pw-agentic-core@playwright-agentic-kit": true }
-   }
-   ```
+One dependency holds the plugins, the command-line tools and the adapters, so they cannot drift
+apart. A team upgrades when it changes the tag and reviews the [changelog](../CHANGELOG.md).
+`enabledPlugins` lists the optional plugins a team wants as well.
 
-The tag pins the version, so a team upgrades when it changes that line and reviews the
-[changelog](../CHANGELOG.md). To enable the plugin for everyone, or to allow only approved
-marketplaces, put the settings in your managed settings file. See
-[plugin marketplaces](https://code.claude.com/docs/en/plugin-marketplaces).
+Claude Code loads a marketplace in a folder straight from that folder. It does so only after the person
+trusts the repository, and in `claude -p` only when the folder is already trusted. Until `npm ci`
+has run, the agents and the hooks are absent. To allow only approved marketplaces, use your
+[managed settings](https://code.claude.com/docs/en/plugins/org).
 
-## Install the command-line tools
+### Install without npm
 
-The plugin holds the agents, commands, skills and hooks. `agentic`, `agentic-spec-check`,
-`agentic-mutation-audit` and `agentic-doctor` must also run in CI and in pre-commit hooks,
-where the plugin is not present. They are in `packages/agentic-tools`, which is not on the
-public npm registry. Choose one:
+Add this repository as a marketplace instead, pinned to the tag:
 
-- **Your package registry.** Remove `"private": true` from the package, change its scope to
-  yours, and publish it with each release.
-- **A release file.** Run `npm run pack:tools`, attach the `.tgz` to the release, and add its
-  URL as a dev dependency.
-- **A git submodule.** Add this repository as a submodule and call the scripts by path.
+```sh
+claude plugin marketplace add "your-org/playwright-agentic-kit#<approved tag>" --scope project
+claude plugin install pw-agentic-core@playwright-agentic-kit --scope project
+```
 
-Then wire the scripts in the consuming repository:
+Commit `.claude/settings.json`. Each contributor runs the `install` command once. The command-line
+tools are not part of the plugin, so CI and the pre-commit hooks still need them: `npm run pack:tools` in this
+repository makes a file to attach to a release or publish to your registry.
+
+### Use Grok, Copilot or Codex as well
+
+See [the adapters](../adapters/README.md).
+
+## Wire the command-line tools
+
+The dependency provides `agentic`, `agentic-spec-check`, `agentic-mutation-audit`, `agentic-doctor`
+and, for the tracing plugin, `agentic-trace-correlate`. They run in CI and in pre-commit hooks, where
+no plugin is loaded. Add the scripts in the consuming repository:
 
 ```json
 {

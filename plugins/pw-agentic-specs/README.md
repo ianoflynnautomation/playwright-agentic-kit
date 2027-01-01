@@ -15,11 +15,11 @@ template) writes its own skill in the repository's skills folder and names that 
 
 ## Turn it on
 
-1. Install the plugin next to the core plugin, or copy one skill into the repository's
+1. Turn the plugin on next to the core plugin in `.claude/settings.json`, or copy one skill into the repository's
    skills folder to own it:
 
-   ```sh
-   claude plugin install pw-agentic-specs@playwright-agentic-kit --scope project
+   ```json
+   { "enabledPlugins": { "pw-agentic-specs@playwright-agentic-kit": true } }
    ```
 
 2. Name the skill in `agentic.config.json`:

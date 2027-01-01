@@ -1,6 +1,6 @@
 // Automatic oracles for an exploratory session. Run after every state worth judging:
 //
-//   npx playwright cli -s=<session> --raw run-code --filename=.agents/skills/exploratory-testing/scripts/oracles.js
+//   npx playwright cli -s=<session> --raw run-code --filename=<skills dir>/exploratory-testing/scripts/oracles.js
 //
 // A single function expression, as `run-code` requires (no imports, no trailing semicolon).
 // Returns one object; every array is a list of suspicions and `[]` means that oracle passed. The

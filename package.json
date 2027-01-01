@@ -4,6 +4,23 @@
   "private": true,
   "type": "module",
   "description": "Spec-driven Playwright testing agents for Claude Code: marketplace, plugins, tools and adapters.",
+  "bin": {
+    "agentic": "packages/agentic-tools/bin/agentic.mjs",
+    "agentic-doctor": "packages/agentic-tools/bin/doctor.mjs",
+    "agentic-mutation-audit": "packages/agentic-tools/bin/mutation-audit.mjs",
+    "agentic-spec-check": "packages/agentic-tools/bin/spec-check.mjs",
+    "agentic-trace-correlate": "plugins/pw-agentic-tracing/skills/trace-correlation/scripts/trace-correlate.mjs"
+  },
+  "files": [
+    ".claude-plugin",
+    "adapters",
+    "CHANGELOG.md",
+    "docs",
+    "packages",
+    "plugins",
+    "!plugins/*/evals",
+    "workflows"
+  ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check && node scripts/check-terms.mjs && node scripts/check-links.mjs && node scripts/check-agents.mjs && node --test \"tests/**/*.test.mjs\"",

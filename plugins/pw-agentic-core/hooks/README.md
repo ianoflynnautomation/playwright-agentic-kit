@@ -63,9 +63,7 @@ edit tools instead.
 ## Register them once
 
 With the plugin installed, do not also register the scripts in `.claude/settings.json`, or
-each one runs twice. The `agentic-setup` doctor reports that. A repository that uses the kit
-as a submodule copies the entries from `hooks.json` instead, and replaces
-`${CLAUDE_PLUGIN_ROOT}` with the path to the plugin folder. Compare the matchers after each
-upgrade.
+each one runs twice. The `agentic-setup` doctor reports that. It also fails when the settings turn
+on a plugin whose folder is missing, because the hooks are then absent without a message.
 
 `tests/hooks.test.mjs` and `tests/hook-guardrails.test.mjs` in the kit cover the decisions.
