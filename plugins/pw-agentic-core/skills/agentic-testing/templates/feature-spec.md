@@ -11,7 +11,7 @@ requirement issue. See the templates README in `{specTemplates}`.
 -->
 
 **App spec**: `{appSpecs}/features/<feature>.md`
-**Requirements**: `<requirements project>` · epic `&<n>`
+**Requirements**: `<requirements project>` · parent epic `<id in your tracker's syntax>`
 **Slice**: `{featureTests}/<feature>/` · <page objects> · <API client>
 **Seeded**: <the feature's seeded-data module>
 **Agent seed**: `{seedSpec}`
@@ -92,7 +92,7 @@ Test design: UI · <tags> · `SEEDED_*` · not mocked · default seed
 
 ## Rejected
 
-- `<what to prove>` · <lower tier> · `#142` · `OrderRepositoryIT` · Why not `{acceptanceTier}`: <one sentence>
+- `<what to prove>` · <lower tier> · `#142` · `<the lower-tier test that owns it, e.g. OrderRepositoryIT>` · Why not `{acceptanceTier}`: <one sentence>
 
 ## Findings
 

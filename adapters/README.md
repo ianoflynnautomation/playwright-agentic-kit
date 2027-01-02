@@ -49,5 +49,8 @@ as well: they give Grok's own tool names.
   set the sandbox in the Codex session.
 - **The browser.** The planner and generator use the `playwright-test` MCP server. Register
   it under that name in the tool's MCP settings (`npx playwright run-test-mcp-server
---config <ui config>`), or those agents fall back to `npx playwright cli`.
+--config <ui config>`). Without it they stop with `BLOCKED` (`environment`) instead of
+  writing an unrehearsed test; they do not fall back to the CLI. The investigator and the
+  exploratory tester use `npx playwright cli` (the `playwright-cli` skill) and need no MCP
+  server.
 - **Models.** Claude model names are not carried over; each tool uses its default.

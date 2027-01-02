@@ -82,6 +82,7 @@ describe('writer scopes with the default config', () => {
     ['API tester writes a client', write('src/api/features/catalog/client.ts', 'playwright-api-tester'), 'allow'],
     ['API tester writes a page object', write('src/ui/pages/catalog/catalog.page.ts', 'playwright-api-tester'), 'deny'],
     ['API tester opens the browser CLI', bash('npx playwright cli snapshot', 'playwright-api-tester'), 'deny'],
+    ['generator opens the browser CLI', bash('npx playwright cli snapshot', 'playwright-test-generator'), 'deny'],
     ['API tester files an issue', bash('gh issue create --repo acme/app --title x', 'playwright-api-tester'), 'deny'],
     [
       'investigator writes a page object',

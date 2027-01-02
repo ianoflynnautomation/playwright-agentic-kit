@@ -4,8 +4,8 @@ A quality pack for [`pw-agentic-core`](../pw-agentic-core/README.md):
 
 | Skill                                                            | Covers                                                                                                                                                             |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`visual-testing`](skills/visual-testing/SKILL.md)               | Screenshot baselines per platform, masking and freezing, a theme × breakpoint × state matrix, aria snapshots, design tokens and contrast, design-export comparison |
-| [`accessibility-testing`](skills/accessibility-testing/SKILL.md) | Axe scans with WCAG tags per state, a reviewed known-issue baseline, keyboard and focus, what automation cannot prove                                              |
+| [`visual-testing`](skills/visual-testing/SKILL.md)               | Screenshot baselines from one reference platform (the CI image), masking and freezing, reviewing and updating baselines, a theme × breakpoint × state matrix, aria snapshots, design tokens and contrast, design-export comparison |
+| [`accessibility-testing`](skills/accessibility-testing/SKILL.md) | Axe scans with WCAG tags per state, failing by impact, a node-level known-issue baseline, keyboard and focus, aria snapshots, what automation cannot prove |
 
 Both run in guidance-only mode when their tooling is missing (no baselines, no
 `@axe-core/playwright`): they say what was not measured and never report a pass without a

@@ -1,286 +1,250 @@
 ---
 name: test-design
 description: >-
-  Style-neutral test principles: independent oracles, tests that can fail, cheapest
-  layer, isolation, determinism, flakes, diagnostics, judging agent-written tests. Use
-  when planning, writing, healing or reviewing any test.
+  Test design for Playwright suites: choosing scenarios (boundaries, states, roles,
+  risk), assertions that can fail, independent oracles, isolation, determinism,
+  known-bug handling (test.fail, fixme, skip), flaky tests, and the false-green
+  patterns in agent-written tests. Use when planning test cases, writing or reviewing
+  a test, or when a test is flaky or passes without proving its title.
 metadata:
   author: ianoflynnautomation
 ---
 
 # Test design
 
-A test is **documentation of behaviour that happens to execute**. A reader should
-understand what the product does from the test alone, and a failure should point to a
-single broken behaviour.
+A test is documentation of behaviour that happens to execute. A reader should learn what
+the product does from the test alone, and a failure should point to one broken behaviour.
 
-These principles hold whatever the suite's style: BDD or arrange-act-assert wording,
-page objects or another pattern, Spec Kit, OpenSpec or no spec framework. A
-repository's own conventions (AGENTS.md, local skills) win where they are more
-specific. Related skills: `playwright-typescript-standards` (code and spec-file
-structure) and the repository's scenario-style skill (`practices.scenarioStyle`).
+These rules hold in any suite: BDD or arrange-act-assert wording, page objects or not,
+with or without a written-spec process. The repository's own conventions (`AGENTS.md`,
+`CLAUDE.md`, contributing docs, local skills) win where they are more specific. Read
+them before applying this skill.
 
 ## Critical rules
 
-1. **Specs contain tests, not tooling.** Reusable functions, selectors, data builders,
-   route mocks, and assertion helpers live outside spec files.
-2. **Every test is hermetic and independent.** It owns its data, runs in any order, on
-   any worker, alone or with the whole suite, and leaves nothing behind that changes
-   another test's result.
-3. **No logic in tests.** No `if`, `switch`, `try/catch`, or computed expectations in
-   a test body. A test that branches tests nothing reliably.
-4. **DAMP over DRY.** Prefer Descriptive And Meaningful Phrases: a little repetition
-   in specs is fine if each test reads top-to-bottom on its own. Remove duplication
-   by moving _mechanics_ into helpers, never by hiding the _scenario_.
-5. **Test behaviours, not pages or methods.** One test per rule or outcome; name it
-   after the behaviour, in the suite's scenario style.
-6. **Deterministic or deleted.** A test that passes or fails without a code change is
-   a defect. Fix it, quarantine it with an owner and a deadline, or delete it.
-7. **Set up through the fastest reliable channel.** Arrange via API, seeding, or
-   storage state; drive the UI only for the behaviour under test.
-8. **A test must fail when the behaviour is broken, and someone must have seen it
-   fail.** Red before green: watch it fail against the missing or broken behaviour
-   (or a mutant) before trusting the pass. A test that cannot fail is documentation
-   at best and false confidence at worst.
-9. **Expected values come from an independent oracle.** The spec, the seeded record,
-   or a fixed mock body. Never a re-implementation of the formula the app uses; a
-   mapper that copies the app's arithmetic passes with the app's bug.
-10. **Rules that can be enforced by tooling are enforced by tooling.** Lint rules,
-    pre-commit hooks and agent hooks block `waitForTimeout`, `test.only`, bare
-    `page.goto`, `force: true` and friends. Prose is for judgement, not for rules a
-    machine can check.
+1. **A test must be able to fail, and you must have seen it fail.** Break the behaviour
+   and watch the test go red before you trust the green. Procedure below.
+2. **Expected values come from an independent oracle**: the requirement, the seeded or
+   created record, or a fixed mock body. Never from a re-implementation of the app's
+   calculation. A helper that repeats the app's formula passes with the app's bug.
+3. **No logic in test bodies.** No `if`, `switch`, `try/catch` or computed expectations.
+   A test that needs `if` is two tests, or a `test.skip(condition, reason)` at the top.
+   Loops only generate tests, from a `readonly` table, with the case in the title.
+4. **Hermetic and independent.** Each test owns or selects its data, runs in any order,
+   on any worker, alone or with the whole suite, and leaves nothing that changes another
+   test's result.
+5. **One behaviour per test, named after it.** Every noun in the title has an assertion.
+   A long test is usually several behaviours, or setup driven through the UI.
+6. **Set up through the fastest reliable channel.** Arrange via API, seeding or stored
+   auth state; drive the UI only for the behaviour under test.
+7. **Deterministic or deleted.** A test that changes result without a code change is a
+   defect. Fix the cause, quarantine it with an owner and a date, or delete it.
+8. **Cheapest layer that proves the rule.** Unit < API < UI. One layer owns each rule; a
+   UI test does not re-prove validation the API or unit tests own. If that cheaper layer
+   lives in another repository, recommend the test there instead of adding it here.
+9. **Never weaken a test to get green.** No looser assertion, changed title, added retry,
+   raised timeout, `force: true` or skip to make a failure go away. A real app bug is
+   reported, and the test is marked `test.fail()`, not rewritten to expect the bug.
 
-## The spec is the contract
+## Choosing scenarios
 
-Specs come before, or with, the tests. A living spec file per feature (Markdown in
-the repo, beside the code, reviewed in the same pull request) is what a planner
-writes to, a generator implements from, a reviewer checks against, and an investigator
-consults before deciding whether the app or the test is wrong.
+Start from the requirement, not the page. Derive cases with a technique: equivalence
+classes, boundary values (min−1, min, max, max+1, empty), decision tables (one case per
+distinct outcome), state transitions (each allowed move plus one forbidden one) and a
+role matrix. Keep only cases that could catch a different bug. For worked examples,
+read `references/coverage-techniques.md`.
 
-- **Titles are the contract.** The spec's scenario titles are the test titles, character for
-  character, and each scenario has an id that never changes. A planned block whose title no
-  test uses is work not yet done. That one rule makes
-  "is this covered?" a text diff instead of an opinion.
-- **Every scenario names four things**: the acceptance criterion it covers
-  (`Covers:` its requirement id, or `none` with the risk), the data it uses, whether it mocks and
-  why, and its **oracle**. Writing the oracle down is what exposes a test that would
-  re-derive the expected value from the app.
-- **Steps and expected results, separately.** Each expected result is one observable
-  outcome and becomes exactly one assertion. Step wording follows the suite's
-  scenario style, and is declarative in every style: no selectors, URLs, status codes,
-  or field names. When the suite mirrors steps in code, each step becomes a
-  `test.step` with the same wording.
-- **Tests point back.** A generated test starts with `// spec:` and `// seed:`
-  comments naming the plan and the seed it was built from, and the drift check
-  verifies the reference.
-- **Lifecycle is visible.** Planned, implemented, held for a product decision, or
-  rejected with a reason. Rejections stop the next planner from proposing the same
-  scenario; holds stop an agent from encoding a bug as expected behaviour.
-- **Findings are evidence, not scenarios.** App bugs go to a report or an issue and
-  are linked from the spec. A test never weakens its assertion to match a bug.
-- **Drift is a build failure.** A deterministic check (titles in the spec versus
-  `test(` titles in the slice) runs in CI or as a lint. An LLM review on top can
-  judge wording and layer choice, but it must not be the only thing that notices a
-  renamed test.
-- **Cheapest layer per rule.** Record which layer owns each rule (unit, API, UI) so
-  two layers do not both pay for it and no layer assumes another has it. A suite
-  that owns only the top tier names the cheaper tier and the repository that
-  owns it. It does not add that test.
+Default checklist per feature. Consider each; skip with a reason, don't skip silently:
 
-## No logic in tests
+- happy path, end to end, at the layer that owns it
+- validation and boundaries
+- empty, error, slow and partial states (mock only what cannot be seeded)
+- permissions: each role, another user's record, signed out
+- navigation: refresh, back, deep link to the state
+- double submit, concurrent edit, stale data
+- paging, sorting and filtering over more data than one page
 
-- **No branching.** If the test needs `if`, it is two tests, or the precondition belongs
-  in a `test.skip(condition, reason)` at the top.
-- **No `try/catch`** around actions or assertions. Let Playwright report the failure
-  with its trace.
-- **No computed expectations** (`expect(total).toBe(price * qty * 1.23)`). Use literal
-  expected values or a mapper shared with the input data.
-- **Loops only to generate tests**, from a typed `readonly` table, with the case in the
-  title. A loop inside one test hides which iteration failed; if one is unavoidable,
-  wrap each iteration in a named `test.step`.
+Prioritise by risk (how likely it breaks × what it costs when it does). Only the
+top-risk, user-critical paths go in the smoke / critical-path tier; keep that tier small
+enough that people run it on every change.
+
+## Assertions that can fail
+
+- **Assert the outcome, not the presence.** `toHaveText`, `toHaveValue`, `toHaveURL`,
+  `toHaveCount(n)` and `toMatchAriaSnapshot` prove content. `toBeVisible()` on a
+  container that always renders proves nothing.
+- **Anchor negative assertions.** `not.toBeVisible()`, `toHaveCount(0)` and
+  `not.toHaveText()` pass on a page that has not loaded yet. First assert something that
+  proves the view settled, then assert the absence:
+
+  ```ts
+  await expect(page.getByRole('row', { name: 'Order 1042' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Cancelled/ })).toHaveCount(0);
+  ```
+
+- **Exact over partial.** A substring or regex match on a generated value can match the
+  wrong record. Match the whole value, or the unique part you created.
+- **Narrow before asserting in shared data.** Search, filter or open by id before
+  asserting an item exists; never assume it is on page 1 of an unfiltered list.
+- **One expected result, one assertion.** When one test checks several independent
+  fields, use `expect.soft` so every mismatch is reported, then a hard assertion before
+  any step that depends on them.
+- **Literal expected values.** Write `'€24.60'`, not `price * qty * 1.23`. A shared
+  helper may *reshape* input data (format a date, pick a field); it may never *compute*
+  a business result the app also computes.
+
+## False greens: what to look for first
+
+These are the failure modes that recur, especially in agent-written tests. Check every
+new or changed test against them.
+
+| Failure mode | What it looks like | Check |
+| --- | --- | --- |
+| Overclaiming title | "should show the order's details" but only the card's visibility is asserted | Every noun in the title has an assertion |
+| Cannot fail | `toBeVisible()` on an always-rendered container; `toHaveCount(0)` before load | Break the behaviour and confirm red |
+| Oracle copied from app | Expected value computed the way the component computes it | Expected values trace to the requirement or the record |
+| Mocking the happy path | `route.fulfill` on the path under test, so the test asserts the mock | Mocks only for states that cannot be seeded |
+| Waiting on time | `waitForTimeout`, `networkidle`, hand-rolled polling loops | Web-first assertion, or `expect.poll` / `toPass` for non-DOM |
+| Quiet scope change | Looser assertion, renamed title or skipped case to reach green | Diff against the requirement; titles unchanged |
+| Environment assumption | Fixture asserted first on an unfiltered list; depends on dataset size | Narrow first, then assert |
+| Shared state | `page` created in `beforeAll`; `describe.serial`; one test reading another's record | Run the test alone and the file with `--workers=4` |
+| Layer duplication | UI test re-proving a validation rule owned by the API or unit tests | One owner per rule |
+| Fixing the symptom | Raised timeout, added retry, `force: true` | Root cause named; fix is a wait condition or a data change |
+
+## Isolation and determinism: Playwright gotchas
+
+- **Don't share a `page` between tests.** Playwright gives each test a fresh context.
+  A `page` created in `beforeAll` and reused carries cookies, storage and DOM state
+  between tests. If the steps are one journey, make them one test with `test.step`s.
+- **Avoid `test.describe.serial`.** It hides dependencies and turns one failure into a
+  cascade. Design for `fullyParallel: true`.
+- **Prefer fixtures to hooks.** Setup and cleanup live in a fixture (cleanup after
+  `use()`, and cleanup failure is logged, not thrown). Use `beforeEach` only for a step
+  every test in the file needs and the reader must see.
+- **Start waiting for a response before the action that triggers it**, and only when the
+  response is the behaviour:
+
+  ```ts
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/orders') && r.ok());
+  await page.getByRole('button', { name: 'Save' }).click();
+  await saved;
+  ```
+
+- **Install the clock before navigation.** `await page.clock.install({ time: ... })` (or
+  `setFixedTime`) before `page.goto`, then `fastForward` / `runFor` to move time. Set
+  `timezoneId` and `locale` in config so dates render the same everywhere.
+- **Pin what the test assumes.** Feature flags, configuration and locale are set by the
+  test or its project, not inherited from whatever the environment serves today.
+- **Random data is for uniqueness, not assertions.** Generate unique names so workers
+  and retries never collide; assert on the value you generated, never on a random pick.
+- **Stub third parties** (payment, maps, email, analytics) at the network layer; cover
+  the real integration with a contract test.
+- **Visual snapshots:** `toHaveScreenshot` already disables animations and hides the
+  caret. You still mask dynamic regions (`mask: [...]`), fix the viewport, and generate
+  baselines in the same pinned container CI uses.
+
+## Known bugs, holds and skips
+
+| Situation | Use |
+| --- | --- |
+| The app is wrong and a fix is tracked | `test.fail()` plus an `issue` annotation. It goes red when fixed, so someone restores it |
+| The test itself cannot run yet (missing fixture, env) | `test.fixme()` plus an `issue` annotation |
+| Not applicable to this browser, project or platform | `test.skip(condition, 'reason')` at the top of the test |
+| Legitimately slow (large export, long workflow) | `test.slow()`. Never for a flake |
+| Expected behaviour is undecided | Don't write the test. Record the open question with the scenario |
 
 ```ts
-for (const { label, value } of invalidPageSizes) {
-  test(`client should get a validation error when the page size is ${label}`, async ({ request }) => {
-    const response = await request.get(listUrl({ pageSize: value }));
-    await expectValidationProblem(response, 'pageSize');
-  });
-}
+test('refund shows the original payment method', {
+  annotation: { type: 'issue', description: 'https://tracker.example/PAY-412' },
+}, async ({ page }) => {
+  test.fail(); // PAY-412: shows "Card" for PayPal refunds
+  // ...assert the correct behaviour, unchanged
+});
 ```
 
-## Hermetic, isolated tests
+An unconditional `test.skip()` or `test.only()` never lands. The config sets
+`forbidOnly: !!process.env.CI`.
 
-- **Own your data.** Create it per test (factory + API) or read immutable seeded
-  fixtures. Never depend on data created by another test or a previous run.
-- **Unique names for anything you create** (`faker` + a unique suffix) so parallel
-  workers and retries never collide.
-- **Clean up in the fixture that created the data** (after `use()`), not in an
-  `afterEach` in the spec. Cleanup must not fail the test it serves; log and continue.
-- **Shared environments hold more than your fixtures.** Narrow the view (search,
-  filter, direct URL) before asserting a specific item exists; never assume it is on
-  page 1 of an unfiltered list.
-- **Avoid `test.describe.serial`.** Serial chains hide dependencies and turn one
-  failure into many. If steps really form one journey, make them one test with
-  `test.step`s.
-- **Do not test third parties.** Stub external payment, maps, email, and analytics at
-  the network layer; cover the integration with a contract test instead.
+Some agent workflows reserve all of these markers for people, and their hooks refuse them in
+an agent's edit (the agentic kit does). There, report the bug or blocker in your hand-off and
+leave the test as it is; a person or the workflow records the hold.
 
-## Fast, reliable setup
+## Procedure: prove the test can fail
 
-- **Authenticate once, reuse everywhere.** A setup project signs in and writes
-  `storageState`; tests start authenticated. Only the login spec drives the login UI.
-- **Arrange via API or seeding**, then verify through the UI. A test about cancelling
-  an order should not create the order by clicking through checkout.
-- **Prefer fixtures to hooks.** Fixtures are typed, lazy, composable, and torn down
-  automatically. Use `beforeEach` only for a step every test in the file shares and
-  that the reader must see (e.g. one `test.use` or a shared mock); never for setup
-  some tests don't need.
-- **Worker-scoped fixtures** for expensive, read-only resources (an API token, a
-  seeded tenant). **Test-scoped** for anything mutable.
-- **Pin feature flags and configuration** that the test assumes, instead of observing
-  whatever the environment currently serves.
+Run this for every new test, and for every test whose assertion you changed.
 
-## Determinism
+1. Run the test green once.
+2. Break the **behaviour**, not the test. Choose the first that applies:
+   - App code in this repository: change the implementation (return the wrong value,
+     remove the handler) in your working tree.
+   - App elsewhere: corrupt the one field the test is about, in a temporary local edit:
+     ```ts
+     await page.route('**/api/orders/*', async (route) => {
+       const response = await route.fetch();
+       const body = await response.json();
+       await route.fulfill({ response, json: { ...body, total: body.total + 1 } });
+     });
+     ```
+   - Last resort: change the expected literal. This proves only that the assertion
+     runs, not that it targets the right element. Say so when you report.
+3. Run again. It must fail **on the assertion for that behaviour**, not on a setup
+   timeout or a different step. A failure elsewhere means the test cannot prove its title.
+4. Revert the break and confirm the working tree (for example `git diff`) shows no
+   temporary code.
+5. Report the command and the failing assertion line.
 
-- **No sleeps.** Never `waitForTimeout`. Wait on a user-visible condition with
-  web-first assertions; wait on network only when the response is the behaviour
-  (`page.waitForResponse`).
-- **Control time.** Use `page.clock` for time-dependent UI, and set `timezoneId` and
-  `locale` in config so dates render the same on every machine.
-- **Control randomness.** Unique generated data is fine; assertions must not depend on
-  random values except to prove absence ("matches nothing").
-- **Mock only hard-to-reproduce states** (empty, error, slow, pagination edge), and
-  validate mock bodies against the real response schema so mocks cannot drift.
-- **Stable visual snapshots.** Mask dynamic regions, disable animations, fix the
-  viewport, and keep baselines per platform.
+## Procedure: prove the test is stable
 
-## Parallelism and speed
+Use the repository's test script if it wraps Playwright (its package scripts or docs name
+it), passing these flags through, and its package runner (`npx`, `pnpm exec`,
+`yarn`, `bunx`) in place of `npx`. `-g` is a regular expression: escape `( ) ? . $ [ ]` in titles.
 
-- Enable `fullyParallel` and design every test for it from day one.
-- Keep individual tests short (seconds, not minutes). A long test is usually several
-  behaviours or UI-driven setup.
-- Shard in CI; keep worker count sized to what the system under test can serve, not to
-  the CI machine's cores.
-- Run the cheapest layer that proves the behaviour: unit < API < UI. A UI spec should
-  not re-verify every validation rule the API spec already covers. When this
-  repository is the top tier only, the cheaper test is a recommendation for the
-  other repository.
-- Budget suite time (e.g. a CI SLA) and spend cross-browser and cross-device runs on a
-  smoke subset rather than the full suite.
+```bash
+# isolated, retries off so a flake cannot hide
+npx playwright test path/to/file.spec.ts -g "exact title" --repeat-each=20 --retries=0 --workers=1
+# under parallel load, to expose shared state
+npx playwright test path/to/file.spec.ts --repeat-each=5 --retries=0 --workers=4 --fully-parallel
+```
 
-## Tags and test tiers
+Report both commands and their summary lines. "It passed" without the output is not
+evidence. If any run fails, it is flaky: read `references/flaky-tests.md`.
 
-- Use the suite's own tag scheme for feature, layer and tier. Whatever the names, keep
-  the critical-path tier (often called smoke) small: a slow critical tier stops being run.
-- Select by tag with `--grep` / project `grep`; never by editing specs or using
-  `test.only`.
-- `test.only` and unconditional `test.skip` are blocked by lint and CI
-  (`forbidOnly: !!process.env.CI`).
+## If you wrote the test
 
-## Flaky tests
+- Watch it fail first (procedure above). Don't special-case the test or the app to pass.
+- Show the failing run, the passing run and the `--repeat-each` output in your report.
+- Don't approve your own test. A reviewer with a fresh context, another agent or a human,
+  reads the diff against the requirement. Self-review in the same context shares your
+  blind spots.
+- When a hook or lint blocks an edit, fix the cause. Don't route around the rule.
 
-Large engineering organisations treat flakiness as a first-class defect, because a
-suite people don't trust gets ignored.
+## Where the rest lives
 
-- **Retries are a signal, not a fix.** Allow a small number of retries in CI and report
-  "flaky" (passed on retry) as a distinct, tracked outcome.
-- **Quarantine, don't ignore.** Tag a known-flaky test as the suite defines, exclude it
-  from gating runs, open a ticket with an owner, and fix or delete it within a fixed
-  window. Keep the quarantine list short and visible.
-- **Fix the cause, not the timeout.** Raising a timeout or adding a retry around one
-  step hides races. Find the missing wait condition or shared state.
-- **Measure before and after.** Reproduce under `--repeat-each` on one worker and on
-  several; compare a passing and a failing trace; call it fixed only when the same
-  run that failed now passes every time. "It passed once after the change" is not
-  evidence.
-- **Delete low-value tests.** A test that duplicates coverage at a cheaper layer, or
-  that nobody can explain, costs more than it protects.
+Load these only when the task needs them. If a skill is not installed in this repository,
+follow the repository's own docs.
 
-## Failure diagnostics
+- Written scenarios/specs (titles, oracles, drift checks): `references/written-scenarios.md`
+- A test passed on retry or fails only sometimes: `references/flaky-tests.md`
+- Trace, screenshots, step titles, attachments: `references/diagnostics.md`
+- Factories, seeded vs created data, cleanup: `test-data`
+- When a mock is allowed and how to write it: `network-mocking`
+- Sign-in, storage state, roles: `playwright-authentication`
+- Retries, shards, workers, quarantine in CI: `ci-playwright`
+- Types, locators, fixtures, matcher list: `playwright-typescript-standards`
+- Would the tests notice corrupted data? `mutation-audit`
 
-A failing test should be debuggable from the CI report alone.
+## Review checklist
 
-- Config: `trace: 'on-first-retry'` (or `retain-on-failure`), `screenshot: 'only-on-failure'`,
-  `video: 'retain-on-failure'` where affordable.
-- `test.step` titles become the report outline; write them for the person reading a
-  failure at 2 a.m.
-- Add assertion messages where the subject isn't obvious:
-  `await expect(rows, 'cancelled orders').toHaveCount(0)`.
-- Attach useful context with `testInfo.attach` (generated data, request ids, seeds), not
-  `console.log`.
-- Propagate a correlation id (`traceparent` / request id header) so a failing test maps
-  to backend logs.
-- Keep the failure artefacts an agent can read without a browser: the aria snapshot
-  Playwright writes on failure (`error-context.md`), the trace, the request log. A
-  investigator that can reproduce from those alone can run in CI.
-
-## Ownership and maintenance
-
-- Every spec folder has an owner (CODEOWNERS); flaky or failing tests route to them.
-- Specs change in the same pull request as the behaviour they cover.
-- Keep spec files focused: one feature (or one cohesive area) per file; split a file
-  when it passes a few hundred lines or mixes unrelated behaviours.
-- When a behaviour is removed, delete its tests in the same change.
-- Treat test code with production standards: reviewed, linted, type-checked, and
-  refactored.
-
-## Agent-authored tests
-
-Coding agents write most new tests in a modern suite. The practices below are how
-teams that run agents at scale keep that output trustworthy; they apply equally to a
-human in a hurry.
-
-**Give the agent a way to verify, then make it use it.**
-
-- Write the test first and watch it fail (missing behaviour, a mutant, or a
-  deliberately broken assertion), then make it pass. Tell the agent explicitly that
-  the test must fail first and that it may not special-case the test to pass.
-- Require proof of stability in the report: the exact command and the
-  `--repeat-each` output, not "it passes".
-- Separate writing from judging. The agent that wrote the test does not approve it;
-  a reviewer with a fresh context (a different agent, or a human) reads the diff
-  against the spec. Self-review in the same context inherits the same blind spots.
-- Hooks over prompts. A pre-tool hook that denies `.skip(`, `.only(`,
-  `waitForTimeout(` or edits to generated files holds under pressure; an instruction
-  in a prompt does not. Lint on every edit, and feed the errors back.
-- Keep instruction files short and single-sourced (one `AGENTS.md`, skills for the
-  detail). Agents follow a 150-line file better than a 1500-line one, and two files
-  that disagree are followed at random.
-
-**What to look for when reviewing agent output** (the failure modes that recur):
-
-| Failure mode               | What it looks like                                                                             | Check                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| Overclaiming title         | "visitor should see the product's details" but the assertion only checks the card is visible   | Every noun in the title has an assertion                         |
-| Cannot fail                | `expect(list).toBeVisible()` on a container that always renders; `toHaveCount` after no action | Break the behaviour (or run a mutant) and confirm the test fails |
-| Oracle copied from the app | Expected value computed the same way the component computes it                                 | Expected values trace to the spec or the seeded record           |
-| Mocking the happy path     | `route.fulfill` so the assertion is about the mock, not the product                            | Mocks only for states that cannot be seeded                      |
-| Waiting on time            | `waitForTimeout`, `networkidle`, manual polling                                                | Web-first assertions on a user-visible condition                 |
-| Quiet scope change         | A looser assertion, a changed title, or a skipped case to get to green                         | Diff the spec block against the test; titles identical           |
-| Environment assumption     | Asserts a fixture is first on an unfiltered page; depends on the dataset's size                | Narrow first (search, filter, id), then assert                   |
-| Layer duplication          | A UI test re-proving a validation rule the API spec owns                                       | One owner per rule, recorded in the spec                         |
-| Fixing the symptom         | Raised timeout, added retry, `force: true`                                                     | Root cause named; the fix is a wait condition or data change     |
-
-**Measure the suite, not just the run.** A green run says the tests passed; it does
-not say they would notice a regression. Periodically corrupt real responses one field
-at a time (a mutation audit) and triage every survivor into a gap, an equivalent, or
-a rule owned elsewhere. The "tests that do not prove their title" list from such an
-audit is the most valuable review input there is.
-
-## Spec review checklist
-
-- [ ] The title is in the living spec, character for character, with its requirement id and oracle.
-- [ ] Someone saw the test fail: against missing behaviour, a mutant, or a broken assertion.
-- [ ] Expected values trace to the spec or the seeded record, not to the app's own calculation.
-- [ ] Reading the test alone explains what it proves.
-- [ ] No `if` / `try` / computed expectations in test bodies; loops only generate tests.
-- [ ] Each test owns or selects its data, runs alone and in parallel, and cleans up via
-      fixtures.
-- [ ] Setup uses API, seeding, or storage state; the UI is driven only for the behaviour.
-- [ ] No `waitForTimeout`, no fixed sleeps; time, timezone, and flags are controlled.
-- [ ] Mocks exist only for hard-to-reproduce states and are schema-validated.
-- [ ] Tags place the test in the right tier; no `test.only` / unconditional `test.skip`.
-- [ ] Failure output (step titles, messages, attachments) identifies the broken behaviour.
-- [ ] The behaviour isn't already covered at a cheaper layer. A suite that owns only the top tier recommends that layer for the other repository.
-- [ ] If an agent wrote it: the report shows the failing-then-passing run and the
-      `--repeat-each` output, and a different context reviewed the diff.
+- [ ] The title names one behaviour, and every noun in it has an assertion.
+- [ ] Someone saw it fail on the behaviour's assertion; the break is reverted.
+- [ ] Expected values are literals traced to the requirement or the record, not to the app's calculation.
+- [ ] Negative assertions are anchored after proof that the view settled.
+- [ ] No `if` / `try` / computed expectations in the body; loops only generate tests.
+- [ ] Data is owned or narrowed; the test passes alone and under `--workers=4`.
+- [ ] No shared `page`, no `describe.serial`, no `beforeAll` mutable state.
+- [ ] Setup goes through API, seed or storage state; the UI is driven only for the behaviour.
+- [ ] No `waitForTimeout` or `networkidle`; clock, timezone, locale and flags are pinned.
+- [ ] Mocks only for states that cannot be seeded, on paths other than the one under test.
+- [ ] Known bugs use `test.fail()` with an issue link; no weakened assertion, no unconditional skip.
+- [ ] The rule isn't already owned by a cheaper layer.
+- [ ] `--repeat-each` output with `--retries=0` is in the report.

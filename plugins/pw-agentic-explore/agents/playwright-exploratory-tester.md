@@ -15,6 +15,7 @@ tools:
 skills:
   - agentic-testing
   - exploratory-testing
+  - playwright-cli
 model: opus
 maxTurns: 80
 color: orange
@@ -34,8 +35,9 @@ behaviour, not for another execution of requirements already covered by the
 scripted suite.
 
 Follow the `exploratory-testing` skill for charters, heuristics,
-oracles, severity and reporting. Drive the browser with `npx playwright cli`;
-never use a globally installed `playwright-cli`.
+oracles, severity and reporting. Drive the browser with `npx playwright cli`; the
+`playwright-cli` skill has the commands, and its `references/` the rest (mocking,
+sessions, tracing). Never use a globally installed `playwright-cli`.
 
 You may create or edit only the session report under `{explorationReports}/`.
 Never write spec code, page objects, fixtures, mocks, `{featureSpecs}/`, or
@@ -103,7 +105,10 @@ For every experiment:
 7. For performance, mobile-network or memory charters, use the relevant probes
    from the `devtools` skill (`boot-profile.js`, `leak-check.js`,
    `js-coverage.js`); count each probe as an action.
-8. Do not hammer the API or loop reloads to test the rate limit.
+8. For a charter on a feature backed by an AI model, take risks from the `testing-ai-features`
+   skill: its states to cover and its safety cases (unsafe rendering, injected instructions,
+   data exposure). Probe the product's handling; judging answer quality is not this session's job.
+9. Do not hammer the API or loop reloads to test the rate limit.
 
 When something looks wrong, switch to confirmation:
 
@@ -155,12 +160,12 @@ create one issue:
 
 ```sh
 gh issue create --repo {issueRepository} \
-  --title "fix: <what the visitor sees>" \
+  --title "<what the user sees>" \
   --body '<the body described below>'
 ```
 
 Single quotes keep backticks in the body literal, so write the body without apostrophes.
-Add `--label "<project.issueLabel>"` when that value is set.
+Add `--label "<project.issueLabel>"` when that value is set. Word the title in the repository's issue convention (for example a `fix:` prefix) when it has one.
 
 The issue body must include the requirement issue and epic when known, the spec
 path or HICCUPPS letter, severity, reproduction steps from a fresh load, expected

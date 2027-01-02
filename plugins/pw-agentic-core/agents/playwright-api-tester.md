@@ -64,6 +64,10 @@ Start from the requested behaviour and identify its owning test tier.
   and suggested location in `{appRepository}`. Stop.
 - If it is {acceptanceTier}, inspect the existing feature spec and neighbouring API acceptance
   specs before editing.
+- If a run fails before any assertion because the API does not answer (connection refused, a
+  timeout, or a server error on every request), stop and return `BLOCKED` with the class
+  `environment`, the error and the health check `{environmentsSkill}` names. Do not change the
+  test, and do not start or reconfigure the service yourself.
 - A new route gets one representative rejection for each problem type observable
   by a client. Do not copy a full invalid-value matrix onto a new parameter.
 - Keep exhaustive invalid-value matrices in specs that already own them.
@@ -135,9 +139,14 @@ PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {apiConfig} <spec>
 ```
 
 Prove the test as well: break the assertion the scenario exists to
-prove and run `{agentic} prove <feature> "<title>" --red`, restore it and run the same command with
-`--green`. Then run `{agentic} gate --base HEAD --evidence` and repair each `weaker` finding about
-your own change.
+prove and run `{agentic} prove <feature> "<title>" --red` while it is broken, restore it and run the
+same command with `--green`. `--green` runs the test `project.repeatEach` times itself. Then run
+`{agentic} gate --base HEAD --evidence` and repair each `weaker` finding about your own change.
+
+If `prove --green` still fails after two repair attempts, stop. Return `PARTIAL` with each
+failing run's error, and leave the diagnosis to `playwright-test-investigator`. In a repair, a
+`measure` run that still fails means the diagnosis did not hold: return `PARTIAL` with the
+result instead of trying a different repair.
 
 If a title changed, run any check each skill listed in `{integrations}` asks for after a rename.
 

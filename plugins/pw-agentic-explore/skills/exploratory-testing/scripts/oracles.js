@@ -1,12 +1,21 @@
 // Automatic oracles for an exploratory session. Run after every state worth judging:
 //
-//   npx playwright cli -s=<session> --raw run-code --filename=<skills dir>/exploratory-testing/scripts/oracles.js
+//   npx playwright cli -s=<session> --raw run-code --filename=<this skill's dir>/scripts/oracles.js
 //
 // A single function expression, as `run-code` requires (no imports, no trailing semicolon).
-// Returns one object; every array is a list of suspicions and `[]` means that oracle passed. The
-// CLI resolves `node_modules/axe-core/axe.min.js` from the repo root it was started in.
+// Returns one object; every array is a list of suspicions and `[]` means that oracle passed.
+// `unchecked` lists the oracles that could not run, so an empty array there is not a pass.
+// The CLI resolves `node_modules/axe-core/axe.min.js` from the repo root it was started in.
 // Console errors are not here: read them with `npx playwright cli -s=<session> console error`.
+//
+// Optional overrides, as JSON under the `pw-oracles` sessionStorage key (survives reloads):
+//   api    regex for the data requests to judge (default: fetch/XHR on the page's own origin)
+//   total  CSS for the element stating a list's total count  } the list check runs only
+//   item   CSS for one list item                             } when `total` and `item`
+//   empty  CSS for the empty state                           } are set
 async page => {
+  const unchecked = [];
+
   let axe;
   try {
     if (!(await page.evaluate(() => 'axe' in window))) {
@@ -24,10 +33,19 @@ async page => {
       }));
     });
   } catch (error) {
-    axe = [{ id: 'axe-unavailable', error: String(error) }];
+    axe = [];
+    unchecked.push(`accessibility: axe-core unavailable (${String(error).slice(0, 80)})`);
   }
 
   const dom = await page.evaluate(() => {
+    const notes = [];
+    let overrides = {};
+    try {
+      overrides = JSON.parse(sessionStorage.getItem('pw-oracles') ?? '{}');
+    } catch {
+      notes.push('pw-oracles override is not valid JSON; defaults used');
+    }
+
     const describe = el => {
       const testId = el.closest('[data-testid]')?.getAttribute('data-testid');
       const text = (el.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40);
@@ -69,32 +87,67 @@ async page => {
     const ids = [...document.querySelectorAll('[id]')].map(el => el.id);
     const duplicateIds = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))].slice(0, 5);
 
-    // Network since the last full load (SPA navigation keeps accumulating entries).
-    const api = performance
-      .getEntriesByType('resource')
-      .filter(e => (e.initiatorType === 'xmlhttprequest' || e.initiatorType === 'fetch') && /\/api\//.test(e.name));
-    const failedApiCalls = api
-      .filter(e => e.responseStatus === 0 || e.responseStatus >= 400)
-      .map(e => `${e.responseStatus} ${e.name}`);
+    // Network since the last full load (SPA navigation keeps accumulating entries). The
+    // browser keeps 250 entries by default; raise it so a long session keeps recording.
+    if (!window.__pwOraclesBuffer) {
+      performance.setResourceTimingBufferSize(5000);
+      window.__pwOraclesBuffer = true;
+    }
+    const resources = performance.getEntriesByType('resource');
+    if (resources.length >= 5000) notes.push('resource timing buffer is full; later calls are not recorded');
+    let apiPattern = null;
+    try {
+      apiPattern = overrides.api ? new RegExp(overrides.api) : null;
+    } catch {
+      notes.push(`pw-oracles api is not a valid regex: ${overrides.api}`);
+    }
+    const sameOrigin = name => {
+      try {
+        return new URL(name).origin === location.origin;
+      } catch {
+        return false;
+      }
+    };
+    const api = resources.filter(
+      e =>
+        (e.initiatorType === 'xmlhttprequest' || e.initiatorType === 'fetch') &&
+        (apiPattern ? apiPattern.test(e.name) : sameOrigin(e.name)),
+    );
+    const hasStatus = api.length === 0 || typeof api[0].responseStatus === 'number';
+    if (!hasStatus) notes.push('failedApiCalls: this browser does not report response status (Chromium does)');
+    // A cross-origin response without Timing-Allow-Origin also reports status 0.
+    const failedApiCalls = hasStatus
+      ? api
+          .filter(e => e.responseStatus === 0 || e.responseStatus >= 400)
+          .map(e => `${e.responseStatus}${e.responseStatus === 0 && !sameOrigin(e.name) ? ' (cross-origin: may be hidden, not failed)' : ''} ${e.name}`)
+      : [];
     const slowApiCalls = api.filter(e => e.duration > 2000).map(e => `${Math.round(e.duration)}ms ${e.name}`);
     const counts = api.reduce((acc, e) => acc.set(e.name, (acc.get(e.name) ?? 0) + 1), new Map());
     const repeatedApiCalls = [...counts].filter(([, n]) => n > 1).map(([url, n]) => `${n}x ${url}`);
 
-    // List pages: the stated total, the cards and the empty state must agree.
+    // Lists, when configured: the stated total, the items and the empty state must agree.
     const listInvariant = [];
-    const totalEl = document.querySelector('[data-testid$="-page-header-total"]');
-    if (totalEl) {
-      const stated = Number((totalEl.textContent ?? '').match(/\d+/)?.[0] ?? NaN);
-      const cards = document.querySelectorAll('[data-testid$="-list-item"]').length;
-      const empty = [...document.querySelectorAll('[data-testid="no-data-state"]')].some(visible);
-      if (cards > stated) listInvariant.push(`${cards} cards shown but total says ${stated}`);
-      if (empty && cards > 0) listInvariant.push(`empty state visible alongside ${cards} cards`);
-      if (stated === 0 && !empty) listInvariant.push('total is 0 but no empty state');
-      if (stated > 0 && cards === 0) listInvariant.push(`total says ${stated} but no cards (still loading?)`);
-      if (stated > cards && cards > 0) listInvariant.push(`note: ${stated} total, ${cards} shown; check paging`);
+    let list = null;
+    if (overrides.total && overrides.item) {
+      list = { total: overrides.total, item: overrides.item, empty: overrides.empty ?? null };
+      const totalEl = document.querySelector(overrides.total);
+      if (totalEl) {
+        const stated = Number((totalEl.textContent ?? '').match(/\d+/)?.[0] ?? NaN);
+        const items = document.querySelectorAll(overrides.item).length;
+        const empty = overrides.empty ? [...document.querySelectorAll(overrides.empty)].some(visible) : false;
+        if (items > stated) listInvariant.push(`${items} items shown but total says ${stated}`);
+        if (empty && items > 0) listInvariant.push(`empty state visible alongside ${items} items`);
+        if (overrides.empty && stated === 0 && !empty) listInvariant.push('total is 0 but no empty state');
+        if (stated > 0 && items === 0) listInvariant.push(`total says ${stated} but no items (still loading?)`);
+        if (stated > items && items > 0) listInvariant.push(`note: ${stated} total, ${items} shown; check paging`);
+      }
+    } else {
+      notes.push('listInvariant: not configured (set total and item in pw-oracles)');
     }
 
     return {
+      detected: { api: apiPattern ? overrides.api : `same origin (${location.origin})`, apiCalls: api.length, list },
+      notes,
       overflow,
       leaks,
       brokenImages,
@@ -107,5 +160,6 @@ async page => {
     };
   });
 
-  return { url: page.url(), viewport: page.viewportSize(), axe, ...dom };
+  const { notes, ...rest } = dom;
+  return { url: page.url(), viewport: page.viewportSize(), unchecked: [...unchecked, ...notes], axe, ...rest };
 }

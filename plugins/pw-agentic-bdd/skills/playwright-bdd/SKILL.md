@@ -1,6 +1,13 @@
 ---
 name: playwright-bdd
-description: Declarative, user-perspective wording for Playwright acceptance scenarios. Use when writing or reviewing test titles, test.step titles, or .feature files. Name it in agentic.config.json as practices.scenarioStyle to make the kit's agents use it. Do not use for TypeScript style or spec-file structure (playwright-typescript-standards) or for test-design principles (test-design).
+description: >-
+  BDD for Playwright: declarative, user-perspective wording for acceptance scenarios (test
+  titles, Given/When/Then test.step titles, Gherkin .feature files), example mapping from a
+  requirement, and running feature files with the playwright-bdd package (defineBddConfig,
+  bddgen, createBdd). Use when writing or reviewing scenario wording, Cucumber-style steps or
+  feature files. Name it in agentic.config.json as practices.scenarioStyle to make the kit's
+  agents use it. Not for TypeScript style (playwright-typescript-standards) or test-design
+  principles (test-design).
 metadata:
   author: ianoflynnautomation
 ---
@@ -19,11 +26,14 @@ Reference: <https://cucumber.io/docs/bdd/better-gherkin>
    for a product"), not mechanics ("the visitor clicks the search box and types…").
 2. **No implementation detail** in titles or steps: no selectors, test ids, CSS, URLs,
    HTTP verbs, status codes, JSON, DTO/field names, button colours, or element types.
-3. **Users are the actor.** Name a role (`visitor`, `customer`, `admin`, `client` for
-   API consumers) and write from their point of view.
+3. **Users are the actor.** Name a role from the product's glossary (for example
+   `visitor`, `customer`, `admin`, and `client` for an API consumer), always in the third
+   person, and write from their point of view. In the agentic kit, list them in
+   `specCheck.actors`, so the spec check can tell an action from an observation.
 4. **One behaviour per scenario.** If the title needs "and", it is probably two tests.
-5. **Given = context, When = action, Then = observable outcome.** Assertions live only
-   in Then steps.
+5. **Given = context, When = action, Then = observable outcome.** Assertions of the
+   outcome live only in Then steps. A Given or When may wait for the page to be ready
+   (the list has loaded); that wait is not the behaviour under test.
 6. **Steps read as a story to a non-developer.** A product owner should be able to
    approve the scenario without seeing the code.
 7. **The steps and the code must agree.** A step titled "Then only that product is listed"
@@ -57,7 +67,9 @@ rebuilt in a different framework, it is declarative enough.**
 
 ## Test titles
 
-Pattern: `<actor> should <observable outcome> [when <context>]`
+Pattern for a **test title**: `<actor> should <observable outcome> [when <context>]`.
+A Gherkin **`Scenario:` name** states the same rule in the present tense instead
+("Visitor finds a product by part of its name"). Use one form per kind, everywhere.
 
 | Avoid                                   | Prefer                                                                                        |
 | --------------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -67,10 +79,12 @@ Pattern: `<actor> should <observable outcome> [when <context>]`
 | `clicking reset button clears dropdown` | `visitor should see products from other categories again after resetting the category filter` |
 | `verify data-testid=card-link href`     | `visitor should see website and map links pointing to the right destinations`                 |
 
-- Present tense, outcome-focused, domain vocabulary.
+- Outcome-focused, in domain vocabulary; steps in the present tense.
 - The context clause (`when …`) names the business condition, not the mechanism.
 - API tests use the same pattern with the API consumer as actor
-  (`client should receive a validation problem when the page size is too large`).
+  (`client should receive a validation problem when the page size is too large`). The
+  wording names the outcome in domain terms; the step body still asserts the status and
+  body, because for an API consumer they are the observable contract.
 
 ## Mapping Gherkin to Playwright
 
@@ -128,9 +142,9 @@ Feature: Find a product
     Then "<product>" is listed
 
     Examples:
-      | term       | product                   |
+      | term        | product                  |
       | Trailblazer | Trailblazer Hiking Boots |
-      | Summit     | Summit Rain Jacket      |
+      | Summit      | Summit Rain Jacket       |
 ```
 
 - The `Feature` description states the user goal (the "why"), not the page structure.
@@ -138,6 +152,49 @@ Feature: Find a product
   Business logic and selectors never live in step definitions.
 - Keep step phrases reusable but not generic — `the visitor filters by {string}` is
   good; `I click {string}` is an imperative trap.
+- Group the scenarios of one business rule under `Rule:`. Use a data table for structured
+  input ("Given these products exist:") and a doc string for a block of text, both in
+  business terms.
+- Keep `Background` to context every scenario shares and a reader can skip. Context that
+  explains the scenario belongs in its own Given.
+- Tags (`@smoke`, `@critical`) become Playwright tags: follow the suite's tag scheme
+  (the `suite-maintenance` skill, if installed).
+
+### Running `.feature` files with the `playwright-bdd` package
+
+The package of the same name generates Playwright tests from feature files, so the suite
+keeps Playwright's runner, fixtures, traces and reports:
+
+```ts
+// playwright.config.ts
+import { defineConfig } from '@playwright/test';
+import { defineBddConfig } from 'playwright-bdd';
+
+const testDir = defineBddConfig({ features: 'features/**/*.feature', steps: 'features/steps/**/*.ts' });
+export default defineConfig({ testDir });
+```
+
+```ts
+// features/steps/products.steps.ts
+import { createBdd } from 'playwright-bdd';
+import { test } from '../../tests/fixtures'; // the suite's test, with its page objects
+
+const { Given, When, Then } = createBdd(test);
+
+When('the visitor filters by {string}', async ({ productsPage }, category: string) => {
+  await productsPage.filterBy(category);
+});
+Then('only products in {word} are listed', async ({ productsPage }, category: string) => {
+  await productsPage.expectOnlyCategory(category);
+});
+```
+
+- Run `npx bddgen` before `npx playwright test`, locally and in CI. The generated tests go
+  to a folder (`.features-gen` by default) that stays out of version control.
+- Each step becomes a `test.step` titled with its keyword, so reports read like the
+  feature file.
+- Check the package's documentation for the installed version: its API has changed
+  between major versions.
 
 ## Given / When / Then in detail
 
@@ -178,6 +235,20 @@ usually means the scenario should be split.
 - Prefer realistic, meaningful example data in scenarios ("Footwear", "Trailblazer Hiking
   Boots") over `foo`, `test1`, `abc`.
 
+## From a requirement to scenarios: example mapping
+
+Before wording anything, work out the examples, ideally with the product owner and a
+developer:
+
+1. **Rules**: each business rule in the requirement, one per card.
+2. **Examples**: for each rule, the concrete cases that show it, including the edge and
+   failure cases ("no product matches", "the service is down").
+3. **Questions**: anything nobody can answer yet. A question is not a scenario: it goes to
+   the product owner.
+
+Each example becomes one scenario. A rule with no example isn't understood yet; a rule with
+too many examples is probably several rules.
+
 ## Scope and granularity
 
 - **One rule per scenario.** Search-by-full-name and search-by-partial-name are two
@@ -191,6 +262,30 @@ usually means the scenario should be split.
   the smoke tier.
 - **Edge and failure states are behaviours too**: empty results, no data, server
   error, network failure, retry recovery. Each deserves a named scenario.
+
+## Procedure: write the scenarios for a requirement
+
+1. Map it: rules, examples, questions.
+2. Send the questions to the product owner; don't guess the answers into scenarios.
+3. For each example, write the title in the `should` form and 3–6 steps in Given / When /
+   Then, in the glossary's words.
+4. Check each step would survive a rebuild of the UI.
+5. Run the review checklist below.
+
+## Gotchas
+
+- **Stale generated tests**: with `.feature` files, a run without `npx bddgen` executes the
+  last generated tests, or none.
+- **Ambiguous step definitions**: two patterns matching one step fail the generation.
+  Make phrases specific to their domain.
+- **Generic step libraries** (`I click {string}`, `I see {string}`) turn every scenario
+  imperative. Delete them.
+- **Outlines of technical data**: dozens of rows of ids and codes belong in a data-driven
+  test, not in a scenario a product owner reads.
+- **"I" and third-person roles mixed** in one suite. Pick the role form.
+- **Step text drifting from its code**: rename the step when the assertion changes. In the
+  agentic kit, `specCheck.stepAgreement: strict` fails when the spec's steps and the
+  `test.step` titles disagree.
 
 ## Review checklist
 

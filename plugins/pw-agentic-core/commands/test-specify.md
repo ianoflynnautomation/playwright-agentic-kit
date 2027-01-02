@@ -9,7 +9,7 @@ context: fork
 
 # Specify acceptance criteria
 
-Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
+Load the `agentic-testing` and `agentic-orchestration` skills first: the first holds the shared policy, the meaning and default of each `{placeholder}` and the hand-off contract; the second holds the rules for coordinating specialists (routing, approvals, holds, the ledger, preflight). Then read `agentic.config.json` at the repository root.
 
 The phased flow is `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. Each step reads its input from files, writes one artifact, and stops so a person can review it. `/cover-spec` is the same work in one session.
 

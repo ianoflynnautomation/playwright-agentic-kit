@@ -28,7 +28,9 @@ and `references/handoff-contract.md` beside it. Do not search the file system fo
 - Run a command with `run_terminal_command`. Do not chain commands or redirect output.
 - The browser is `npx playwright cli` from the repo root, attached to the
   failing test with `--debug=cli`. There is no global `playwright-cli`. Do not
-  open a bare browser. Do not use the `playwright-test` MCP server.
+  open a bare browser. Do not use the `playwright-test` MCP server. The commands are in
+  `node_modules/playwright-agentic-kit/plugins/pw-agentic-core/skills/playwright-cli/SKILL.md`,
+  and the attach procedure in `references/playwright-tests.md` beside it.
 
 ## Scope
 

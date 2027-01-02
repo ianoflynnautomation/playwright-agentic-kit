@@ -1,6 +1,6 @@
 # Spec templates
 
-Copy a template, fill it, and delete the HTML comments. The agents read these files as they are, from `{specTemplates}` in the repository that uses the kit. There is one filled block below. Do not copy a living feature spec as the pattern. Several of them predate this shape.
+Copy a template, fill it, and delete the HTML comments. The agents read these files as they are, from `{specTemplates}` in the repository that uses the kit. There is one filled block below. Copy the template, not an existing spec: older specs may predate this shape.
 
 | Template                                   | Produces                                | Written by                        |
 | ------------------------------------------ | --------------------------------------- | --------------------------------- |
@@ -15,7 +15,7 @@ A feature spec is the visitor-observable behaviour and the index of the tests th
 - The title, without the id, is the Playwright `test()` title. That links the two.
 - A `####` block under `## Planned` with no test is work not yet done. Keep the block after the test exists. The investigator and the reviewer read it.
 - A line under `## Scenarios` (`- UI-14 · title · #142`) is an optional index entry. List a title only when its test exists.
-- `Covers:` is the requirement issue (`#142` in your requirements tracker), or `none` with the reason. The epic (`&<n>`) stays on the **Requirements** line. Never cite an epic, and never invent an id.
+- `Covers:` is the requirement id, in the form `specCheck.requirementId` sets (by default an issue number such as `#142`), or `none` with the reason. A parent epic or feature, in your tracker's own syntax, stays on the **Requirements** line. Never cite an epic, and never invent an id.
 - `Oracle:` says where the expected value comes from, independently of the app. The seeded record, a rule in the app spec, or a fixed mock body. A calculation shared with the app is not an oracle. For example, if the app multiplies a per-day price by the number of days and still labels it per day, a mapper that does the same multiplication passes too.
 - `Steps:` are the actions. `Expected results:` are the observations, one per bullet. Word them as the repository's scenario-style skill (`practices.scenarioStyle`) says; the examples here use Given/When/Then. With `specCheck.stepAgreement` `strict`, each line is one `test.step`. Three to six steps.
 - `Why:` is one sentence of visitor risk.
@@ -64,7 +64,7 @@ That is the life of one block. The full loop (plan, approve, implement, review) 
 `{specCheck}` (run it in pre-commit and CI) fails when:
 
 - a `test()` title is in no spec, a title under `## Scenarios` has no test, a test file (`specCheck.testFile`) has no spec, or `// spec:` names the wrong file
-- a `####` block has no `Covers:` or `Oracle:`, or `Covers:` is not an issue id (`#142`) or `none`
+- a `####` block has no `Covers:` or `Oracle:`, or `Covers:` is not a requirement id (`specCheck.requirementId`) or `none`
 - an expected result is a visitor action (`goes`, `searches`, `filters`, `chooses`, and the same class of verb)
 - a block and a test both exist and their step titles differ
 - a scenario has no id, two scenarios share one, or a scenario has one id in the list and another on its block

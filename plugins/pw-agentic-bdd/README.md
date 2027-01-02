@@ -2,7 +2,8 @@
 
 A scenario-style pack for [`pw-agentic-core`](../pw-agentic-core/README.md). It adds the
 [`playwright-bdd`](skills/playwright-bdd/SKILL.md) skill: declarative, user-perspective
-titles and Given/When/Then steps.
+titles and Given/When/Then steps, example mapping from a requirement, and running `.feature`
+files with the `playwright-bdd` package.
 
 The core plugin prescribes no scenario style. Its planner, generator, API tester and
 reviewer word scenarios as the skill named in `practices.scenarioStyle` says, or use the

@@ -1,0 +1,4 @@
+schema_version: '1.1'
+name: skill-trigger-browser-interactions
+context:
+  scaffold_script: scaffold.sh

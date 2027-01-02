@@ -1,7 +1,7 @@
 ---
 description: >
   Measure whether one feature's UI acceptance tests catch wrong data. Use when
-  asked to audit a feature, run a mutation audit, or see which visitor-visible
+  asked to audit a feature, run a mutation audit, or see which user-visible
   values no test asserts. Do not use to plan scenarios (/cover-spec), implement
   them (/resume-spec), classify a failure (/triage).
 argument-hint: <feature-slug>
@@ -11,7 +11,7 @@ context: fork
 
 # Mutation audit
 
-Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
+Load the `agentic-testing` and `agentic-orchestration` skills first: the first holds the shared policy, the meaning and default of each `{placeholder}` and the hand-off contract; the second holds the rules for coordinating specialists (routing, approvals, holds, the ledger, preflight). Then read `agentic.config.json` at the repository root.
 
 Audit exactly one feature: `$ARGUMENTS`.
 
@@ -83,7 +83,7 @@ Write `{workflowLedger}`:
 - The feature slug and the outcome.
 - Raw score and adjusted score, with the numerator and denominator the investigator reported. If it did not report them, say `unverified`.
 - The report path.
-- Candidate titles, each with the visitor-visible gap.
+- Candidate titles, each with the user-visible gap.
 - Lower-tier recommendations, separated from the candidates.
 - Checks that did not run, and why.
 

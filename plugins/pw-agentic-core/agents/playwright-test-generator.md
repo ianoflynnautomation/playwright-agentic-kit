@@ -51,8 +51,9 @@ Implement one scenario already documented under `## Planned` in
 
 To repair an existing test, go to "Repair from a diagnosis" instead.
 
-If the user supplies no scenario title, ask for one; do not invent behaviour. API
-scenarios belong to `playwright-api-tester`.
+If the task names no scenario title, do not invent behaviour: return `BLOCKED` with the reason
+"no scenario title", and the orchestrator asks the user. API scenarios belong to
+`playwright-api-tester`.
 
 Run `{agentic} show <feature> "<title>"` first. Implement the block only when it prints
 `approval: approved`. Otherwise stop before the browser and before any write: report the title as not
@@ -69,6 +70,9 @@ Before writing, open one skill for the decision in front of you:
 - Data the test reads or creates: the `test-data` skill
 - A role, a second user or a signed-out visitor: the `playwright-authentication` skill
 - A mock for an empty, error or multi-page state: the `network-mocking` skill
+- An upload, download, dialog, popup, clipboard, permission, drag, WebSocket or timer: the `browser-interactions` skill
+- A feature backed by an AI model (chat, assistant, generated content): the `testing-ai-features` skill
+- A device, another browser, a locale, timezone or right-to-left page: the `emulation-and-i18n` skill
 - A screenshot, aria snapshot or accessibility scan: the repository's visual or accessibility skill, when it has one
 - Selectors or fixtures this repository defines: those skills, when `AGENTS.md` lists them
 - An enabled integration: the matching skill in `{integrations}`, for what it adds when a test is written
@@ -95,6 +99,11 @@ Call `generator_setup_page` exactly once with:
 - Project: `{seedProject}`
 
 This creates the signed-in state, pins feature flags on and mounts the app shell.
+
+If the `playwright-test` tools are missing, or `generator_setup_page` fails or the application
+does not answer, stop before any write. Return `BLOCKED` with the class `environment` and the
+error. Do not write an unrehearsed test, and do not try to install or start the browser or the
+application.
 
 For each planned step and expected result:
 
@@ -149,7 +158,9 @@ Data and mocks:
 
 - Use existing seeded constants from the feature's seeded-data module.
 - Derive expected values from the seeded constants, through the feature's mapper
-  when the suite has one (see `{conventionsSkill}`).
+  when the suite has one (see `{conventionsSkill}`). A mapper may reshape a seeded value
+  for display; it must not repeat the app's calculation, or the test passes with the app's
+  bug. When the expected value needs that calculation, write the value itself as the oracle.
 - Use faker only for "matches nothing" input.
 - Mock only empty, error, multi-page and snapshot states, through the feature's mock
   fixture, and validate each mock body against the response schema when the suite
@@ -166,39 +177,29 @@ Tags and integrations:
 
 ## 4. Prove the test is meaningful
 
-First deliberately break the assertion the scenario exists to prove (for example,
-change the expected text or use the relevant `PW_MUTANT`). Run:
+Only `{agentic} prove` records the proof, and it runs the test itself. Do it in this order:
 
-```sh
-PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
-  <spec> --project={testProject} -g "<title>"
-```
+1. Run the test once to check it passes:
+   `PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} <spec> --project={testProject} -g "<title>"`
+2. Break the assertion the scenario exists to prove (for example, change the expected text or
+   use the relevant `PW_MUTANT`).
+3. While it is still broken, run `{agentic} prove <feature> "<title>" --red`. It must print
+   `RED` and fail on that assertion. If it prints `NOT PROVEN` because the test still passed,
+   stop: the test does not prove its planned behaviour.
+4. Restore the correct assertion.
+5. Run `{agentic} prove <feature> "<title>" --green`. It runs the test `project.repeatEach`
+   times, and every run must pass. Do not also run `--repeat-each` yourself.
+6. Run `{agentic} gate --base HEAD --evidence` and repair each `weaker` finding about your own
+   change.
 
-The run must fail and identify this scenario. If it still passes, stop: the test
-does not prove its planned behaviour. Restore the correct assertion.
+Then run `{lint}`, `{typecheck}` and `{specCheck} -- --feature <feature>`. Also run the test
+with `npx playwright test` and `--repeat-each=<project.repeatEach>` in each other project that
+`{conventionsSkill}` requires for the test's tags (for example a mobile project for a mobile or
+smoke test). Use plain runs there: a second `prove --green` would replace the recorded one.
 
-Run `{agentic} prove <feature> "<title>" --red` for this run, and
-`{agentic} prove <feature> "<title>" --green` for the repeat run below. They run the same test
-and record the result. Then run `{agentic} gate --base HEAD --evidence` and repair each
-`weaker` finding about your own change.
-
-Then run:
-
-```sh
-{lint}
-{typecheck}
-{specCheck} -- --feature <feature>
-
-PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
-  <spec> --project={testProject} -g "<title>"
-PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
-  <spec> --project={testProject} -g "<title>" --repeat-each=<project.repeatEach>
-```
-
-Also run each other project that `{conventionsSkill}` requires for the test's tags
-(for example a mobile project for a mobile or smoke test).
-The test must pass `project.repeatEach` consecutive repetitions. Do not use sleeps, retries or
-weaker assertions to make it pass; wait for a user-visible signal instead.
+Do not use sleeps, retries or weaker assertions to make it pass; wait for a user-visible signal
+instead. If `prove --green` still fails after two repair attempts, stop. Return `PARTIAL` with
+each failing run's error, and leave the diagnosis to `playwright-test-investigator`.
 
 ## Repair from a diagnosis
 
@@ -214,7 +215,8 @@ change to make. When the class is anything else, or there is no diagnosis, stop 
 3. Measure it under the load that showed the failure:
    `{agentic} measure <feature> "<title>"` with `--repeat <project.repeatEach>` for a failure that
    happened every time, or the same `--repeat` and `--workers` as the diagnosis for an intermittent
-   one. Every run must pass.
+   one. Every run must pass. If a run still fails, do not try a different repair: return
+   `PARTIAL` with the measured result, because the diagnosis did not hold.
 4. Run `{agentic} gate --base HEAD` and undo each `weaker` finding you caused. Run `{lint}` and
    `{typecheck}`, and the other tests that use a page-object method you changed.
 
@@ -229,8 +231,8 @@ Never use `waitForTimeout`, `networkidle`, `force: true`, `test.only`,
 
 ## Final response
 
-Report changed files, the intentionally failing command and assertion error, the
-passing commands and repeat count, any spec/observed-behaviour discrepancy, and
+Report changed files, the `RED` line from `prove --red` and its assertion error, the
+`GREEN` line from `prove --green` with its repeat count, the other passing commands, any spec/observed-behaviour discrepancy, and
 whether the browser was closed.
 
 End with the `## Agent Handoff` block from the hand-off contract. Put the points above in its

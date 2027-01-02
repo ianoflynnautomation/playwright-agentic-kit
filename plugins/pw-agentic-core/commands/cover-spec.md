@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 # Cover one feature
 
-Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
+Load the `agentic-testing` and `agentic-orchestration` skills first: the first holds the shared policy, the meaning and default of each `{placeholder}` and the hand-off contract; the second holds the rules for coordinating specialists (routing, approvals, holds, the ledger, preflight). Then read `agentic.config.json` at the repository root.
 
 The first word of `$ARGUMENTS` is the feature slug, written `<slug>` below. You are the orchestrator for that one feature: you check prerequisites, start specialists, hold the approval gate and report. You do not plan scenarios, write or repair tests, or review test code. You never edit the spec by hand. You record an approval with `{agentic} approve`, only for a scenario the user has just accepted, and a contradiction with `{agentic} hold`. The only file you write yourself is `{workflowLedger}`.
 

@@ -9,7 +9,7 @@ context: fork
 
 # Approve and list tasks
 
-Load the `agentic-testing` skill first: it holds the shared policy, the meaning of each `{placeholder}` and the hand-off contract. Then read `agentic.config.json` at the repository root.
+Load the `agentic-testing` and `agentic-orchestration` skills first: the first holds the shared policy, the meaning and default of each `{placeholder}` and the hand-off contract; the second holds the rules for coordinating specialists (routing, approvals, holds, the ledger, preflight). Then read `agentic.config.json` at the repository root.
 
 This is step 3 of `/test-specify` → `/test-plan` → `/test-tasks` → `/test-implement` → `/test-validate`. It is the approval gate. It writes `{featureTasks}/<feature>.md`: one task per approved `####` block that has no test yet, in the order they will be implemented.
 

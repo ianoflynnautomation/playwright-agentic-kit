@@ -1,13 +1,14 @@
 # Mutation audit: <feature> (<YYYY-MM-DD>)
 
 <Written by `playwright-test-investigator` after `{mutationAudit} -- --feature <f>`.
-One question: which wrong data would a visitor see while every test stays green?
+One question: which wrong data would a user see while every test stays green?
 Previous report, if any: `{mutationReports}/<date>-<feature>.md` (keep it; this one says
 what moved).>
 
-- Environment: `APP_ENV=<local|docker>`, `<BASE_URL>`, project `<mutationAudit.project>`, working tree `<branch or sha>`
+- Environment: `APP_ENV=<value from the runner's first line>`, `<BASE_URL>`, project `<mutationAudit.project>`, working tree `<branch or sha>`
 - Specs audited: `<test file>` (<n> tests), `<test file>` (<n> tests)
 - Mutants: <resource> only, <n> per spec. <Say if the run also enumerated other resources and that they are out of scope.>
+- Left out: held `<titles, or none>` · skipped, never mutated `<titles, or none>`
 
 ## Scores
 
@@ -17,19 +18,19 @@ what moved).>
 | **Union (real-data specs)**       |       | n      | n        | n     | nn% |
 
 Raw is the runner score: killed / (killed + survived). No-ops are excluded.
-Adjusted score (killed / (killed + gaps + owned-by-API)): **nn%**. <Before → after, when re-auditing.>
+Adjusted score (killed / (killed + gaps)): **nn%** (n / n). Excluded: n owned by API, n equivalent, n out of contract. <Before → after, when re-auditing.>
 
-## Gaps (ranked by visitor impact)
+## Gaps (ranked by harm to the user)
 
-<Wrong price, date or link first; cosmetic text last. Each gap: the mutants, what the
-visitor would see, why no test failed, and the exact fix. The fix is either a reader
+<Money, dates, links and identity first; cosmetic text last. Each gap: the mutants, what the
+user would see, why no test failed, and the exact fix. The fix is either a reader
 and assertion to add (file and function) or a candidate scenario title.>
 
 ### Gap 1 · `<resource>:<operator>:<field>` (and `…`)
 
-- Visitor sees: <e.g. another event's price on this card>
-- Why no test failed: <e.g. the card reader never reads the price; `ExpectedEventCard` has no `price`>
-- Fix: <e.g. add `price` to `ExpectedEventCard` and `cardFromDto`, read it in `readCardData`, assert in scenario UI 5> · or · Candidate scenario: `visitor should see <outcome> when <context>`
+- User sees: <e.g. another item's price on this row>
+- Why no test failed: <e.g. the row reader never reads the price; `<expected-item type>` has no `price`>
+- Fix: <e.g. add `price` to `<expected-item type>` and `<mapper>`, read it in `<reader>`, assert in scenario UI-5> · or · Candidate scenario: `<title in the repository's scenario style>`
 
 ## Tests that do not prove their title
 
@@ -38,23 +39,29 @@ behaviour slipped past. "None found" is a valid entry.>
 
 - `<title>` · slipped: `<mutant>` · because: <what the Then step actually asserts>
 
+## Kills that did not come from an assertion
+
+<A timeout, navigation error or crash. "None" is a valid entry.>
+
+- `<mutant>` · killed by `<title>`: <first error line>
+
 ## Owned by API
 
 - `<mutant>` · owned by `<api spec title>`; the UI renders API order/totals.
 
 ## Equivalent
 
-<Only after looking at the rendered card or popup, not the DTO.>
+<Only after looking at the rendered page, not the response.>
 
 - `<mutant>` · never shown: <where you looked>
 
 ## Out of contract
 
-- `<mutant>` · a value the OpenAPI contract forbids; a kill here is robustness, not adequacy.
+- `<mutant>` · a value the API contract forbids; a kill here is robustness, not adequacy.
 
 ## Questions for the product owner
 
-<Data the API sends that the page never shows but a visitor might need.>
+<Data the API sends that the page never shows but a user might need.>
 
 - <question>
 

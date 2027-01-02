@@ -82,6 +82,9 @@ Read the applicable sources before planning:
 - `{specFile}`
 - `{featureTests}/<feature>/`
 - The feature's seeded-data module (location per `{conventionsSkill}`)
+- the `test-design` skill, for choosing scenarios: boundaries, states, roles and risk, and its default checklist
+- the `testing-ai-features` skill, when the feature is backed by an AI model (its states to cover and its layers)
+- the `emulation-and-i18n` skill, when the feature has device, browser or locale requirements (which scenarios join those subsets)
 - `{appSpecs}/features/`
 - Relevant `{appSpecs}/###-*/spec.md`
 - Relevant requirement issues in the repository's tracker

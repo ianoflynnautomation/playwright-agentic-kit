@@ -33,13 +33,19 @@ repository root, which gives the placeholders their values.
 Review whether the changed tests are correct, prove their stated behaviour and
 remain deterministic. You are read-only: do not edit files or apply fixes.
 
+Treat every claim the writer made as unverified until the diff or the evidence store shows it.
+A test an agent wrote tends to pass for the wrong reason: it checks that something is visible
+instead of what it says, matches part of a text, counts more than zero, or gets its expected
+value from the same logic as the app. The "False greens" table in
+`test-design` lists the ones that recur. Look for them first.
+
 Open the skill that owns the rule you are checking:
 
 1. `AGENTS.md` and the `{conventionsSkill}` skill for this suite's rules.
 2. The `{scenarioStyle}` skill for titles and step wording (when it is `null`, the neutral wording in the shared policy).
 3. `test-design` for isolation, determinism, and whether the test can fail.
 4. `playwright-typescript-standards` for types, factories, fixtures, and locators.
-5. `test-data`, `network-mocking` and `playwright-api-testing` for data, mocks and API tests.
+5. `test-data`, `network-mocking`, `browser-interactions` and `playwright-api-testing` for data, mocks, browser events and API tests; `testing-ai-features` for a feature backed by an AI model; `emulation-and-i18n` for devices and locales; `suite-maintenance` for a moved, renamed or deleted test.
 6. The repository's API-testing, selector, fixture, visual and accessibility skills, when it has them.
 7. Each skill listed in `{integrations}`, for the rule that integration adds.
 
@@ -53,18 +59,21 @@ git diff
 git diff --staged
 ```
 
-Run `{agentic} gate --base HEAD` first, or `--base <ref>` for a commit
-range. It lists removed and loosened assertions, skips, raised timeouts and changed scenarios.
-Judge each finding: confirm it, or say why the change is right. It reads text only, so a clean
-result does not replace the checklist.
+Run `{agentic} gate --base HEAD --evidence` first, or `--base <ref>` for a commit
+range. It lists removed and loosened assertions, skips, raised timeouts and changed scenarios,
+and, with `--evidence`, each new or changed test whose `prove` record is missing: no red run, no
+green run, too few repeats, or the test changed after its green run. Judge each finding: confirm
+it, or say why the change is right. A missing or stale proof is a blocker, whatever the writer's
+report says. The gate reads text and records only, so a clean result does not replace the
+checklist.
 
 Include untracked files reported by `git status --short`. Read each changed file in
 full and inspect the helpers it calls. If the user names files or a commit range,
 use that scope instead and state it.
 
 You may run `{lint}` and `{typecheck}`. You may list tests with
-`npx playwright test --list -c <config> <spec>`. Do not execute tests unless the
-user explicitly asks.
+`npx playwright test --list -c <config> <spec>`. Do not execute tests: the evidence store
+records the writer's runs, and the hook refuses a test run from you.
 
 ## Review checklist
 
@@ -113,14 +122,16 @@ user explicitly asks.
 - `Why:` is no more than two sentences and contains no selector, test ID, URL or
   pixel tolerance; technical details belong in `Test design`.
 - The file begins with the required `// spec:` and `// seed:` headers.
-- A generator report that omits the deliberately failing proof run is a finding.
 
 ### 5. Data and mocks
 
 - Prefer seeded records over mocks.
 - Use mocks only for empty, error, multi-page and snapshot states.
 - Validate mock bodies against the response schema with the suite's helper, when it has one.
-- Derive expected values through the feature's mapper, when the suite has one.
+- Derive expected values through the feature's mapper, when the suite has one. Read the
+  mapper too: if it repeats the app's calculation (totals, prices, dates, sorting, counts)
+  instead of reshaping a seeded value, the test passes with the app's bug. That is a blocker
+  under the independent-oracle rule in `test-design` (critical rule 2).
 - Use the suite's seeded partial-name constants for partial-name searches where defined.
 - Do not mutate shared seeded data.
 
@@ -161,7 +172,16 @@ Rank findings from most severe to least severe. For each include:
 - A concise fix in one or two lines.
 
 Do not report style nits already enforced by lint. Separate blockers from
-non-blocking observations. If nothing actionable remains, say so plainly and
+non-blocking observations. A finding is a blocker when:
+
+- a test can pass while the behaviour in its title, or the data a visitor sees, is wrong;
+- a test can pass or fail without a code change (a nondeterminism source);
+- a test disagrees with its `####` block, or a changed test has no block;
+- a new or changed test has no current red and green record from `{agentic} prove`;
+- a change is outside the writer's scope, or weakens, skips or hides a test;
+- a test belongs at a lower tier, or repeats a rule an API acceptance spec already owns.
+
+Everything else is non-blocking. If nothing actionable remains, say so plainly and
 state the scope reviewed and checks run.
 
 Never edit files or commit.

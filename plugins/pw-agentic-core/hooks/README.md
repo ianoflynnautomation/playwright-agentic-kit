@@ -16,9 +16,9 @@ repository's `agentic.config.json`. They need Node.js and nothing else.
 | Agent                                | May write under                              | May run                                                                 |
 | ------------------------------------ | -------------------------------------------- | ----------------------------------------------------------------------- |
 | Planner                              | `featureSpecs`                               | No shell                                                                |
-| Generator                            | `featureTests`, `uiSources`, `sharedTests`   | Configured `commands`, `npx playwright test`, `npx playwright cli`      |
+| Generator                            | `featureTests`, `uiSources`, `sharedTests`   | Configured `commands`, `npx playwright test` (browser: the MCP server)  |
 | API tester                           | `featureTests`, `apiSources`, `sharedTests`  | Configured `commands`, `npx playwright test`                            |
-| Investigator                         | `mutationReports`, for a mutation audit only | Same as the generator, `gh issue list` and `view`, and read-only `curl` |
+| Investigator                         | `mutationReports`, for a mutation audit only | Same as the generator, `npx playwright cli`, `gh issue list` and `view`, and read-only `curl` |
 | Exploratory tester (optional plugin) | `explorationReports`                         | `npx playwright cli`, the explore test, read-only `curl`, `gh issue`    |
 | Reviewer                             | Nothing                                      | Read-only git, lint, type check, spec check, `playwright test --list`   |
 

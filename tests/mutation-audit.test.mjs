@@ -20,13 +20,30 @@ const applied = mutant === 'observe' || mutant.endsWith(':sku') ? 0 : 1;
 const observed = mutant === 'observe' ? { products: ['name', 'price', 'sku'] } : {};
 const status = process.env.RED_BASELINE || mutant.endsWith(':price') ? 'unexpected' : 'expected';
 const annotations = [{ type: 'mutation', description: JSON.stringify({ applied, observed }) }];
-require('node:fs').writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, JSON.stringify({
-  suites: [{ specs: [{ title: 'shopper should see the price', tests: [{ status, annotations }] }] }],
-}));
+const error = { message: '\\u001b[31mError: expect(locator).toHaveText(expected)\\u001b[39m\\n\\nExpected: "12.50"' };
+const results = status === 'unexpected' ? [{ error }] : [];
+const specs = [{ title: 'shopper should see the price', tests: [{ status, annotations, results }] }];
+// A scenario the application is known to get wrong: always red.
+if (process.env.WITH_HELD) {
+  specs.push({ title: 'shopper should see the refund', tests: [{ status: 'unexpected', annotations, results: [{ error }] }] });
+}
+require('node:fs').writeFileSync(process.env.PLAYWRIGHT_JSON_OUTPUT_NAME, JSON.stringify({ suites: [{ specs }] }));
 `;
 
-function audit(args, env = {}) {
+const HELD_SPEC = `# Catalog
+
+## Planned
+
+#### UI-2 · shopper should see the refund
+
+- Covers: #9
+- Status: held · #12 refund shows the order total
+- Oracle: seeded refund of 12.50
+`;
+
+function audit(args, env = {}, spec = null) {
   const repo = sampleRepo();
+  if (spec) writeFileSync(path.join(repo, 'specs', 'features', 'catalog.md'), spec);
   mkdirSync(path.join(repo, 'bin'));
   writeFileSync(path.join(repo, 'bin', 'npx'), FAKE_NPX);
   chmodSync(path.join(repo, 'bin', 'npx'), 0o755);
@@ -54,6 +71,29 @@ describe('mutation audit', () => {
       'products:mangle:sku': 'no-op',
     });
     assert.equal(score, '50%');
+  });
+
+  test('a kill records the first line of the error, without colour codes', () => {
+    const run = audit(['--feature', 'catalog', '--only', 'mangle:price']);
+    assert.equal(run.status, 0, run.stderr);
+    const [result] = run.report().results;
+    assert.deepEqual(result.kills, [
+      { title: 'shopper should see the price', error: 'Error: expect(locator).toHaveText(expected)' },
+    ]);
+  });
+
+  test('a held scenario is left out of the baseline and of every verdict', () => {
+    const run = audit(['--feature', 'catalog', '--only', 'mangle'], { WITH_HELD: '1' }, HELD_SPEC);
+    assert.equal(run.status, 0, run.stderr);
+    const { held, results } = run.report();
+    assert.deepEqual(held, ['shopper should see the refund']);
+    assert.equal(results.find(r => r.mutant === 'products:mangle:name').verdict, 'survived');
+  });
+
+  test('a red test that is not held still stops the audit', () => {
+    const run = audit(['--feature', 'catalog'], { WITH_HELD: '1' });
+    assert.equal(run.status, 1);
+    assert.match(run.stderr, /shopper should see the refund/);
   });
 
   test('a red baseline stops the audit', () => {

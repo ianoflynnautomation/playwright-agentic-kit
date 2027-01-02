@@ -385,10 +385,15 @@ function historyTranscript(caseDir, plugin) {
 // 5. The agentic-testing skill inlines the operative policy sections and the hand-off
 //    contract, so one Skill call delivers them. Reading references/ needs file access
 //    outside the repository (the plugin cache), which headless runs deny. The full
-//    policy stays in references/policy.md; only blocks marked runtime:on are inlined.
+//    policy stays in references/policy.md: blocks marked runtime:on are inlined into
+//    agentic-testing (every agent and command), and blocks marked orchestrator:on into
+//    agentic-orchestration (commands only), so specialists don't carry the coordination rules.
 const SKILL = path.join(CORE, 'skills', 'agentic-testing');
+const ORCHESTRATION = path.join(CORE, 'skills', 'agentic-orchestration');
 const MARK =
   '<!-- generated: operative policy sections and hand-off contract below; edit references/, then run node scripts/build.mjs -->';
+const ORCHESTRATION_MARK =
+  '<!-- generated: orchestrator sections of agentic-testing/references/policy.md below; edit that file, then run node scripts/build.mjs -->';
 
 function demote(markdown) {
   let fenced = false;
@@ -401,25 +406,36 @@ function demote(markdown) {
     .join('\n');
 }
 
-function runtimeExcerpt(markdown) {
-  const blocks = [...markdown.matchAll(/<!-- runtime:on -->\n([\s\S]*?)\n<!-- runtime:off -->/g)].map(match =>
-    match[1].trim(),
-  );
+function excerpt(markdown, marker) {
+  const pattern = new RegExp(`<!-- ${marker}:on -->\\n([\\s\\S]*?)\\n<!-- ${marker}:off -->`, 'g');
+  const blocks = [...markdown.matchAll(pattern)].map(match => match[1].trim());
   if (blocks.length === 0) {
-    drift.push('skills/agentic-testing/references/policy.md: no runtime blocks');
+    drift.push(`skills/agentic-testing/references/policy.md: no ${marker} blocks`);
   }
   return demote(blocks.join('\n\n'));
 }
 
+/** The hand-written part of a generated skill: everything above its marker. */
+function headOf(file, mark) {
+  const current = readFileSync(file, 'utf8');
+  const at = current.includes(mark) ? current.indexOf(mark) : current.indexOf('<!-- generated:');
+  if (at < 0) drift.push(`${path.relative(KIT, file)}: no generated marker`);
+  return current.slice(0, at < 0 ? current.length : at).trimEnd();
+}
+
 {
+  const policyText = readFileSync(path.join(SKILL, 'references', 'policy.md'), 'utf8');
   const skillFile = path.join(SKILL, 'SKILL.md');
-  const current = readFileSync(skillFile, 'utf8');
-  const head = current.includes(MARK)
-    ? current.slice(0, current.indexOf(MARK)).trimEnd()
-    : current.slice(0, current.indexOf('<!-- generated:')).trimEnd();
-  const policy = runtimeExcerpt(readFileSync(path.join(SKILL, 'references', 'policy.md'), 'utf8'));
+  const policy = excerpt(policyText, 'runtime');
   const handoff = demote(readFileSync(path.join(SKILL, 'references', 'handoff-contract.md'), 'utf8').trim());
-  put(skillFile, `${head}\n\n${MARK}\n\n${policy}\n\n${handoff}\n`);
+  put(skillFile, `${headOf(skillFile, MARK)}\n\n${MARK}\n\n${policy}\n\n${handoff}\n`);
+
+  const orchestrationFile = path.join(ORCHESTRATION, 'SKILL.md');
+  const orchestration = excerpt(policyText, 'orchestrator');
+  put(
+    orchestrationFile,
+    `${headOf(orchestrationFile, ORCHESTRATION_MARK)}\n\n${ORCHESTRATION_MARK}\n\n${orchestration}\n`,
+  );
 }
 
 if (drift.length) {

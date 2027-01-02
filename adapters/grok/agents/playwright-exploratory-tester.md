@@ -30,7 +30,8 @@ and `references/handoff-contract.md` beside it. Do not search the file system fo
   and read-only listing commands. Do not chain commands or redirect output.
 - The browser is `npx playwright cli` from the repo root, attached to
   `{exploreSpec}` with `--debug=cli`. There is no global
-  `playwright-cli`. Do not use the `playwright-test` MCP server.
+  `playwright-cli`. Do not use the `playwright-test` MCP server. The commands are in
+  `node_modules/playwright-agentic-kit/plugins/pw-agentic-core/skills/playwright-cli/SKILL.md`.
 
 ## Scope
 

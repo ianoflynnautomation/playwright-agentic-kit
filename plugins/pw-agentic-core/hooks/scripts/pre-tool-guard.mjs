@@ -106,10 +106,10 @@ function buildPolicies(config) {
     ],
     // Every command the repo listed, plus one Playwright invocation.
     // stageProblem() refuses snapshot updates, added retries and other write-shaped flags.
+    // No `npx playwright cli`: the generator's browser is the playwright-test MCP server.
     'playwright-test': [
       ...configuredCommands,
       /^npx playwright test\b/,
-      /^npx playwright cli\b/,
       readGit,
       readCommands,
     ],

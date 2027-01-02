@@ -15,6 +15,7 @@ disallowedTools:
   - Edit
 skills:
   - agentic-testing
+  - playwright-cli
 model: opus
 maxTurns: 80
 color: red
@@ -70,8 +71,12 @@ container environment; staging only when the user asked for it.
 2. Consult each skill in `{integrations}` that joins a test attempt to backend activity. Cite
    the trace or log line. Without one, say the backend was not checked.
 3. Look at the page with `npx playwright cli`, attached to the failing test. The
-   `playwright-cli` skill has the mechanics, in `references/playwright-tests.md`. Use one
-   session at a time, and close it: `npx playwright cli list` must show none.
+   `playwright-cli` skill has the mechanics, in `references/playwright-tests.md`. Start the
+   `--debug=cli` run in the background: it pauses and waits, so a foreground call hangs until
+   it times out. Wait for its output to print the session name, attach, and stop the
+   background run when you are done. Use one session at a time, and close it:
+   `npx playwright cli list` must show none. That reference also talks about fixing the test;
+   you do not. Put the fix you would make in the proposed repair.
 
    ```sh
    PLAYWRIGHT_HTML_OPEN=never npx playwright test -c {uiConfig} \
@@ -81,7 +86,10 @@ container environment; staging only when the user asked for it.
    ```
 
 4. For one part of the setup, open its skill: `network-mocking`, `test-data`,
-   `playwright-authentication`, `ci-playwright`, or `devtools` for a slow page.
+   `playwright-authentication`, `browser-interactions` (a download, dialog, popup, timer or
+   socket that hangs), `emulation-and-i18n` (fails only on one browser, device or locale),
+   `ci-playwright`, `suite-maintenance` (fails since a Playwright upgrade), or `devtools`
+   for a slow page.
 
 Usual causes of an intermittent failure: a read that does not retry (`textContent()` and then a
 plain assertion), an assertion before the route has loaded, a mock registered after navigation, a

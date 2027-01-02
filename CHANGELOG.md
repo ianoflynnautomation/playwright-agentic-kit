@@ -25,6 +25,39 @@ Fixes from a trial on a second project, with other folders, file names, sign-in,
   feature gets a spec, until it has a `// spec:` header. The first spec used to fail the check for all of them.
 - **`spec:check` with no specs folder** says what to do. It crashed before.
 - **Two repositories on one machine:** the docs say why an untrusted folder can load another repository's kit.
+- **New `browser-interactions` skill:** uploads and downloads, dialogs, popups, clipboard, permissions, drag and
+  drop, keyboard input, WebSockets and server-sent events, `page.clock`, and failing on uncaught page errors. The
+  generator, reviewer and investigator point to it.
+- **New `testing-ai-features` skill:** testing features backed by an AI model. Mock the model for deterministic UI
+  tests, test streamed answers and model errors, assert live answers by structure and invariants, keep answer quality
+  in an evaluation set, and test unsafe rendering and prompt injection. The planner, generator and reviewer point to
+  it.
+- **New `emulation-and-i18n` skill:** device and browser projects, mobile and touch, colour scheme, offline and
+  print, locale and timezone, right-to-left layouts, literal formatted values, pseudo-localisation.
+- **New `suite-maintenance` skill:** tags, annotations and projects; upgrading Playwright; migrating from Cypress or
+  Selenium; finding slow, duplicate and never-failing tests; refactoring page objects safely.
+- **Exploratory testing is generic:** charters from recent change and defect clusters, role, keyboard and persona
+  tours, a risk catalogue any product has, and a rule to explore with records you create, never seeded ones. The
+  oracle probe judges same-origin API calls by default, runs the list check only when configured, raises the
+  resource-timing buffer, and lists in `unchecked` the oracles that could not run (no axe-core, no response status
+  outside Chromium).
+- **`accessibility-testing` fails by impact, with a node-level baseline:** serious and critical violations fail,
+  the rest and axe's `incomplete` results are attached, and a known issue hides only the nodes it names. It adds the
+  `makeAxeBuilder` fixture, a readable failure message, dialog focus checks, aria snapshots of structure, the checks
+  that are partly automatable (reflow, target size, forced colours, announcements), and procedures for adding
+  coverage and triaging a violation.
+- **`visual-testing` uses one reference platform:** baselines come from the CI image. It explains how
+  `toHaveScreenshot` settles, the `missing` / `changed` / `all` update modes, `stylePath`, and checking tokens on
+  rendered elements, and adds procedures for adding a visual test and reviewing a baseline.
+- **The `playwright-bdd` skill covers the package of the same name** (`defineBddConfig`, `bddgen`, `createBdd` with the
+  suite's fixtures), example mapping from a requirement, `Rule:`, data tables and tags, a procedure and gotchas. Test
+  titles use the `should` form and Gherkin scenario names the present tense; actors come from `specCheck.actors`.
+- **A held scenario no longer blocks a mutation audit.** Its test is red by design, so the runner leaves it out of the
+  baseline and of every verdict and lists it, with the skipped tests it never mutates.
+- **The mutation audit records why each killing test failed** (the first line of its error), so a kill by timeout or
+  crash can be told from an assertion that noticed the wrong value.
+- **The adjusted mutation score is `killed / (killed + gaps)`.** It counted survivors owned by an API test against
+  the UI.
 
 ## 3.1.2 (2027-01-01)
 

@@ -1,124 +1,198 @@
 ---
 name: mutation-audit
 description: >-
-  Measures whether a feature's UI tests notice corrupted API data, and sorts every surviving
-  mutant into a gap or a harmless one. Use when asked whether the tests would catch wrong data,
-  or when reading a mutation audit's results. Changes no test.
+  Mutation testing for a feature's Playwright UI tests: corrupts the real API responses the
+  page renders, then sorts every surviving mutant into a gap or a harmless one and scores
+  the result. Use when asked whether the tests would catch wrong data, for a mutation score,
+  or when reading a mutation audit's results. Runs through /audit in
+  playwright-test-investigator; changes no test.
+user-invocable: false
 ---
 
 # Mutation audit
 
 `/audit` gives this procedure to `playwright-test-investigator`. The placeholders are values in
-`agentic.config.json`; the table is in the `agentic-testing` skill.
+`agentic.config.json`, listed in the `agentic-testing` skill.
 
-## Mission and boundaries
+## What it measures, and what it doesn't
 
-Measure whether UI acceptance specs fail when visitor-visible data is wrong.
-The raw mutation score is not the conclusion: inspect and classify every survivor.
+The question is: **which wrong data would a user see while every test stays green?** The raw
+score is not the answer. Look at every survivor and classify it.
 
-The runner is `{mutationAudit}`. It sets `PW_MUTANT`, and the suite's mutation fixture
-corrupts real list responses in the browser to match. The fixture's contract is
-`references/mutation-fixture.md` in the `agentic-setup` skill. When no file under
-`{uiSources}` reads `PW_MUTANT`, the suite has no fixture: report `[BLOCKED]` and stop.
+- It mutates **list responses** the page loads in the browser: JSON arrays of items, and
+  their totals. Single-record responses, non-JSON responses and requests the server makes
+  are not mutated.
+- It audits **UI tests** only. An API test reads the response itself, so corrupting it
+  says nothing.
+- A test that mocks its own route isn't affected: the audit measures real-data coverage.
 
-You may create exactly one report under `{mutationReports}/`. Do not edit specs,
-page objects, mappers, fixtures, mocks, feature specifications or application
-code. Never run the whole suite or run against production, dev or staging.
+## How the runner works
+
+The runner is `{mutationAudit}`. It runs one spec file again and again with a different
+`PW_MUTANT`, and the suite's mutation fixture corrupts the matching response. What you
+need to know about the fixture:
+
+- After each test it adds an annotation of type `mutation` whose `applied` counts the
+  responses it really changed. `applied: 0` in every test makes a mutant a `no-op`.
+- Its route is installed before any test's own route, so a test's mock wins.
+- No file under `{uiSources}` reads `PW_MUTANT`: the suite has no fixture. Report `BLOCKED`
+  and stop. People setting one up follow `references/mutation-fixture.md` in the
+  `agentic-setup` skill.
+
+Mutants are `<resource>:<operator>[:<field>]`:
+
+- Structural, per resource: `drop-first`, `drop-last`, `duplicate-first`, `reverse`,
+  `empty` (clear the items, keep the totals), `total-plus-one`.
+- Per field: `rotate` (each item gets the next item's value, so every value stays valid)
+  and `mangle` (a wrong value of the same type: a mark added to text, a date moved a day,
+  a number plus one, a boolean flipped, a list's first element dropped).
+
+Verdicts:
+
+- `killed`: at least one test failed. The runner records the first line of each failing
+  test's error.
+- `survived`: every test passed although a response changed.
+- `no-op`: nothing changed, or the spec never loaded that resource.
 
 ## 1. Preconditions and run
 
-The runner accepts only the environments in `mutationAudit.allowedEnvs`. Check that the app responds and the
-rate limit is raised before starting: the audit may rerun a spec dozens of times.
-
-The baseline must be green. If it is not, stop and report; `/triage` owns the
-baseline failure.
+- **Environment.** The runner reads `APP_ENV` (from the shell or `.env`, default `local`)
+  and accepts only `mutationAudit.allowedEnvs`. You can't read `.env`: take the value from
+  the runner's first line, `baseline: … (APP_ENV=…)`. Never point it anywhere else.
+- **Capacity.** Each mutant is a full run of the spec: 6 per resource plus 2 per field. A
+  page with two lists of ten fields is about 50 runs. If the application limits request
+  rates, the environment must allow that (see `{environmentsSkill}`). Narrow a first look
+  with `--only`.
+- **Baseline.** The runner runs the spec once unmutated, and every test must pass. Tests of
+  scenarios marked `- Status: held` are left out and listed, because they are red by design.
+  Any other red test stops the audit: report `BLOCKED` with the failing titles;
+  `/triage` owns the failure.
 
 ```sh
 {mutationAudit} -- --feature <feature>
 {mutationAudit} -- --feature <feature> --only 'rotate|drop'
+{mutationAudit} -- --feature <feature> --spec <other spec file>
+{mutationAudit} -- --feature <feature> --project <project>
 ```
 
-The default project is `mutationAudit.project` in `agentic.config.json`. Results are written to the gitignored
-`playwright/.cache/mutation/<feature>-<stamp>.{md,json}`.
+Pass the arguments the way the configured script expects: `npm run` needs the `--`.
+`--only` is a regular expression on the mutant id. The spec defaults to
+`mutationAudit.specPattern`, and the project to `mutationAudit.project`.
 
-Mutants are `<resource>:<operator>[:<field>]`.
+A feature with more than one spec file: run once per file with `--spec`. In the union, a
+mutant is killed when any spec kills it.
 
-- Structural: `drop-first`, `drop-last`, `duplicate-first`, `reverse`, `empty`
-  (clear data but retain totals), and `total-plus-one`.
-- Field: `rotate` (move the next item's valid value into each item) and `mangle`
-  (append `⁂` to text, move dates by a day, increment numbers, flip booleans,
-  or remove the first list element).
-- `killed`: at least one test failed.
-- `survived`: all tests passed despite the response change.
-- `no-op`: the mutation changed nothing or the spec did not load that resource.
+Results go to the gitignored `playwright/.cache/mutation/<feature>-<stamp>.{md,json}`.
+Never run the whole suite.
 
-Specs that mock their own route are unaffected; the audit measures real-data
-coverage only.
+## 2. Check the kills
 
-## 2. Triage every survivor
+A kill counts only if a test noticed the wrong value. Read the recorded error of each
+killed mutant:
 
-Read the page object that reads the feature's cards or rows (under `{uiSources}`), the
-mapper that builds expected values when the suite has one, and the constants.
-Then inspect what the visitor actually sees:
+- An assertion on the changed value (`toHaveText`, `toHaveCount` and so on): a real kill.
+- A timeout, a navigation error or a page crash: the test broke, it didn't notice. Rerun
+  one test with that `PW_MUTANT` to see what it shows, and say in the report which kills
+  are of this kind.
+- A test known to be flaky: rerun it once with the mutant before counting the kill.
+- No error recorded (output from an older runner): say the kills are unchecked.
 
-- Prefer the explore seed and inspect rendered card text and link targets.
-- Use `PW_MUTANT=<resource>:<operator>:<field>` with the explore seed to view the
-  corrupted response in the paused browser.
-- Alternatively rerun one test with `PW_MUTANT` to verify a specific verdict.
+## 3. Triage every survivor
 
-Example setup:
+Read the page object that reads the feature's items (under `{uiSources}`), the mapper that
+builds expected values when the suite has one, and the constants. Then look at what the
+user sees:
 
-```sh
-PW_AGENT_SEED=true PW_EXPLORE_PATH=/<route> \
-  PW_MUTANT=<resource>:<operator>:<field> PLAYWRIGHT_HTML_OPEN=never \
-  npx playwright test -c {uiConfig} {exploreSpec} \
-  --project={seedProject} --debug=cli
-```
+- Open the paused browser on the explore spec with the mutant applied, and read the
+  rendered text and link targets:
 
-Close every browser session and confirm `npx playwright cli list` shows none.
+  ```sh
+  PW_AGENT_SEED=true PW_EXPLORE_PATH=/<route> \
+    PW_MUTANT=<resource>:<operator>:<field> PLAYWRIGHT_HTML_OPEN=never \
+    npx playwright test -c {uiConfig} {exploreSpec} \
+    --project={seedProject} --debug=cli
+  ```
 
-Assign each survivor exactly one class:
+  `PW_AGENT_SEED` enables the explore spec and `PW_EXPLORE_PATH` is the route it opens.
+  Close every browser session afterwards, and confirm `npx playwright cli list` shows none.
+- Or rerun one test with `PW_MUTANT` set, to confirm a single verdict.
 
-| Class           | Definition                                                             | Required evidence/output                                            |
-| --------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Gap: unasserted | Visitor sees the changed value, but no assertion covers it             | Exact assertion or mapper/reader change                             |
-| Gap: unread     | Visitor sees it, but the page-object reader cannot access it           | Reader/selector addition and assertion, or candidate scenario       |
-| Owned by API    | API acceptance owns the rule; UI only renders the result               | Name the API test; propose UI coverage only if the UI transforms it |
-| Equivalent      | Rendered page never shows the changed value and behaviour is unchanged | Where the rendered page was inspected                               |
-| Out of contract | `mangle` creates an enum/URL value forbidden by OpenAPI                | Explain why this is robustness, not contract adequacy               |
+Give each survivor exactly one class:
 
-Be strict about Equivalent: inspect the rendered page, not only the DTO. A mutant
-that survives a test whose title claims the changed behaviour (for example,
-"card shows the category") is a high-severity finding.
+| Class | Definition | Required evidence |
+| --- | --- | --- |
+| Gap: unasserted | The user sees the changed value, and no assertion covers it | The exact assertion, or the mapper or reader change |
+| Gap: unread | The user sees it, but the page object can't read it | The reader addition and its assertion, or a candidate scenario |
+| Owned by API | An API test owns the rule; the UI only renders what the API sent | The API test's title. Propose UI coverage only if the UI transforms the value |
+| Equivalent | The rendered page never shows the changed value, and nothing behaves differently | Where you looked on the rendered page |
+| Out of contract | `mangle` made a value the API contract forbids (an enum or URL form) | Why a kill here is robustness, not adequacy |
 
-A candidate scenario must be {acceptanceTier}: the visitor sees the wrong value and no acceptance
-test asserts it. Lower-tier work is a recommendation for `{appRepository}`, not a scenario.
+Be strict about Equivalent: look at the rendered page, not only the response. A mutant that
+survives a test whose title claims that behaviour ("shows the category", and the category
+was rotated) is the most serious finding.
 
-Calculate both:
+A candidate scenario must be `{acceptanceTier}`: the user sees the wrong value and no
+acceptance test asserts it. Word its title the way `{scenarioStyle}` says, or the policy's
+neutral wording when that is `null`. Lower-tier work is a recommendation for
+`{appRepository}`, not a scenario.
 
-- Raw score: `killed / (killed + survived)`, using the runner's reported totals.
-- Adjusted score: `killed / (killed + gaps + owned-by-API)`.
+## 4. Score
 
-State the numerator and denominator so the score can be checked. Do not silently
-count no-ops as meaningful mutants.
+- **Raw:** `killed / (killed + survived)`, the runner's totals. No-ops are excluded.
+- **Adjusted:** `killed / (killed + gaps)`. Owned by API, Equivalent and Out of contract
+  are excluded: the UI can't or needn't catch them. Report their counts beside the score.
 
-## 3. Report
+Give the numerator and denominator of both, so the score can be checked. There is no target
+score. Compare with the previous report, if there is one, and say what moved.
 
-Create `{mutationReports}/<YYYY-MM-DD>-<feature>.md`, the only file you create/edit.
+## 5. Report
+
+Create `{mutationReports}/<YYYY-MM-DD>-<feature>.md` from `{specTemplates}/mutation-report.md`
+(or `templates/mutation-report.md` in the `agentic-testing` skill). It is the only file you
+write.
 
 Include:
 
-1. Date, environment, spec, project, test count, raw score and adjusted score.
-2. Ranked gaps by visitor impact (incorrect price/date/link first; cosmetic text
-   last). For each: mutant, visitor-visible effect, why no test failed, exact fix
-   (file/function) or candidate scenario title in
-   `<actor> should <outcome> [when <context>]` form.
-3. Tests that do not prove their title, if any.
-4. Owned by API, Equivalent and Out of contract classifications.
-5. Product-owner questions about data the API sends but the page omits.
-6. The raw runner table copied from the generated report.
+1. Date, `APP_ENV`, base URL, specs, project, test count, the held and skipped tests the
+   runner listed, and both scores.
+2. Gaps, ranked by harm to the user: money, dates, links and identity first; cosmetic text
+   last. For each: the mutants, what the user would see, why no test failed, and the exact
+   fix (file and function) or a candidate scenario title.
+3. Tests that don't prove their title, if any.
+4. Kills that came from a timeout or crash, not an assertion.
+5. The Owned by API, Equivalent and Out of contract classifications.
+6. Questions for the product owner about data the API sends but the page never shows.
+7. The runner's table, copied from the generated report.
 
-## Final response
+## Checking a fix later
 
-Give both scores, the highest-impact gaps and the report path. Fixes belong to
-`playwright-test-generator` or the user; an audit changes no tests.
+After a writer adds the assertion for a gap, rerun only its mutants:
+`{mutationAudit} -- --feature <feature> --only '<resource>:<operator>:<field>'`. Each must be
+killed, by an assertion. Record it in the next report, not by editing this one.
+
+## Gotchas
+
+- **Skipped tests are never mutated.** The runner lists them; say so in the report, because
+  they lower the coverage without lowering the score.
+- **Every mutant is a no-op.** The fixture isn't applying: its route is registered too late,
+  or the resource names it observes don't match. That is a fixture bug, not a perfect suite.
+  Report it as `BLOCKED`.
+- **A kill by timeout** usually comes from `empty` or `drop-*` removing the item a test waits
+  for. It shows the test depends on the data, not that it checks the value.
+- **A flaky test inflates the score.** Each mutant runs once, with no retries.
+- **A survivor in a mocked test** isn't a gap in that test: it never saw real data.
+
+## Hand-off
+
+Follow the contract in `agentic-testing`:
+
+- `COMPLETED` when the audit ran and every survivor is classified, whatever the score. Gaps
+  are findings.
+- `BLOCKED` for a red baseline, a refused environment, no fixture, or all no-ops. Give the
+  runner's message.
+- `PARTIAL` when some survivors are still unclassified. Name them.
+- Verification: `[PASS]` for the runner command that completed, with its score line; a
+  `[PASS]` or `[FAIL]` for each single-test rerun.
+- Recommended next action: the writer that owns each reader or assertion fix (usually
+  `playwright-test-generator`), and candidate titles for the user to accept in a later
+  planner run. An audit changes no test.
