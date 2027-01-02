@@ -52,6 +52,11 @@ Fixes from a trial on a second project, with other folders, file names, sign-in,
 - **The `playwright-bdd` skill covers the package of the same name** (`defineBddConfig`, `bddgen`, `createBdd` with the
   suite's fixtures), example mapping from a requirement, `Rule:`, data tables and tags, a procedure and gotchas. Test
   titles use the `should` form and Gherkin scenario names the present tense; actors come from `specCheck.actors`.
+- **Spec-source skills:** `openspec-spec-source` handles `RENAMED` requirements, flags only the tests of scenarios a
+  `MODIFIED` delta changed, explains tests for a change not yet built, and mentions the OpenSpec CLI.
+  `speckit-spec-source` warns that `FR-001` repeats in every feature, flags a `Draft` spec, and lists what
+  `quickstart.md`, `checklists/`, the constitution and each story's Independent Test give. Both have a worked example,
+  and a new eval covers OpenSpec deltas.
 - **A held scenario no longer blocks a mutation audit.** Its test is red by design, so the runner leaves it out of the
   baseline and of every verdict and lists it, with the skipped tests it never mutates.
 - **The mutation audit records why each killing test failed** (the first line of its error), so a kill by timeout or
